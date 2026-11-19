@@ -1,6 +1,6 @@
 # Market room artwork
 
-Generated with the built-in image generation tool. Background and transparent prop PNGs are stored in public/images/rooms/market/. Original generated alpha is preserved. UI reference: references/market-ui-concept.png.
+Generated with the built-in image generation tool. Background and transparent prop PNGs are stored in public/images/rooms/potions/ (the folder is named after the room id). Original generated alpha is preserved. UI reference: references/market-ui-concept.png.
 
 ## market-room
 

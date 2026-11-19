@@ -250,7 +250,13 @@ prerequisites for learning skills with Skill Points.
 
 ## Market room and overworld HUD
 
-The Potions & Food room uses local assets in `public/images/rooms/market/`:
+Painted rooms are data: `src/content/roomArt.ts` lists each room's props, and the
+scene loads `public/images/rooms/<room id>/background.png` plus those props for
+every room in the table. Rooms not listed keep the placeholder floor.
+`tests/unit/roomArt.test.ts` checks the listed files exist. The brief for
+generating the remaining rooms is `docs/art-brief.md`.
+
+The Potions & Food room uses local assets in `public/images/rooms/potions/`:
 `background.png`, `potion-table.png`, `food-table.png`, and `well.png`.
 The props retain transparency and are layered in front of seller characters.
 Potion seller is on the left, food seller on the right, refill well beside the

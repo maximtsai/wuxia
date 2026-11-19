@@ -1,4 +1,5 @@
 import { bottleDock } from '../bottleDock';
+import { roomArt, roomArtFiles, type RoomArt } from '../../content/roomArt';
 import { icon } from '../icons';
 import { loadPreferences, savePreferences } from '../../platform/preferences';
 import { classSelection, previewClassInPlace } from '../classSelection';
@@ -161,50 +162,35 @@ export class SliceScene extends Phaser.Scene {
   private nearby: Interactable | null = null;
   /** Object whose card the player opened with E / Space / Enter or a tap. */
   private interacting: Interactable | null = null;
-  /** Separate background and transparent props for the market room. */
-  private marketArt: Phaser.GameObjects.Image[] = [];
-  private entryArt!: Phaser.GameObjects.Image;
+  /** Background and prop images per painted room (see content/roomArt.ts). */
+  private roomImages: Partial<Record<RoomId, Phaser.GameObjects.Image[]>> = {};
   constructor() {
     super('Slice');
   }
 
   preload() {
-    this.load.image(
-      'entry-background',
-      `${import.meta.env.BASE_URL}images/rooms/entry/background.png`,
-    );
-    for (const name of ['background', 'potion-table', 'food-table', 'well']) {
-      this.load.image(
-        `market-${name}`,
-        `${import.meta.env.BASE_URL}images/rooms/market/${name}.png`,
-      );
-    }
+    for (const id of Object.keys(roomArt) as RoomId[])
+      for (const [key, path] of roomArtFiles(id))
+        this.load.image(key, `${import.meta.env.BASE_URL}images/rooms/${path}`);
   }
   create() {
-    this.entryArt = this.add
-      .image(800, 450, 'entry-background')
-      .setDisplaySize(1600, 900)
-      .setDepth(-2)
-      .setVisible(false);
-    this.marketArt = [
-      this.add
-        .image(800, 450, 'market-background')
-        .setDisplaySize(1600, 900)
-        .setDepth(-2),
-      this.add
-        .image(590, 413, 'market-potion-table')
-        .setDisplaySize(420, 150)
-        .setDepth(10.48),
-      this.add
-        .image(1120, 413, 'market-food-table')
-        .setDisplaySize(420, 150)
-        .setDepth(10.48),
-      this.add
-        .image(285, 425, 'market-well')
-        .setDisplaySize(170, 170)
-        .setDepth(10.48),
-    ];
-    this.marketArt.forEach((image) => image.setVisible(false));
+    // Backgrounds sit behind everything; props sit just in front of the
+    // characters unless marked `behind`.
+    for (const [id, art] of Object.entries(roomArt) as [RoomId, RoomArt][])
+      this.roomImages[id] = [
+        this.add
+          .image(800, 450, `room-${id}-background`)
+          .setDisplaySize(1600, 900)
+          .setDepth(-2)
+          .setVisible(false),
+        ...(art.props ?? []).map((p) =>
+          this.add
+            .image(p.x, p.y, `room-${id}-${p.file}`)
+            .setDisplaySize(p.width, p.height)
+            .setDepth(p.behind ? -1 : 10.48)
+            .setVisible(false),
+        ),
+      ];
     this.characters = new CharacterStage(this);
     this.events.once('shutdown', () => this.characters.destroy());
     this.panel = document.querySelector<HTMLElement>('#interface')!;
@@ -1322,12 +1308,12 @@ export class SliceScene extends Phaser.Scene {
       c = theme.colors,
       s = this.session;
     g.clear();
-    const market =
-      !!s.player.classId && !s.battle && s.world.room === 'potions';
-    const entry = !!s.player.classId && !s.battle && s.world.room === 'entry';
-    const paintedRoom = market || entry;
-    this.entryArt.setVisible(entry);
-    this.marketArt.forEach((image) => image.setVisible(market));
+    const inRoom = !!s.player.classId && !s.battle,
+      art = inRoom ? roomArt[s.world.room] : undefined,
+      paintedRoom = !!art;
+    for (const [id, images] of Object.entries(this.roomImages))
+      for (const image of images)
+        image.setVisible(inRoom && id === s.world.room);
     this.labels.forEach((l) => l.destroy());
     this.labels = [];
 
@@ -1418,7 +1404,7 @@ export class SliceScene extends Phaser.Scene {
       }
       // Props get a simple mark; their name and actions live on the card.
       for (const o of interactables[s.world.room])
-        if (!o.figures && !market)
+        if (!o.figures && !art?.props?.some((p) => p.depicts === o.id))
           g.lineStyle(8, c.player).strokeCircle(
             o.x,
             o.y,
@@ -1426,7 +1412,7 @@ export class SliceScene extends Phaser.Scene {
           );
       for (const direction of Object.keys(room.exits)) {
         const { x, y } = doorways[direction as ExitDirection];
-        if (direction === 'up' && !entry)
+        if (direction === 'up' && !paintedRoom)
           g.fillStyle(c.floor).fillRect(x - 45, y, 90, 130);
         g.lineStyle(3, paintedRoom ? 0xf2dfad : c.player);
         if (direction === 'down')
@@ -1456,7 +1442,8 @@ export class SliceScene extends Phaser.Scene {
         // Small in-world sign instead of a travel button.
         const to = room.exits[direction as keyof typeof room.exits] as RoomId;
         const sign = rooms[to].name + (travelReason(s, to) ? ' · locked' : '');
-        if (direction === 'up' && entry) label(x, y + 155, sign, 18);
+        const placed = art?.signs?.[direction as ExitDirection];
+        if (placed) label(placed.x, placed.y, sign, 18);
         else if (direction === 'up') label(x + 175, y + 20, sign, 18);
         else if (direction === 'down') label(x, y - 40, sign, 18);
         else label(x + (direction === 'left' ? 75 : -75), y - 60, sign, 18);

@@ -1,4 +1,5 @@
 import { MONK_RESTORES, newWorld, roomBounds } from '../content/world';
+import { roomArt } from '../content/roomArt';
 import { campaignReason, completeStage, travelThroughDoorway } from './world';
 import { frameSeconds } from './time';
 import {
@@ -886,7 +887,7 @@ export function move(s: Session, x: number, y: number, seconds: number) {
       y: Math.min(
         roomBounds.bottom,
         Math.max(
-          s.world.room === 'potions' ? 490 : roomBounds.top,
+          roomArt[s.world.room]?.walkTop ?? roomBounds.top,
           s.position.y + (dy / d) * step,
         ),
       ),
