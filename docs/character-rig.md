@@ -1,7 +1,8 @@
 # Stick character animation
 
-Open `/?rigPreview=1` to inspect all four palettes and idle, walk, attack, hit,
-guard, drink, qi, and defeat animations against colored backgrounds.
+Open `/?rigPreview=1` to inspect all four palettes and the idle, ready, walk,
+run, attack, hit, guard, drink, qi, and defeat animations against colored
+backgrounds.
 
 `HumanoidRig.ts` draws connected thick strokes, round joints and hands, a blank
 circular head, and colored headband/sash accents using Phaser Graphics. The
@@ -10,37 +11,61 @@ counter-rotate instead of pivoting as one rigid bar. Near and far limbs hang
 from their own hip and shoulder points, offset by a few units of depth plus the
 pose's `twist`; three ink values (near limbs darkest, torso a step lighter, far
 limbs lightest) keep an overlapping near arm readable. No generated textures or
-external rig editor are required. The old `wuxia-parts.png` is retained as an
-unused reference; gameplay and the workshop no longer load it.
+external rig editor are required. The old `wuxia-parts.png` is kept in
+`references/character-rig/` as a reference; it is not shipped or loaded.
 
 `poses.ts` owns animation and class palettes. `kinematics.ts` solves fixed-length
-legs against foot targets. `HIP_HEIGHT` leaves a soft (~30°) standing knee.
-Walking alternates planted feet and lifted return steps, each arm swinging
-opposite its own leg. The walking pelvis height is solved from the grounded
-feet: stance legs hold ~20° of knee, and the leading leg straightens to ~10° at
-heel strike, so the pelvis rises over mid-stance and drops through double
-support without the IK ever clamping. Folded poses the two-bone solver cannot reach
-(`meditate`: seated cross-legged) set `legs` angles directly instead. The
-foot rolls: heel strike lands toe-up, flattens, then pivots over the ball at
-toe-off, and the ankle lifts so the toe tip stays the contact point.
+legs against foot targets. There are two standing poses. `idle` stands at ease:
+feet close, legs nearly straight (hips ride above `HIP_HEIGHT`), arms hanging.
+`ready` is the fighting stance every combat motion starts from and returns to:
+feet apart with the rear heel raised, knees bent ~30°, lead fist chest-high and
+the rear fist guarding the body. `CharacterStage` calls `setAlert` so fighters
+wait in `ready` and everyone in the overworld stands in `idle`. Folded poses the
+two-bone solver cannot reach (`meditate`: seated cross-legged) set `legs` angles
+directly instead.
+
+Both gaits build each foot's path with `gaitFoot`: planted, the foot travels
+backward at constant speed; lifted, it follows through behind, the heel comes
+up early (the knee folds before the foot swings through), and it skims forward
+to land. Each foot is placed relative to its own hip, so the two legs move
+identically. The foot rolls: heel strike lands toe-up, flattens, then pivots
+over the ball at toe-off, and the ankle lifts by `heelLift` so the toe tip stays
+the contact point.
+
+Walking lands the foot closer to the hips than it leaves, by just enough that
+the pelvis is midway between the feet at each heel strike; both legs are then
+the same length at the contact pose, so the trailing leg stays long and pushes
+off instead of buckling. The pelvis is lowest at heel strike, solved so the
+leading leg lands nearly straight (~8°), and highest over mid-stance (~10° of
+knee). Each arm swings opposite its own leg from the shoulder, with only a
+little elbow.
+
+Running plants each foot for 32–40% of the cycle, so both are airborne twice
+per cycle. The foot lands a little ahead of the hips on a soft knee and leaves
+well behind them; the hips sink early in the stance and are already rising at
+push-off, so the driving leg extends, and they peak in flight. The heel kicks
+up behind, the knee drives through, and the elbows stay near a right angle and
+pump from the shoulder.
 
 World stride phase follows actual distance, compensated for character scale:
-one cycle per `cycleDistance(stride)` travelled. Driving it by anything else is
-what makes feet skate, so that export is the single source of truth and
-`tests/unit/rig.test.ts` asserts the planted foot sweeps exactly that far.
-`stride` scales the step with speed, so slow travel takes small steps and fast
-travel opens up to the legs' reach rather than only churning faster. Above
-`MAX_CADENCE` the legs cannot keep up and the feet do skate. Above `RUN_ON`
-(smoothed, with hysteresis down to `RUN_OFF`) the rig switches to `run`: each
-foot is planted for only 35% of the cycle, so both are airborne twice per
-cycle, the body is lowest at mid-stance and highest in flight, the heel kicks
-up behind and the knee drives through. It advances one cycle per
-`runCycleDistance`, so it does not skate either. At the world's normal travel
-speed the player runs; the walk shows at slower speeds and in the workshop.
-Turning around narrows the figure through side-on over `TURN_TIME` instead of
-flipping in one frame. Room transitions do not count as steps. The workshop walks in place using elapsed time. Transitions
-blend briefly; reduced motion holds a still mid-stride contact or idle pose and
-suppresses accessory/effect motion.
+one cycle per `cycleDistance(stride)` (walk) or `runCycleDistance(stride)` (run)
+travelled. Driving it by anything else is what makes feet skate, so those
+exports are the single source of truth and the unit tests assert the planted
+foot sweeps exactly that far. Each gait has a target cadence (`WALK_CADENCE`
+1.15 and `RUN_CADENCE` 1.5 cycles per second, about two and three steps a
+second) and lengthens its stride with speed to hold it, as a person does; only
+once the stride is at full reach does the cadence climb, and above
+`MAX_CADENCE` the feet skate. Above `RUN_ON` (smoothed, with hysteresis down to
+`RUN_OFF`) the rig switches from walk to run. Those thresholds are in unscaled
+rig units (about two leg lengths a second), so drawing a character larger slows
+it in those terms: at the overworld's 270 px/s and a scale of 0.93 the player
+jogs at about three steps a second; the walk shows at slower speeds and in the
+workshop. Setting off takes the right gait and stride at once rather than
+easing into them. Turning around narrows the figure through side-on over
+`TURN_TIME` instead of flipping in one frame. Room transitions do not count as
+steps. The workshop plays gaits in place at `IN_PLACE_CADENCE`. Transitions
+blend briefly; reduced motion holds a still mid-stride contact or standing pose
+and suppresses accessory/effect motion.
 
 `CharacterStage.ts` consumes combat events without changing combat or saves.
 The renderer handles player, service NPC, enemies, and shadow ally. Each
@@ -48,7 +73,11 @@ The renderer handles player, service NPC, enemies, and shadow ally. Each
 `attack-avoided` events, so the stage groups them: the number of blows per
 target is how many hits the skill really landed (including early stops), and
 each target's flinch or block is scheduled for the moment that blow visibly
-lands. A dying target falls after the last blow on its way, not before. Skills
+lands. A dying target falls after the last blow on its way, not before:
+`defeat` staggers back off the blow and drops onto its back, one knee up and
+the weapon on the ground. `hit` snaps the head and chest back and throws the
+arms open; `guard` sinks behind a high block; `qi` gathers between the hands
+at the belly, then rises and lifts it on a raised palm. Skills
 map to motions in `actionMotions` (player skills by id, enemy intents by name,
 falling back on the skill's kind); the mapping is presentation only.
 
@@ -60,7 +89,7 @@ point short of the target (`dash`), strikes, and hops home (`retreat`); the
 root travels in screen space while the contact shadow stays on the floor.
 Repeated slashes alternate forehand and backhand. Ranged motions fire from
 where they stand and land when the projectile arrives: `throw` spins blades,
-`bolt` pushes a qi orb, `burst` slams a ground wave that reaches each target in
+`bolt` drives both palms out level with the shoulders to push a qi orb, `burst` slams a ground wave that reaches each target in
 turn. The blade leaves a short fading trail through each blow. Arm channels
 blend the short way round, so a chop from behind the head comes over the top.
 Reduced motion strikes in place without the leap. NPC turns wait for the
@@ -90,7 +119,16 @@ would.
 `/?rigPreview=1&sheet=<motion>` (optionally `&hits=2`, `&dash=1`, `&step=66`)
 lays one motion out at eight evenly spaced moments, frozen, for reviewing key
 poses; `step` replays at a coarser frame time, and every frame should match the
-default. The workshop buttons also include hit-count and dash toggles.
+default. A gait (`walk`, `run`) is laid out as exactly one cycle, labelled by
+cycle position; `&from=0.0625` offsets it to see the frames in between.
+`&skin=caster` picks the class stance. The workshop buttons also include
+hit-count and dash toggles.
+
+`/?rigPreview=1&enemies=1` lines up every enemy type in its `look` (see
+`EnemyLook` in `src/content/enemies.ts`), with buttons that play one motion on
+all of them. `setLook(look)` tints the figure, keeps the named weapon in hand,
+adds the accessory, and for `form: 'crawler' | 'wisp'` draws that body instead
+of the skeleton; `setLook(null)` restores the plain class figure.
 
 Weapon attacks, bottles and qi effects use simple procedural shapes. Facing mirrors the
 skeleton; rear travel adds a headband knot to the same blank silhouette.

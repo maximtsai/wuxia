@@ -46,15 +46,6 @@
 body {
   margin: 0;
 }
-header {
-  max-width: 1200px;
-  margin: auto;
-  padding: 18px 24px;
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
 h1 {
   font-family: 'Marcellus', Georgia, serif;
   font-weight: 400;
@@ -67,7 +58,6 @@ h2 {
   font-size: 20px;
   margin: 0 0 10px;
 }
-header span,
 .muted {
   color: var(--text-muted);
   font-size: 14px;
@@ -185,11 +175,6 @@ button:is(
   display: block;
   margin-top: 4px;
 }
-.columns {
-  display: grid;
-  grid-template-columns: 1.3fr 1fr;
-  gap: 24px;
-}
 .panel {
   border-top: 1px solid var(--info-line);
   padding-top: 14px;
@@ -204,17 +189,8 @@ ol {
   color: var(--jade);
 }
 @media (max-width: 640px) {
-  header {
-    align-items: flex-start;
-    flex-direction: column;
-    padding: 14px;
-  }
   main {
     padding: 0 12px 16px;
-  }
-  .columns {
-    grid-template-columns: 1fr;
-    gap: 12px;
   }
   #game {
     max-height: none;
@@ -226,10 +202,10 @@ ol {
 /* Overworld HUD: positions follow references/overworld-ui-concept.png. */
 main.overworld {
   position: relative;
-  max-width: 1600px;
-  width: min(100%, calc((100vh - 85px) * 16 / 9));
   padding: 0;
   margin: 0 auto;
+  width: min(100%, calc(100svh * 16 / 9));
+  max-width: 1920px;
 }
 .overworld #game {
   max-height: none;
@@ -257,11 +233,12 @@ main.overworld {
   position: absolute;
   top: 2%;
   left: 1.5%;
-  width: 27%;
   display: flex;
-  gap: 10px;
   margin: 0;
-  padding: 12px;
+  width: 24%;
+  max-width: 360px;
+  padding: 10px;
+  gap: 10px;
 }
 .portrait {
   display: grid;
@@ -279,25 +256,27 @@ main.overworld {
 }
 .resource {
   display: grid;
-  grid-template-columns: 1fr 1fr;
   gap: 1px 4px;
-  margin: 5px 0;
-  font-size: 12px;
+  grid-template-columns: 30px 1fr 70px;
+  align-items: center;
+  margin: 6px 0;
+  font-size: 11px;
 }
 .resource strong {
   text-align: right;
+  grid-column: 3;
+  grid-row: 1;
+  font-weight: 400;
 }
 .resource meter {
-  grid-column: 1 / -1;
   width: 100%;
-  height: 9px;
+  grid-column: 2;
+  grid-row: 1;
+  height: 12px;
 }
 .resource meter::-webkit-meter-bar {
   background: #0f0b07;
   border: none;
-}
-.life meter::-webkit-meter-optimum-value {
-  background: var(--life);
 }
 .mana meter::-webkit-meter-optimum-value {
   background: var(--qi);
@@ -307,13 +286,19 @@ main.overworld {
 }
 .room-title {
   position: absolute;
-  top: 2%;
   left: 50%;
   transform: translateX(-50%);
-  font-size: 15px;
-  letter-spacing: 2px;
-  text-transform: uppercase;
   white-space: nowrap;
+  top: 2%;
+  background: #1b140ecc;
+  border-color: transparent transparent var(--gold);
+  border-width: 0 0 1px;
+  box-shadow: none;
+  border-radius: 0;
+  text-transform: none;
+  letter-spacing: 0.03em;
+  font-size: clamp(16px, 1.8vw, 26px);
+  padding: 6px 28px;
 }
 .world-tools {
   position: absolute;
@@ -323,37 +308,12 @@ main.overworld {
   align-items: center;
   gap: 16px;
   padding: 6px 10px;
+  border: 0;
+  background: #1b140eb0;
 }
 .world-tools .stats {
   color: var(--gold);
   padding: 0;
-}
-.gate-service {
-  position: absolute;
-  top: 25%;
-  left: 50%;
-  transform: translateX(-50%);
-  pointer-events: auto;
-}
-.gate-service small {
-  display: block;
-  background: var(--ink-1);
-  padding: 5px;
-}
-.healer-service {
-  position: absolute;
-  left: 21%;
-  top: 40%;
-}
-.healer-service small {
-  display: block;
-  margin-bottom: 5px;
-  color: var(--text-muted);
-}
-.world-hint {
-  position: absolute;
-  bottom: 2%;
-  left: 1.5%;
 }
 .world-dock {
   position: absolute;
@@ -373,87 +333,18 @@ main.overworld {
   grid-column: 1 / -1;
   color: var(--text-faint);
 }
-.equipped-summary {
-  position: absolute;
-  bottom: 13%;
-  right: 2%;
-  font-size: 12px;
-  color: var(--text-muted);
-}
-.world-notice {
-  position: absolute;
-  bottom: -40px;
-  left: 12px;
-  margin: 0;
-  font-size: 12px;
-}
 .world-modal {
   position: absolute;
-  top: 23%;
   right: 2%;
   width: 350px;
   max-width: 48%;
-  max-height: 65%;
   overflow-y: auto;
   pointer-events: auto;
   box-shadow: 0 8px 50px #0009;
-}
-@media (max-width: 760px) {
-  main.overworld {
-    width: 100%;
-  }
-  .overworld #interface {
-    position: relative;
-    padding: 12px;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-  }
-  .overworld #interface > * {
-    position: static;
-    transform: none;
-    width: auto;
-    max-width: none;
-    margin: 0;
-  }
-  .overworld .player-hud,
-  .world-dock,
-  .world-notice,
-  .world-modal,
-  .world-hint,
-  .equipped-summary {
-    grid-column: 1 / -1;
-  }
-  .world-modal {
-    max-height: none;
-  }
-  .world-tools {
-    justify-content: space-between;
-  }
-  .room-title {
-    align-self: center;
-    font-size: 13px;
-  }
-  .world-dock {
-    flex-wrap: wrap;
-  }
-  .world-notice {
-    min-height: 0;
-  }
-  .resource {
-    font-size: 14px;
-  }
-}
-.seller-service {
-  position: absolute;
-  left: 22%;
-  top: 72%;
-  display: flex;
-  gap: 8px;
-}
-.combat-log {
-  max-height: 300px;
-  overflow-y: auto;
+  z-index: 5;
+  background: var(--ink-1);
+  top: 18%;
+  max-height: 67%;
 }
 .potion-offer {
   padding: 12px 0;
@@ -469,16 +360,6 @@ main.overworld {
 .potion-offer small {
   color: var(--text-faint);
 }
-.intent {
-  border-left: 3px solid var(--gold);
-  padding-left: 12px;
-}
-@media (max-width: 760px) {
-  .seller-service {
-    grid-column: 1 / -1;
-    flex-wrap: wrap;
-  }
-}
 .skill-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -489,6 +370,7 @@ main.overworld {
   text-align: left;
   min-width: 0;
   padding: 10px;
+  position: relative;
 }
 .skill-button small {
   display: block;
@@ -506,43 +388,9 @@ main.overworld {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
-.action-preview {
-  background: var(--info-bg);
-  border: 1px solid var(--info-line);
-  border-radius: 8px;
-  padding: 14px;
-}
 .target-row {
   display: flex;
   gap: 12px;
-}
-.target-card {
-  flex: 1;
-  padding: 12px;
-  background: var(--info-bg);
-  border: 1px solid var(--info-line);
-  border-radius: 8px;
-}
-.target-card p {
-  color: var(--text-muted);
-}
-.target-card small {
-  color: var(--gold);
-}
-.gate-service {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-.healer-service {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-.class-choice {
-  top: 16%;
-  max-height: 76%;
-  background: var(--ink-1);
 }
 .world-modal small {
   display: block;
@@ -554,31 +402,6 @@ main.overworld {
   }
   .skill-button {
     font-size: 13px;
-  }
-  .target-card p,
-  .action-preview p {
-    margin: 8px 0;
-  }
-}
-@media (max-width: 760px) {
-  .skill-grid {
-    gap: 4px;
-  }
-  .skill-button {
-    font-size: 11px;
-    padding: 6px;
-  }
-  .skill-button small {
-    font-size: 10px;
-  }
-  .basic-actions {
-    grid-template-columns: 1fr;
-  }
-  .target-row {
-    flex-wrap: wrap;
-  }
-  .target-card {
-    min-width: 140px;
   }
 }
 
@@ -593,7 +416,6 @@ main.overworld {
 }
 /* Interaction card: opened with E / Space / Enter or the touch button. */
 .interact-card {
-  position: absolute;
   transform: translate(-50%, -100%);
   max-width: 22%;
   min-width: 180px;
@@ -601,6 +423,7 @@ main.overworld {
   display: grid;
   gap: 6px;
   text-align: center;
+  position: absolute;
 }
 .interact-card p {
   margin: 0;
@@ -610,22 +433,13 @@ main.overworld {
 .interact-card small {
   color: var(--text-faint);
 }
-.interact-actions,
-.map-travel {
+.interact-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 6px;
 }
-.map-travel {
-  justify-content: flex-start;
-  margin-bottom: 10px;
-}
-
-.world-modal {
-  z-index: 5;
-  background: var(--ink-1);
-}
+/* Map and skill tree are full screens, so they take most of the room. */
 .map-modal {
   width: 90%;
   max-width: 90%;
@@ -850,42 +664,25 @@ main.overworld {
 .tree-hint {
   font-size: 12px;
 }
-@media (max-width: 760px) {
-  .overworld .tree-modal {
-    display: block;
-    height: auto;
-    max-height: none;
-    overflow: visible;
-  }
-  .tree-head .controls {
-    margin: 8px 0 0;
-  }
-  .tree-legend {
-    margin: 8px 0;
-  }
-  .tree-layout {
-    grid-template-columns: 1fr;
-  }
-  .tree-board {
-    width: 100%;
-    height: auto;
-  }
-  .tree-node-name {
-    max-width: 72px;
-    font-size: 9px;
-  }
-}
 .temple-map {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  position: relative;
+  gap: 0;
 }
 .map-room {
-  background: #0f0b07aa;
   border: 1px solid var(--info-line);
   border-radius: 4px;
-  padding: 8px;
   color: var(--text-muted);
+  position: relative;
+  margin: 5px 10%;
+  padding: 4px 6px;
+  display: grid;
+  align-content: center;
+  gap: 1px;
+  text-align: center;
+  min-height: 34px;
+  background: var(--ink-1);
 }
 .map-room strong {
   color: var(--text);
@@ -932,38 +729,14 @@ main.overworld {
 .map-room[data-room='ending'] {
   grid-area: 6 / 2;
 }
-@media (max-width: 760px) {
-  .interact-card {
-    position: static;
-    transform: none;
-    max-width: none;
-    grid-column: 1 / -1;
-  }
-  .interact-card small {
-    display: none; /* no E key on touch screens */
-  }
-  .overworld .map-modal {
-    max-height: none;
-  }
-  .temple-map {
-    gap: 4px;
-    font-size: 11px;
-  }
-  .map-room {
-    padding: 4px;
-    overflow-wrap: anywhere;
-  }
-}
 
 @media (min-width: 761px) {
   .map-room small {
-    font-size: 11px;
     line-height: 1.2;
     margin: 3px 0;
   }
   .map-room {
     font-size: 12px;
-    padding: 6px;
   }
 }
 
@@ -972,7 +745,6 @@ main.overworld {
   background: radial-gradient(ellipse at 50% 0%, #2b1f14, var(--ink-0) 70%);
   min-height: 100svh;
 }
-.choosing-class > header,
 .choosing-class #game {
   display: none;
 }
@@ -991,14 +763,12 @@ main.overworld {
   justify-content: center;
 }
 .class-heading {
-  text-align: center;
   margin-bottom: 24px;
-}
-.class-eyebrow {
-  text-transform: uppercase;
-  letter-spacing: 0.24em;
-  font-size: 10px;
-  color: var(--text-faint);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  text-align: left;
 }
 .class-heading h1 {
   font-family: 'Marcellus', Georgia, serif;
@@ -1006,11 +776,6 @@ main.overworld {
   font-weight: 400;
   letter-spacing: -0.02em;
   margin: 10px 0;
-}
-.class-heading p {
-  color: var(--text-muted);
-  margin: 0;
-  font-size: 14px;
 }
 .class-columns {
   display: grid;
@@ -1025,58 +790,40 @@ main.overworld {
   border-radius: 8px;
   background: var(--ink-1);
   isolation: isolate;
+  padding: 0;
+  text-align: left;
+  overflow: hidden;
+  color: #fff;
+  cursor: pointer;
   transition:
-    border-color 0.2s,
-    box-shadow 0.2s,
-    transform 0.2s;
+    border-color 0.3s,
+    box-shadow 0.3s,
+    transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .class-column > img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center 28%;
   border-radius: 7px;
-  filter: grayscale(1) brightness(0.65);
-  transition: filter 0.3s;
+  transition:
+    filter 0.4s,
+    transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  filter: saturate(0.65) brightness(0.82);
+  object-fit: cover;
+  object-position: center;
 }
 .class-shade {
   position: absolute;
   inset: 0;
   border-radius: 7px;
-  background: linear-gradient(transparent 30%, #130e0966 55%, #130e09f5 88%);
   pointer-events: none;
-}
-.class-number {
-  position: absolute;
-  top: 14px;
-  left: 14px;
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  color: var(--text);
+  background: linear-gradient(transparent 45%, #130e0988 70%, #130e09f5 100%);
 }
 .class-caption {
   position: absolute;
   inset: auto 14px 14px;
-}
-.class-caption h2 {
-  font-family: 'Marcellus', Georgia, serif;
-  font-weight: 400;
-  font-size: 23px;
-  margin: 0 0 4px;
-}
-.class-caption p {
-  font-size: 11px;
-  color: var(--text-muted);
-  margin: 0 0 14px;
-}
-.class-caption button {
-  width: 100%;
-  padding: 8px 6px;
-  font-size: 12px;
-}
-.class-caption button span {
-  float: right;
-  margin-right: 4px;
+  display: block;
+  bottom: 20px;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .class-column:hover,
 .class-column:focus,
@@ -1092,134 +839,13 @@ main.overworld {
 .class-column:focus-within > img {
   filter: grayscale(0) brightness(1);
 }
-.class-column:hover h2,
-.class-column:focus h2,
-.class-column:focus-within h2 {
-  color: var(--class-accent);
-}
-.class-tooltip {
-  position: absolute;
-  bottom: 125px;
-  left: 12px;
-  right: 12px;
-  background: var(--ink-1);
-  border: 1px solid var(--class-accent);
-  border-radius: 6px;
-  padding: 12px;
-  font-size: 12px;
-  line-height: 1.45;
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(6px);
-  transition:
-    opacity 0.18s,
-    transform 0.18s;
-  pointer-events: none;
-}
-.class-tooltip strong {
-  color: var(--class-accent);
-}
-.class-tooltip p {
-  margin: 6px 0 10px;
-}
-.class-tooltip small {
-  color: var(--text-faint);
-  font-size: 10px;
-}
-.class-column:hover .class-tooltip,
-.class-column:focus .class-tooltip,
-.class-column:focus-within .class-tooltip {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-}
-.class-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 18px;
-  margin-top: 20px;
-}
-.class-footer p {
-  font-size: 11px;
-  line-height: 1.6;
-  color: var(--text-faint);
-  margin: 0;
-}
-.class-footer button {
-  font-size: 12px;
-  background: transparent;
-}
 .class-screen #notice {
   margin: 12px 0 0;
   font-size: 12px;
   text-align: center;
 }
-@media (max-width: 600px) {
-  .choosing-class main {
-    padding: 24px 16px;
-  }
-  .class-columns {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-  }
-  .class-column {
-    height: 340px;
-  }
-  .class-caption {
-    left: 10px;
-    right: 10px;
-    bottom: 10px;
-  }
-  .class-caption h2 {
-    font-size: 21px;
-  }
-  .class-tooltip {
-    left: 6px;
-    right: 6px;
-    bottom: 116px;
-    font-size: 11px;
-    padding: 9px;
-  }
-  .class-footer {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .class-column,
-  .class-column > img,
-  .class-tooltip {
-    transition: none;
-    transform: none;
-  }
-}
-
-@media (min-width: 1000px) {
-  .class-tooltip {
-    width: 250px;
-    left: calc(100% + 10px);
-    right: auto;
-    bottom: 60px;
-  }
-  .class-column:last-child .class-tooltip {
-    left: auto;
-    right: calc(100% + 10px);
-  }
-}
 
 /* Keep brushwork saturated enough to read; tooltips use an opaque paper-dark panel. */
-.class-tooltip {
-  background: var(--ink-1);
-}
-@media (max-width: 600px) {
-  .class-columns:has(.class-column:focus-within)
-    .class-column:not(:focus-within)
-    .class-tooltip {
-    visibility: hidden;
-    opacity: 0;
-  }
-}
 html.reduced-motion *,
 html.reduced-motion *::before,
 html.reduced-motion *::after {
@@ -1230,47 +856,18 @@ html.reduced-motion *::after {
 }
 
 /* Portrait selection: persistent color and a deliberate, separate start action. */
-.class-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  text-align: left;
-}
 .class-continue {
   font-size: 13px;
   white-space: nowrap;
-}
-button.class-column {
-  padding: 0;
-  text-align: left;
-  overflow: hidden;
-  color: #fff;
-  cursor: pointer;
-}
-.class-column > img {
-  filter: saturate(0.65) brightness(0.82);
-  object-fit: cover;
-  object-position: center;
 }
 .class-column[aria-pressed='true'] {
   border-color: var(--class-accent);
   box-shadow: 0 0 24px color-mix(in srgb, var(--class-accent) 25%, transparent);
   transform: translateY(-5px);
 }
-.class-column[aria-pressed='true'] > img {
-  filter: saturate(1) brightness(1);
-}
 .class-column:focus-visible {
   outline: 3px solid var(--class-accent);
   outline-offset: 4px;
-}
-.class-shade {
-  background: linear-gradient(transparent 45%, #130e0988 70%, #130e09f5 100%);
-}
-.class-caption {
-  display: block;
-  bottom: 20px;
 }
 .class-name {
   display: block;
@@ -1279,6 +876,9 @@ button.class-column {
     Georgia,
     serif;
   margin-bottom: 8px;
+  transition:
+    color 0.3s,
+    text-shadow 0.3s;
 }
 .class-tagline {
   display: block;
@@ -1298,9 +898,10 @@ button.class-column {
   text-align: center;
   line-height: 26px;
   opacity: 0;
-}
-.class-column[aria-pressed='true'] .class-check {
-  opacity: 1;
+  transform: scale(0);
+  transition:
+    opacity 0.15s,
+    transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 /* Description, then the one decision, centred under the cards. */
 .class-decision {
@@ -1337,6 +938,12 @@ button.class-column {
   font-weight: 600;
   line-height: 1.5;
 }
+.trait.up,
+.trait.down,
+.trait.even {
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
 .trait.up {
   color: #a6e3ad;
 }
@@ -1349,6 +956,17 @@ button.class-column {
   color: var(--text);
 }
 @media (max-width: 600px) {
+  .choosing-class main {
+    padding: 24px 16px;
+  }
+  .class-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .class-caption {
+    left: 10px;
+    right: 10px;
+  }
   .class-heading {
     align-items: flex-start;
     flex-direction: column;
@@ -1360,7 +978,7 @@ button.class-column {
   .class-continue {
     padding-left: 0;
   }
-  button.class-column {
+  .class-column {
     height: 285px;
   }
   .class-name {
@@ -1377,32 +995,10 @@ button.class-column {
     gap: 0 6px;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .class-heading {
-    animation: none;
-  }
-  @keyframes path-arrive {
-    from {
-      opacity: 0;
-      transform: translateY(7px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-}
 
 /* Warm, compact overworld HUD inspired by the market-room reference. */
-body.in-overworld > header {
-  display: none;
-}
 body.in-overworld {
   background: var(--ink-0);
-}
-main.overworld {
-  width: min(100%, calc(100svh * 16 / 9));
-  max-width: 1920px;
 }
 /* Bottle slots are read-only status: a sunken well, not a raised plate. */
 .bottle-slot {
@@ -1412,90 +1008,55 @@ main.overworld {
   color: var(--text);
   box-shadow: inset 0 2px 8px #000b;
   cursor: help;
+  position: relative;
+  width: 74px;
+  min-height: 94px;
+  padding: 10px 8px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
 }
 .bottle-slot:focus-visible {
   outline: 2px solid var(--gold-bright);
   outline-offset: 3px;
-}
-.overworld .player-hud {
-  width: 24%;
-  max-width: 360px;
-  padding: 10px;
-  gap: 10px;
 }
 .player-resources > strong {
   font-family: 'Marcellus', serif;
   font-size: clamp(14px, 1.45vw, 21px);
   font-weight: 400;
 }
-.overworld .resource {
-  grid-template-columns: 30px 1fr 70px;
-  align-items: center;
-  margin: 6px 0;
-  font-size: 11px;
-}
-.overworld .resource strong {
-  grid-column: 3;
-  grid-row: 1;
-  font-weight: 400;
-}
-.overworld .resource meter {
-  grid-column: 2;
-  grid-row: 1;
-  height: 12px;
-}
-.overworld .life meter::-webkit-meter-optimum-value {
+.life meter::-webkit-meter-optimum-value {
   background: #c36355;
 }
-.overworld .life meter::-moz-meter-bar {
+.life meter::-moz-meter-bar {
   background: #c36355;
 }
-.overworld .mana meter::-moz-meter-bar {
+.mana meter::-moz-meter-bar {
   background: #80b9df;
 }
 .training-energy {
   color: var(--text-muted);
   font-size: 11px;
 }
-.overworld .room-title {
-  top: 2%;
-  background: #1b140ecc;
-  border-color: transparent transparent var(--gold);
-  border-width: 0 0 1px;
-  box-shadow: none;
-  border-radius: 0;
-  text-transform: none;
-  letter-spacing: 0.03em;
-  font-size: clamp(16px, 1.8vw, 26px);
-  padding: 6px 28px;
-}
-.overworld .world-tools {
-  border: 0;
-  background: #1b140eb0;
-}
 .gold-counter {
-  font-family: 'Marcellus', serif;
   color: var(--gold);
   font-size: clamp(16px, 1.8vw, 24px);
+  font-family: 'Noto Sans', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
-.overworld .world-tools button {
+.world-tools button {
   padding: 8px 12px;
 }
-.overworld .world-hint {
-  padding: 0;
-  border: 0;
-  background: none;
-  display: flex;
-  gap: 8px;
-  box-shadow: none;
-}
-.overworld .world-hint button,
-.overworld .world-dock button {
+.world-dock button {
   padding: 12px 16px;
   font-family: 'Marcellus', serif;
   font-size: 14px;
 }
-.world-hint button::after,
 .world-dock button::after {
   font:
     10px 'Noto Sans',
@@ -1522,9 +1083,6 @@ main.overworld {
 .world-dock button[data-command='skills']::after {
   content: 'K';
 }
-.overworld .world-dock {
-  gap: 8px;
-}
 .skill-dock {
   position: relative;
 }
@@ -1538,24 +1096,12 @@ main.overworld {
   font-size: 11px;
   padding: 2px 6px;
 }
-.overworld .bottle-dock {
-  position: absolute;
-  bottom: 1.5%;
-  left: 50%;
-  transform: translateX(-50%);
+/* Bottle slots sit in the player panel, under the resources. */
+.bottle-dock {
   display: flex;
-  gap: 9px;
+  gap: 6px;
+  margin-top: 6px;
   pointer-events: auto;
-}
-.bottle-slot {
-  position: relative;
-  width: 74px;
-  min-height: 94px;
-  padding: 10px 8px 8px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
 }
 .bottle-number {
   position: absolute;
@@ -1605,11 +1151,10 @@ main.overworld {
 .bottle-slot.depleted .bottle-icon {
   background: #4c4942;
 }
-.overworld .equipped-summary {
-  display: none;
-}
-.overworld .world-notice {
-  bottom: calc(1.5% + 104px);
+.world-notice {
+  position: absolute;
+  margin: 0;
+  top: 11%;
   left: 50%;
   transform: translateX(-50%);
   background: #1b140edf;
@@ -1624,11 +1169,7 @@ main.overworld {
 .world-notice:empty {
   display: none;
 }
-.overworld .world-modal {
-  top: 18%;
-  max-height: 67%;
-}
-.overworld .context-prompt {
+.context-prompt {
   position: absolute;
   transform: translate(-50%, -100%);
   font-size: 12px;
@@ -1682,55 +1223,18 @@ main.overworld {
     -9px 9px 0 -2px #141619;
 }
 @media (max-width: 1000px) and (min-width: 761px) {
-  .overworld .world-dock button,
-  .overworld .world-hint button {
+  .world-dock button {
     padding: 9px;
     font-size: 12px;
   }
-  .world-dock button::after,
-  .world-hint button::after {
+  .world-dock button::after {
     display: none;
   }
-  .overworld .player-hud {
+  .player-hud {
     width: 30%;
   }
   .portrait {
     display: none;
-  }
-}
-@media (max-width: 760px) {
-  .overworld #interface {
-    background: var(--ink-1);
-  }
-  .overworld .player-hud {
-    max-width: none;
-    width: auto;
-  }
-  .overworld .bottle-dock {
-    position: static;
-    transform: none;
-    grid-column: 1 / -1;
-    justify-content: center;
-  }
-  .overworld .world-notice {
-    position: static;
-    transform: none;
-    max-width: none;
-  }
-  .overworld .context-prompt {
-    position: static;
-    transform: none;
-    grid-column: 1 / -1;
-  }
-  .overworld .world-dock {
-    justify-content: center;
-  }
-  .world-dock button::after,
-  .world-hint button::after {
-    display: none;
-  }
-  .overworld .world-dock button {
-    padding: 12px;
   }
 }
 
@@ -1751,12 +1255,9 @@ details > summary:hover {
   color: var(--gold-bright);
 }
 .combat-log {
+  max-height: 300px;
+  overflow-y: auto;
   color: var(--text-muted);
-}
-
-/* Economy: the page header is never needed; the game names its own rooms. */
-body > header {
-  display: none;
 }
 /* Options: everything not needed right now lives behind one top-right button. */
 .options {
@@ -1821,8 +1322,16 @@ body > header {
 .last-log {
   color: var(--text-muted);
   font-style: italic;
-  min-height: 1.5em;
   margin: 8px 0;
+  display: flex;
+  align-items: flex-end;
+  height: 1.5em;
+  min-height: 0;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  position: relative;
+  z-index: 2;
 }
 .target-button {
   flex: 1;
@@ -1837,9 +1346,6 @@ body > header {
     0 3px 0 #0b0704,
     0 0 16px #e3bf6c55;
 }
-.interact-card {
-  position: absolute;
-}
 .card-close {
   position: absolute;
   top: 4px;
@@ -1850,11 +1356,6 @@ body > header {
   padding: 0;
   line-height: 1;
   font-size: 16px;
-}
-@media (max-width: 760px) {
-  .interact-card {
-    position: relative;
-  }
 }
 /* Thin, always-on EXP progress under the name line. */
 .xp-bar {
@@ -1912,17 +1413,6 @@ body.in-combat .combat-stats {
 }
 body.in-combat .skill-grid {
   margin: 8px 0;
-}
-.last-log {
-  display: flex;
-  align-items: flex-end;
-  height: 1.5em;
-  min-height: 0;
-  line-height: 1.5;
-  white-space: nowrap;
-  overflow: hidden;
-  position: relative;
-  z-index: 2;
 }
 .last-log > span {
   overflow: hidden;
@@ -2026,16 +1516,157 @@ kbd {
   height: 30px;
 }
 /* Skill hotkey badge in the button's corner. */
-.skill-button {
-  position: relative;
-}
 .skill-button .hotkey {
   position: absolute;
   top: 6px;
   right: 6px;
   font-size: 0.7em;
 }
+/* Desktop HUD docks to the game area, including when the canvas is letterboxed. */
+@media (min-width: 761px) {
+  .overworld #interface > .player-hud,
+  .overworld .world-tools {
+    top: 0;
+    padding: 12px 14px;
+    border: 1px solid var(--info-line);
+    border-top: 0;
+    box-shadow: 0 2px 8px #0003;
+  }
+  .overworld #interface > .player-hud {
+    left: 0;
+    border-left: 0;
+    border-radius: 0 0 8px 0;
+  }
+  .overworld .world-tools {
+    right: 0;
+    gap: 12px;
+    border-right: 0;
+    border-radius: 0 0 0 8px;
+    background: var(--info-bg);
+  }
+  .overworld .world-tools .options-menu {
+    top: calc(100% + 20px);
+  }
+  .overworld .room-title {
+    top: 0;
+    margin: 0;
+    padding: 6px 24px;
+    border-bottom-color: var(--info-line);
+    border-radius: 0 0 6px 6px;
+    font-size: clamp(16px, 1.45vw, 21px);
+    line-height: 1.15;
+  }
+}
 @media (max-width: 760px) {
+  .overworld #interface > * {
+    position: static;
+    transform: none;
+    width: auto;
+    max-width: none;
+    margin: 0;
+  }
+  .player-hud,
+  .world-dock,
+  .world-notice,
+  .world-modal {
+    grid-column: 1 / -1;
+  }
+  .world-tools {
+    justify-content: space-between;
+  }
+  .room-title {
+    align-self: center;
+  }
+  .world-dock {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .skill-grid {
+    gap: 4px;
+  }
+  .skill-button {
+    font-size: 11px;
+    padding: 6px;
+  }
+  .skill-button small {
+    font-size: 10px;
+  }
+  .basic-actions {
+    grid-template-columns: 1fr;
+  }
+  .target-row {
+    flex-wrap: wrap;
+  }
+  .tree-modal,
+  .map-modal {
+    max-height: none;
+  }
+  .tree-modal {
+    display: block;
+    height: auto;
+    overflow: visible;
+  }
+  .tree-head .controls {
+    margin: 8px 0 0;
+  }
+  .tree-legend {
+    margin: 8px 0;
+  }
+  .tree-layout {
+    grid-template-columns: 1fr;
+  }
+  .tree-board {
+    width: 100%;
+    height: auto;
+  }
+  .tree-node-name {
+    max-width: 72px;
+    font-size: 9px;
+  }
+  .interact-card {
+    transform: none;
+    max-width: none;
+    grid-column: 1 / -1;
+    position: relative;
+  }
+  .interact-card small {
+    display: none; /* no E key on touch screens */
+  }
+  .temple-map {
+    font-size: 11px;
+  }
+  .map-room {
+    overflow-wrap: anywhere;
+  }
+  .overworld #interface {
+    position: relative;
+    padding: 12px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    background: var(--ink-1);
+  }
+  .player-hud {
+    max-width: none;
+    width: auto;
+  }
+  .world-notice {
+    min-height: 0;
+    position: static;
+    transform: none;
+    max-width: none;
+  }
+  .context-prompt {
+    position: static;
+    transform: none;
+    grid-column: 1 / -1;
+  }
+  .world-dock button::after {
+    display: none;
+  }
+  .world-dock button {
+    padding: 12px;
+  }
   .overworld .walk-hint {
     position: static;
     transform: none;
@@ -2051,16 +1682,6 @@ kbd {
 }
 .skill-button:has(.hotkey) {
   padding-right: 30px;
-}
-
-/* Gold digits in the body font: Marcellus draws 0 like the letter O. */
-.gold-counter {
-  font-family: 'Noto Sans', sans-serif;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
 }
 /* Resource icons. */
 .ico {
@@ -2092,10 +1713,6 @@ kbd {
   align-items: center;
 }
 /* Temple map: rooms on a grid with their connections drawn behind them. */
-.temple-map {
-  position: relative;
-  gap: 0;
-}
 .temple-map > svg {
   position: absolute;
   inset: 0;
@@ -2113,39 +1730,23 @@ kbd {
 .temple-map line.locked {
   stroke-dasharray: 6 6;
 }
-.temple-map .map-room {
-  position: relative;
-  margin: 5px 10%;
-  padding: 4px 6px;
-  display: grid;
-  align-content: center;
-  gap: 1px;
-  text-align: center;
-  min-height: 34px;
-  background: var(--ink-1);
-}
-.temple-map button.map-room {
+button.map-room {
   background: linear-gradient(var(--btn-top), var(--btn-bottom));
 }
-.temple-map button.map-room:disabled {
+button.map-room:disabled {
   background: var(--ink-1);
 }
-.temple-map .map-room.here {
+.map-room.here {
   border: 2px solid var(--gold-bright);
   box-shadow: 0 0 14px #e3bf6c55;
 }
-.temple-map .map-room small {
+.map-room small {
   font-size: 0.8em;
   color: var(--text-muted);
 }
-
-/* ---- Class selection motion ------------------------------------------- */
 /* The caption sits at the bottom of the card; the traits row grows from zero
    height, so the name and tagline glide up as it opens and back down as it
    closes. */
-.class-caption {
-  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
 .class-traits-wrap {
   display: grid;
   grid-template-rows: 0fr;
@@ -2186,41 +1787,25 @@ kbd {
   flex-basis: 100%;
 }
 /* The name takes the class colour as it lifts. */
-.class-name {
-  transition:
-    color 0.3s,
-    text-shadow 0.3s;
-}
 .class-column[aria-pressed='true'] .class-name {
   color: var(--class-accent);
-  text-shadow: 0 0 18px color-mix(in srgb, var(--class-accent) 45%, transparent);
+  /* A tight dark shadow keeps the coloured name readable on its own art. */
+  text-shadow:
+    0 1px 2px rgb(0 0 0 / 0.95),
+    0 0 1px rgb(0 0 0 / 0.9),
+    0 0 18px color-mix(in srgb, var(--class-accent) 45%, transparent);
 }
 /* Card: smooth lift, a little press, and a slow zoom on the artwork. */
-.class-column {
-  transition:
-    border-color 0.3s,
-    box-shadow 0.3s,
-    transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
 .class-column:active {
   transform: translateY(-2px) scale(0.98);
 }
-.class-column > img {
-  transition:
-    filter 0.4s,
-    transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
 .class-column[aria-pressed='true'] > img {
+  filter: saturate(1) brightness(1);
   transform: scale(1.04);
 }
 /* Check mark pops with overshoot. */
-.class-check {
-  transform: scale(0);
-  transition:
-    opacity 0.15s,
-    transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
 .class-column[aria-pressed='true'] .class-check {
+  opacity: 1;
   transform: scale(1);
 }
 /* Description eases in whenever it changes. */
@@ -2269,6 +1854,10 @@ kbd {
 }
 @media (prefers-reduced-motion: reduce) {
   .class-column,
+  .class-column > img {
+    transform: none;
+  }
+  .class-column,
   .class-column > img,
   .class-caption,
   .class-traits-wrap,
@@ -2285,4 +1874,129 @@ kbd {
   .class-screen.entering * {
     animation: none !important;
   }
+}
+
+/* Continue (newest save) with the older slot offered beside it. */
+.class-saves {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.class-load-other {
+  font-size: 12px;
+  padding: 8px 12px;
+  min-height: 36px;
+}
+
+/* Compact bottle slots for the player panel: bottle, charges, pips in a row. */
+.player-hud .bottle-slot {
+  width: auto;
+  min-height: 0;
+  flex-direction: row;
+  padding: 3px 8px 3px 6px;
+  gap: 6px;
+}
+.player-hud .bottle-number {
+  display: none;
+}
+.player-hud .bottle-icon {
+  width: 13px;
+  height: 16px;
+  margin-top: 4px;
+  border-width: 1.5px;
+  box-shadow: inset 2px 0 #ffffff30;
+}
+.player-hud .bottle-icon::before {
+  left: 3px;
+  top: -6px;
+  width: 4px;
+  height: 5px;
+  border-top-width: 2px;
+}
+.player-hud .bottle-slot strong {
+  font-size: 11px;
+}
+.player-hud .charge-pips {
+  gap: 3px;
+}
+.player-hud .charge-pips i {
+  width: 6px;
+  height: 6px;
+}
+
+/* Gate preview: danger for your level, one token per opponent, warnings. */
+.gate-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.danger {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+}
+.danger-easy {
+  color: var(--jade);
+}
+.danger-fair {
+  color: var(--gold);
+}
+.danger-hard {
+  color: #e9925a;
+}
+.danger-deadly {
+  color: #f0645a;
+  background: #f0645a1f;
+}
+.gate-foes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 6px;
+}
+.foe {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #0f0b07;
+  border: 1px solid var(--info-line);
+}
+.foe .ico {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  vertical-align: 0;
+}
+.foe-striker {
+  color: var(--text);
+}
+.foe-caster {
+  color: var(--qi);
+}
+.foe-healer {
+  color: var(--jade);
+}
+.foe-ward {
+  color: var(--gold);
+}
+.gate-warn {
+  margin-left: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #f0a07a;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #e9925a24;
+  border: 1px solid #e9925a66;
+}
+.gate-offer .gate-reward {
+  margin: 0 0 8px;
 }

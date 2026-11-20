@@ -3,8 +3,9 @@
 Generated with the built-in image generation tool. Current art direction:
 thick black stroke limbs, circular featureless heads, sparse sash/headband
 accents, rough ink edges, and distinct martial arts silhouettes. The four new
-portraits are used by class selection. Previous `*-wuxia.png` portraits remain
-available; the gameplay rig conversion is a separate next step.
+portraits are used by class selection. Previous `*-wuxia.png` portraits are kept in
+`references/portraits/` and no longer ship with the game; the gameplay rig
+conversion is a separate next step.
 
 ## Current Warrior and Qi Adept revisions
 

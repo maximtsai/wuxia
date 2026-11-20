@@ -1,0 +1,11 @@
+Generated with the built-in image_gen tool.
+Reference: references/ui/ink-manual-hud-concept.png
+Output: references/ui/ink-manual-hud-concept-v2.png
+Concept revision only.
+
+Use case: precise-object-edit. EDIT TARGET: the supplied full in-game UI concept screenshot. Make ONE small local change ONLY: simplify the potion holder at the bottom of the top-left player HUD. Keep the entire rest of the screenshot unchanged, including all environment art, character, rift, forge, room title, portrait badge, resource bars, every word and number, outer HUD frame, top-right menu and selected Map row. Same exact 16:9 framing and composition.
+
+In the potion area, REMOVE the entire brown leather belt/pouch, including the brown backing strip, its projecting side straps, stitched seams and physical bag shapes. Restore the same plain dark charcoal UI-panel fill behind that area. Replace the belt with TWO modest flat rectangular UI slots side by side, approximately where the current red and blue potion groups already sit. Each slot has a dark charcoal fill and just one thin slightly imperfect warm parchment-coloured outline, matching the rest of the hand-inked interface. Small simple corners, no chunky bevel or frame ornament. No brown material, belt, pouch, stitching, clasp, strap, shelf, tray, wood or realistic container.
+
+Inside the left slot keep one small simple red potion bottle icon with exactly FOUR red charge dots arranged in one neat horizontal row beside it. Inside the right slot keep one small simple pale-blue potion bottle icon with exactly THREE blue charge dots in one neat horizontal row beside it. Preserve the current bottle silhouettes, colours and charge-dot sizes. One bottle and its dots per slot, aligned with equal padding and a small clear gap between the two slots. Keep it compact and quiet, ordinary functional UI drawn with the same confident slightly rough strokes as the rest of the mockup. No extra text, counts, labels, keys, decorations, extra icons or additional potion slots. Do not change or resize the surrounding player panel. All pixels outside this small potion-holder area should look exactly like the input. Opaque complete full-screen concept screenshot.
+

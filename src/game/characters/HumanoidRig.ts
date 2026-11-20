@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
+import type { EnemyLook } from '../../content/enemies';
 import type { ClassId } from '../../content/phase2';
 import {
   characterSkins,
   cycleDistance,
   durationOf,
+  FOOT,
   HIP_HEIGHT,
   hipOffset,
   runCycleDistance,
@@ -32,16 +34,29 @@ const end = (p: Point, angle: number, length: number): Point => ({
   x: p.x - Math.sin((angle * Math.PI) / 180) * length,
   y: p.y + Math.cos((angle * Math.PI) / 180) * length,
 });
+/** A point as an x, y pair, for Phaser's triangle helpers. */
+const pair = (q: Point): [number, number] => [q.x, q.y];
 const reducedMotion = () =>
   document.documentElement.classList.contains('reduced-motion');
 
-/** Cycles per second the stride scale aims for before the legs run out of reach. */
-const TARGET_CADENCE = 1.9;
+/**
+ * Cycles per second each gait aims for. The stride lengthens with speed to
+ * hold it, as a person's does; only once the legs run out of reach does the
+ * cadence climb. A walk is about two steps a second, a run about three.
+ */
+const WALK_CADENCE = 1.15,
+  RUN_CADENCE = 1.5;
 /** Above this the legs cannot keep up and the feet do skate. */
-const MAX_CADENCE = 4.5;
-/** Local units per second: break into a run above ON, settle back below OFF. */
-const RUN_ON = 330,
-  RUN_OFF = 260;
+const MAX_CADENCE = 3.5;
+/**
+ * Local (unscaled) units per second, about two leg lengths: break into a run
+ * above ON, settle back below OFF. Scaling a character up slows it in these
+ * units, so a figure drawn larger may walk where a smaller one ran.
+ */
+const RUN_ON = 215,
+  RUN_OFF = 180;
+/** Cycles per second of a gait played in place (workshop, contact sheets). */
+export const IN_PLACE_CADENCE = { walk: 1.05, run: RUN_CADENCE };
 /** Period of the idle breathing sine, used to keep the clock from growing. */
 const IDLE_PERIOD = (Math.PI * 2) / 1.8;
 /** Seconds to turn around; the figure narrows through side-on as it does. */
@@ -85,7 +100,10 @@ export class HumanoidRig {
   private clock = 0;
   private walkClock = 0;
   private stride = 0.85;
+  private runStride = 0.4;
   private speed = 0;
+  /** In a fight: stands in the ready stance rather than at ease. */
+  private alert = false;
   private running = false;
   private pending: { delay: number; run: () => void }[] = [];
   private origin: ClassId = 'balanced';
@@ -97,6 +115,8 @@ export class HumanoidRig {
   private distance = 0;
   private dead = false;
   private weapon = 'starter';
+  /** Enemy appearance; null draws the plain class-coloured figure. */
+  private look: EnemyLook | null = null;
   private base = { x: 0, y: 0, depth: 10 };
   private offset: Point = { x: 0, y: 0 };
   private lift = 0;
@@ -123,6 +143,14 @@ export class HumanoidRig {
   }
   setWeapon(id: string) {
     this.weapon = id;
+  }
+  /** Colours, held weapon, accessory and body for an enemy type (or none). */
+  setLook(look: EnemyLook | null) {
+    this.look = look;
+  }
+  /** Fighters wait in the ready stance; everyone else stands at ease. */
+  setAlert(alert: boolean) {
+    this.alert = alert;
   }
   /** Where the character stands when not mid-action, in screen space. */
   get home(): Point {
@@ -281,17 +309,24 @@ export class HumanoidRig {
         ? 0.45
         : to === 'hit'
           ? 0.07
-          : to === 'walk' || to === 'idle' || to === 'run'
+          : to === 'walk' || to === 'idle' || to === 'run' || to === 'ready'
             ? 0.24
             : 0.14;
     this.lastMotion = to;
   }
-  private retargetStride(speed: number, dt: number) {
-    const floor = cycleDistance(0),
-      span = cycleDistance(1) - floor;
-    const wanted = (speed / TARGET_CADENCE - floor) / span;
-    this.stride +=
-      (Math.max(0, Math.min(1, wanted)) - this.stride) * approach(dt, 6);
+  /** Eases both stride scales toward what `speed` needs; `weight` 1 snaps. */
+  private retargetStride(speed: number, weight: number) {
+    const scale = (distance: (stride: number) => number, cadence: number) =>
+      Math.max(
+        0,
+        Math.min(
+          1,
+          (speed / cadence - distance(0)) / (distance(1) - distance(0)),
+        ),
+      );
+    this.stride += (scale(cycleDistance, WALK_CADENCE) - this.stride) * weight;
+    this.runStride +=
+      (scale(runCycleDistance, RUN_CADENCE) - this.runStride) * weight;
   }
   /** Fixed hip and knee angles for a pose, so seated and standing poses blend. */
   private withLegs(p: RigPose): RigPose {
@@ -357,27 +392,36 @@ export class HumanoidRig {
 
     // Pick the gait from smoothed travel speed, with hysteresis so it does not
     // flicker between walking and running at the threshold.
-    if (this.walking && dt > 0)
-      this.speed += (this.distance / dt - this.speed) * approach(dt, 8);
-    else if (!this.walking) this.speed = 0;
+    if (this.walking && dt > 0) {
+      // Setting off, take the gait and stride the pace calls for at once
+      // rather than shuffling a few frames while the average catches up.
+      const pace = this.distance / dt,
+        setOff = this.speed === 0;
+      this.speed += (pace - this.speed) * (setOff ? 1 : approach(dt, 8));
+      this.retargetStride(pace, setOff ? 1 : approach(dt, 6));
+    } else if (!this.walking) this.speed = 0;
     if (this.running ? this.speed < RUN_OFF : this.speed > RUN_ON)
       this.running = !this.running;
     const motion =
-      this.motion === 'idle' && this.walking
-        ? this.running
-          ? 'run'
-          : 'walk'
-        : this.motion;
+      this.motion !== 'idle'
+        ? this.motion
+        : this.walking
+          ? this.running
+            ? 'run'
+            : 'walk'
+          : this.alert
+            ? 'ready'
+            : 'idle';
     // Workshop gaits run in place; world travel advances one cycle per cycle
     // distance travelled, which is what keeps the planted foot still.
     if (motion === 'walk' || motion === 'run') {
       if (this.walking) {
-        if (motion === 'walk' && dt > 0)
-          this.retargetStride(this.distance / dt, dt);
         const cycle =
-          motion === 'run' ? runCycleDistance : cycleDistance(this.stride);
+          motion === 'run'
+            ? runCycleDistance(this.runStride)
+            : cycleDistance(this.stride);
         this.walkClock += Math.min(this.distance / cycle, dt * MAX_CADENCE);
-      } else this.walkClock += dt * (motion === 'run' ? 2.5 : 1);
+      } else this.walkClock += dt * IN_PLACE_CADENCE[motion];
       this.walkClock %= 1;
     }
     this.distance = 0;
@@ -387,11 +431,14 @@ export class HumanoidRig {
       motion,
       motion === 'walk' || motion === 'run'
         ? this.walkClock
-        : motion === 'idle' || motion === 'meditate'
+        : motion === 'idle' || motion === 'ready' || motion === 'meditate'
           ? this.clock
           : this.elapsed,
       this.origin,
-      { stride: this.stride, hits: this.hits },
+      {
+        stride: motion === 'run' ? this.runStride : this.stride,
+        hits: this.hits,
+      },
     );
     const weight = smooth(this.blendAge / this.blendTime);
     // A seated pose sets its leg angles directly; give the other side of the
@@ -404,7 +451,12 @@ export class HumanoidRig {
     );
     if (reducedMotion()) {
       // Hold a legible mid-stride contact rather than gliding in the idle pose.
-      if (motion === 'walk' || motion === 'run' || motion === 'idle')
+      if (
+        motion === 'walk' ||
+        motion === 'run' ||
+        motion === 'idle' ||
+        motion === 'ready'
+      )
         Object.assign(
           p,
           samplePose(motion === 'run' ? 'walk' : motion, 0, this.origin, {
@@ -417,14 +469,15 @@ export class HumanoidRig {
     this.draw(p);
   }
   private draw(p: RigPose) {
-    const g = this.ink.clear().setAlpha(p.alpha);
+    const look = this.look;
+    const g = this.ink.clear().setAlpha(p.alpha * (look?.alpha ?? 1));
     // Three ink values read as depth: near limbs darkest, torso a step lighter
     // so an overlapping near arm still shows a seam, far limbs lightest.
     const black = 0x101316,
       body = 0x232a31,
       rear = 0x30383d;
-    const accent = characterSkins[this.origin].cloth,
-      light = characterSkins[this.origin].accent;
+    const accent = look?.cloth ?? characterSkins[this.origin].cloth,
+      light = look?.accent ?? characterSkins[this.origin].accent;
     const stroke = (a: Point, b: Point, width: number, color = black) => {
       g.lineStyle(width, color, 1).lineBetween(a.x, a.y, b.x, b.y);
       g.fillStyle(color, 1)
@@ -440,6 +493,16 @@ export class HumanoidRig {
       .setAlpha(
         Math.max(0.08, 0.22 + p.y * 0.0016) * p.alpha * (1 - height * 0.5),
       );
+    if (look?.form === 'wisp') {
+      this.drawWisp(g, p, accent, light);
+      this.drawShots(g, light);
+      return;
+    }
+    if (look?.form === 'crawler') {
+      this.drawCrawler(g, p, accent, light);
+      this.drawShots(g, light);
+      return;
+    }
     const hips = { x: p.x, y: HIP_HEIGHT + p.y };
     const chest = end(hips, 180 + p.lean, 26);
     const shoulder = end(chest, 180 + p.lean + p.spine, 28 + p.breath);
@@ -470,7 +533,10 @@ export class HumanoidRig {
       const toe = (foot.toe * Math.PI) / 180;
       stroke(
         ankle,
-        { x: ankle.x + Math.cos(toe) * 9, y: ankle.y + Math.sin(toe) * 9 },
+        {
+          x: ankle.x + Math.cos(toe) * FOOT,
+          y: ankle.y + Math.sin(toe) * FOOT,
+        },
         width - 1,
         color,
       );
@@ -485,6 +551,11 @@ export class HumanoidRig {
     };
     leg(farHip, p.feet.far, 11, rear, p.legs?.far);
     const backHand = arm(farShoulder, p.arms.far, 10, rear);
+    if (look?.accessory === 'shield') {
+      g.fillStyle(accent, 1).fillCircle(backHand.x, backHand.y, 24);
+      g.lineStyle(4, light, 1).strokeCircle(backHand.x, backHand.y, 24);
+      g.fillStyle(light, 1).fillCircle(backHand.x, backHand.y, 6);
+    }
     stroke(farHip, nearHip, 13, body);
     leg(nearHip, p.feet.near, 13, black, p.legs?.near);
     stroke(hips, chest, 18, body);
@@ -493,25 +564,32 @@ export class HumanoidRig {
     const hand = arm(nearShoulder, p.arms.near, 12, black);
     g.fillStyle(black, 1).fillCircle(head.x, head.y, 21);
     // Small accessories carry class color without turning the silhouette into clothing.
-    stroke(
-      { x: head.x - 19, y: head.y - 3 },
-      { x: head.x + 19, y: head.y - 1 },
-      7,
-      accent,
-    );
+    const headwear =
+      look?.accessory === 'hood' ||
+      look?.accessory === 'strawhat' ||
+      look?.accessory === 'cap';
     const flutter = p.cloth;
-    stroke(
-      { x: head.x - 17, y: head.y },
-      { x: head.x - 42, y: head.y + 7 + flutter },
-      4,
-      accent,
-    );
-    stroke(
-      { x: head.x - 17, y: head.y },
-      { x: head.x - 37, y: head.y + 17 - flutter },
-      3,
-      accent,
-    );
+    if (!headwear) {
+      stroke(
+        { x: head.x - 19, y: head.y - 3 },
+        { x: head.x + 19, y: head.y - 1 },
+        7,
+        accent,
+      );
+      stroke(
+        { x: head.x - 17, y: head.y },
+        { x: head.x - 42, y: head.y + 7 + flutter },
+        4,
+        accent,
+      );
+      stroke(
+        { x: head.x - 17, y: head.y },
+        { x: head.x - 37, y: head.y + 17 - flutter },
+        3,
+        accent,
+      );
+    }
+    this.drawAccessory(g, head, accent, light, black);
     stroke(
       { x: hips.x - 8, y: hips.y - 4 },
       { x: hips.x + 8, y: hips.y - 4 },
@@ -524,9 +602,44 @@ export class HumanoidRig {
     if (p.bottle) {
       g.fillStyle(accent).fillRoundedRect(hand.x - 6, hand.y - 10, 12, 18, 3);
       g.fillStyle(0xf5e7cc).fillRect(hand.x - 3, hand.y - 14, 6, 5);
-    } else if (this.armed && this.weapon !== 'none' && !p.palm) {
-      tip = end(hand, p.wrist + p.arms.near.upper + p.arms.near.lower, 65);
-      stroke(hand, tip, 5, accent);
+    } else {
+      const kind = look?.weapon ?? (this.weapon === 'none' ? 'none' : 'blade');
+      const held = look?.weapon ? true : this.armed;
+      if (held && kind !== 'none' && !p.palm) {
+        const dir = p.wrist + p.arms.near.upper + p.arms.near.lower;
+        if (kind === 'blade') {
+          tip = end(hand, dir, 65);
+          stroke(hand, tip, 5, accent);
+        } else if (kind === 'spear') {
+          tip = end(hand, dir, 105);
+          stroke(end(hand, dir + 180, 30), tip, 4, 0x7b5b38);
+          const point = end(hand, dir, 124);
+          g.fillStyle(light, 1).fillTriangle(
+            point.x,
+            point.y,
+            ...pair(end(tip, dir + 90, 6)),
+            ...pair(end(tip, dir - 90, 6)),
+          );
+        } else if (kind === 'staff') {
+          tip = end(hand, dir, 78);
+          stroke(end(hand, dir + 180, 42), tip, 6, 0x6b4a2b);
+          g.fillStyle(light, 1).fillCircle(tip.x, tip.y, 6);
+        } else if (kind === 'club') {
+          tip = end(hand, dir, 55);
+          stroke(hand, tip, 9, 0x5b4029);
+          g.fillStyle(0x5b4029, 1).fillCircle(tip.x, tip.y, 10);
+        } else {
+          // Twin knives: one in each hand.
+          tip = end(hand, dir, 30);
+          stroke(hand, tip, 4, light);
+          stroke(
+            backHand,
+            end(backHand, p.wrist + p.arms.far.upper + p.arms.far.lower, 26),
+            4,
+            light,
+          );
+        }
+      }
     }
     // The blade leaves a short fading ribbon through each blow, which reads as
     // the arc of a slash, the line of a thrust or the fall of a chop.
@@ -556,6 +669,146 @@ export class HumanoidRig {
       g.fillStyle(accent, p.glow * 0.3).fillCircle(hand.x, hand.y, 17);
     }
     this.drawShots(g, light);
+  }
+  /** Masks, hats, hoods, topknots and horns, drawn over the head. */
+  private drawAccessory(
+    g: Phaser.GameObjects.Graphics,
+    head: Point,
+    cloth: number,
+    light: number,
+    black: number,
+  ) {
+    const kind = this.look?.accessory;
+    if (kind === 'mask') {
+      g.fillStyle(0xe9e2cf, 1).fillEllipse(head.x + 7, head.y + 2, 24, 28);
+      g.fillStyle(black, 1).fillRect(head.x + 6, head.y - 3, 13, 3);
+    } else if (kind === 'strawhat') {
+      g.fillStyle(0xc9a466, 1).fillTriangle(
+        head.x - 42,
+        head.y - 8,
+        head.x + 42,
+        head.y - 8,
+        head.x,
+        head.y - 36,
+      );
+      g.lineStyle(3, 0x8a6a3a, 1).lineBetween(
+        head.x - 42,
+        head.y - 8,
+        head.x + 42,
+        head.y - 8,
+      );
+    } else if (kind === 'cap') {
+      g.fillStyle(cloth, 1).fillRect(head.x - 14, head.y - 31, 28, 14);
+      g.fillStyle(black, 1).fillRect(head.x - 22, head.y - 34, 44, 5);
+    } else if (kind === 'hood') {
+      g.fillStyle(cloth, 1).fillCircle(head.x - 3, head.y - 1, 26);
+      g.fillTriangle(
+        head.x - 26,
+        head.y,
+        head.x - 6,
+        head.y + 22,
+        head.x - 30,
+        head.y + 30,
+      );
+      g.fillStyle(black, 1).fillCircle(head.x + 6, head.y + 2, 15);
+    } else if (kind === 'topknot') {
+      g.fillStyle(black, 1).fillCircle(head.x - 3, head.y - 25, 8);
+      g.lineStyle(3, cloth, 1).lineBetween(
+        head.x - 9,
+        head.y - 19,
+        head.x + 3,
+        head.y - 19,
+      );
+    } else if (kind === 'horns') {
+      g.fillStyle(0xe9e2cf, 1)
+        .fillTriangle(
+          head.x - 14,
+          head.y - 14,
+          head.x - 5,
+          head.y - 18,
+          head.x - 20,
+          head.y - 42,
+        )
+        .fillTriangle(
+          head.x + 4,
+          head.y - 18,
+          head.x + 13,
+          head.y - 14,
+          head.x + 18,
+          head.y - 42,
+        );
+      g.lineStyle(2, light, 0.6).strokeCircle(head.x, head.y, 22);
+    }
+  }
+  /** A floating paper lantern with a flame inside; sinks to the floor on defeat. */
+  private drawWisp(
+    g: Phaser.GameObjects.Graphics,
+    p: RigPose,
+    cloth: number,
+    light: number,
+  ) {
+    const bob = this.dead ? 0 : Math.sin(this.age * 2.2) * 6;
+    const x = p.x,
+      y = HIP_HEIGHT - 25 + bob + p.y;
+    const flicker = 0.85 + Math.sin(this.age * 9) * 0.15;
+    g.fillStyle(light, 0.16 * flicker).fillCircle(x, y, 52);
+    g.fillStyle(cloth, 0.9).fillEllipse(x, y, 54, 66);
+    g.lineStyle(2, 0x3a2a18, 0.5);
+    for (const dy of [-18, 0, 18])
+      g.lineBetween(x - 25, y + dy, x + 25, y + dy);
+    g.fillStyle(light, flicker).fillTriangle(
+      x - 10,
+      y + 8,
+      x + 10,
+      y + 8,
+      x + Math.sin(this.age * 6) * 4,
+      y - 18,
+    );
+    g.fillStyle(light, flicker).fillCircle(x, y + 9, 10);
+    g.fillStyle(0x101316, 1)
+      .fillRect(x - 14, y - 37, 28, 6)
+      .fillRect(x - 12, y + 31, 24, 5)
+      .fillCircle(x + 8, y - 4, 3)
+      .fillCircle(x + 16, y - 4, 3);
+  }
+  /** A low, segmented crawler: body, scuttling legs, head and fangs. */
+  private drawCrawler(
+    g: Phaser.GameObjects.Graphics,
+    p: RigPose,
+    cloth: number,
+    light: number,
+  ) {
+    // About a third of a standing figure's height: big enough to read as a
+    // fighter, low enough to read as a beast.
+    const black = 0x101316,
+      moving = this.walking || this.armed ? 1 : 0.25,
+      k = 1.7,
+      base = (-34 + Math.min(p.y, 44) * 0.3) * k * 0.6;
+    for (let i = 0; i < 5; i++) {
+      const arch = Math.sin(((i + 0.5) / 5) * Math.PI) * 10 * k,
+        x = p.x + (36 - i * 22) * k,
+        y = base - arch + Math.sin(this.age * 8 + i) * 2 * moving,
+        r = (17 - i * 1.8) * k;
+      for (const side of [-1, 1]) {
+        const swing = Math.sin(this.age * 12 + i * 1.3 + side) * 6 * k * moving,
+          knee = { x: x + side * 14 * k + swing * 0.5, y: y - 6 * k };
+        g.lineStyle(3.5, black, 1)
+          .lineBetween(x, y, knee.x, knee.y)
+          .lineBetween(knee.x, knee.y, x + side * 9 * k + swing, -2);
+      }
+      g.fillStyle(black, 1).fillCircle(x, y, r);
+      g.fillStyle(cloth, 1).fillEllipse(x, y - r * 0.4, r * 1.1, r * 0.7);
+      g.fillStyle(light, 0.8).fillCircle(x, y - r * 0.55, r * 0.16);
+    }
+    const hx = p.x + 62 * k,
+      hy = base - 6 * k;
+    g.fillStyle(black, 1).fillCircle(hx, hy, 15 * k);
+    g.lineStyle(4, light, 1)
+      .lineBetween(hx + 10 * k, hy + 4 * k, hx + 22 * k, hy + 13 * k)
+      .lineBetween(hx + 7 * k, hy + 8 * k, hx + 15 * k, hy + 19 * k);
+    g.fillStyle(light, 1)
+      .fillCircle(hx + 5 * k, hy - 4 * k, 3 * k)
+      .fillCircle(hx + 11 * k, hy - 2 * k, 3 * k);
   }
   /** Blades, qi bolts and ground waves in flight toward their targets. */
   private drawShots(g: Phaser.GameObjects.Graphics, color: number) {

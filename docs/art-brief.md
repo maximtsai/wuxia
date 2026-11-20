@@ -29,12 +29,15 @@ style as the two finished rooms.
    a code change or a moved object, stop and say so instead.
 3. **Never draw characters, text, UI, arrows or labels** into an image. The game
    draws every character, name and doorway marker itself.
-4. **Record every final prompt** in `docs/room-art-prompts.md`, in the same format
+4. **Keep `public/` to files the game loads.** Screenshots, previews and rejected
+   attempts go in `references/`, never under `public/`: everything in `public/`
+   ships to players.
+5. **Record every final prompt** in `docs/room-art-prompts.md`, in the same format
    as `docs/market-art-prompts.md` (one heading per file, the full prompt below).
 
 ## Style block
 
-Start every prompt with this text, unchanged:
+Start ordinary barracks-room prompts with this text, unchanged:
 
 > Simple MS Paint-like 2D wuxia browser game art: bold dark brown outlines, flat
 > solid color fills, limited muted warm palette, basic polygon and ellipse shapes,
@@ -43,9 +46,12 @@ Start every prompt with this text, unchanged:
 > lighting, ornate detail, text, UI, or characters. Frontal slightly elevated game
 > view, see tops of objects.
 
-The palette is warm: ochre and brown wood, dark timber beams, paper-white
-lattice windows, muted accent colours. Even the Dark Rift room stays in this
-family, with a darker, cooler accent, not a different style.
+The ordinary rooms use a warm palette: ochre and brown wood, dark timber beams,
+paper-white lattice windows, muted accent colours. The Dark Rift room is an
+explicit exception: a sinister natural stone cave with charcoal/slate rock and
+a glowing violet rip in space. Retain the same simple hand-drawn shapes and low
+detail. Magical glow is allowed on the rift. The room below stays wooden, but its
+central doorway and ascending steps become dark stone to foreshadow the cave.
 
 ## How a room is built
 
@@ -74,15 +80,19 @@ blocks movement. In a room with an **up** exit, keep a clear lane from the top
 door down the centre.
 
 **Characters.** The game draws people at fixed spots (listed per room, usually
-x 800, y 490). Leave open floor there. Do not paint a counter or object on that
+x 800, y 490, which is where their feet are). A standing figure is about 170
+units tall, so size doors, counters and furniture to match. Leave open floor
+there. Do not paint a counter or object on that
 spot in the background.
 
 **Props (separate transparent PNGs).** Anything a character can stand behind or
 that marks a room object is its own image with real transparency: tightly framed,
 small transparent margins, no shadow outside the object, no person. Props are
-drawn **in front of** characters by default, so a counter placed just below a
-seller covers their legs, as in the market. Add `behind: true` for something that
-should sit behind people, such as a portal on the back wall.
+depth-sorted by their **bottom edge**, the same way characters are sorted by their
+feet: a character whose feet are above the prop's bottom edge walks behind it, and
+one below walks in front. So a counter whose bottom edge is just below a seller's
+feet covers their legs, as in the market. Add `behind: true` for something that is
+part of the back wall, such as a portal or a wall rack, so it is behind everyone.
 
 Until a room object has a prop, the game marks it with a plain gold ring. Setting
 `depicts: '<object id>'` on the prop removes that ring.
@@ -147,7 +157,7 @@ subject, not fixed designs.
   wall, ringed with paper seals (plain paper strips, no writing). Prop: the
   gateway, `behind: true`.
 
-### 2. `merchant` — Weapons & Merchant
+### 2. `merchant` — Armoury
 
 - **Exits:** left, up.
 - **People:** Merchant at x 800, y 490.
@@ -155,14 +165,14 @@ subject, not fixed designs.
   parcel shelf. Keep the centre lane clear for the up exit, so any counter goes
   beside the lane, not across it.
 
-### 3. `upstairs` — Upstairs
+### 3. `upstairs` — Mentor's Loft
 
 - **Exits:** down, left.
 - **People:** Mentor at x 800, y 490.
 - **Art:** a quiet upper lounge: low table, floor cushions, a hanging scroll with
   no writing, a window.
 
-### 4. `advanced` — Advanced Equipment
+### 4. `advanced` — Master Forge
 
 - **Exits:** left, right, up.
 - **People:** Forge-smith at x 800, y 490.
@@ -176,27 +186,32 @@ subject, not fixed designs.
 - **Art:** scroll shelves across the back wall. Prop: a low reading desk just
   below the archivist, like a market counter.
 
-### 6. `statue` — Statue Room
+### 6. `statue` — Sentinel Hall
 
 - **Exits:** down, left, right.
 - **People:** two temple guards near x 800, y 490.
 - **Art:** a large stone sentinel statue at the back centre, between the guards.
   Can be part of the background, since nobody stands behind it.
 
-### 7. `riftEntry` — High-difficulty Entryway
+### 7. `riftEntry` — Rift Stair
 
 - **Exits:** right, up.
 - **Objects:** `stairway` at x 800, y 470.
-- **Art:** a sealed stairway rising to the top door, barred with rope and paper
-  seals. The stairs lead to the up exit, so they must not block the centre lane.
+- **Art:** a warm wooden room with a rough dark-stone stair surround and grey
+  stone steps rising into a cave passage. The upper passage darkens with a faint
+  violet hint. Rope and blank paper seals remain a separate prop. The stairs lead
+  to the up exit, so they must not block the centre lane.
 
-### 8. `rift` — High-difficulty Room
+### 8. `rift` — Dark Rift
 
 - **Exits:** down.
 - **Objects:** `dark-rift` at x 800, y 470; `masterwork` (a forge) at x 1110,
   y 470.
-- **Art:** the darkest room. Props: a jagged dark rift in the back wall
-  (`behind: true`) and a heavy masterwork forge to its right.
+- **Art:** a sinister natural stone cave, without wooden architecture. Keep the
+  open stone floor light enough for black stick figures to read clearly, with
+  only a bottom-centre exit. Props: a broad, ragged rip in space with an opaque
+  black void, bright lavender/violet edges and a translucent purple glow
+  (`behind: true`), plus a heavy masterwork forge to its right.
 
 ### 9. `monster` — Monster Gate
 
@@ -206,7 +221,7 @@ subject, not fixed designs.
   exit, so place the portal prop to one side of the top door or make the door
   the portal's far side, and say which you chose.
 
-### 10. `training` — Training Room
+### 10. `training` — Training Yard
 
 - **Exits:** down.
 - **Objects:** `wards` at x 800, y 470.
@@ -220,17 +235,17 @@ subject, not fixed designs.
   and away, hills and sky. Same outline and flat-fill style as the Entry room's
   garden strip.
 
-## Later passes (not part of this brief)
+## Combat and UI art (separate from this room brief)
 
-These need a small code hook before art can be dropped in. Do not start them
-without asking.
-
-- **Combat backdrop.** Fights currently happen on a plain brown rectangle.
-- **Skill icons.** Nineteen techniques currently have no icon: Stab, Flying
-  Blades, Double Strike, Speed Strike, Qi Strike, Blast Fire, Vertical Strike, Qi
-  Burst, Avenger, Cut Down, Shadow Strike, Annihilate, Execution, Gather Qi, Heal,
-  Shadow Replicate, Lightfoot Steps, Energy Field, Inner Strength.
-- **Weapon and potion icons** for the shop and equipment lists.
+- **Combat backgrounds:** courtyard and cave scenes are implemented; files and
+  final prompts are in [Combat artwork](combat-art.md).
+- **UI and item icons:** the shared [UI atlas](ui-art.md) contains navigation,
+  technique, status, potion, weapon and buckler artwork. Some techniques still
+  share symbols; distinct technique icons can be a later pass.
 
 Characters are drawn by code (stick figures with class colours), so no character
-sprites are needed.
+sprites are needed. Enemies use the same rig: each type's `look` in
+`src/content/enemies.ts` sets its colours, held weapon, size, one accessory, and
+for the Venom Crawler and Lantern Wisp a non-human body. See every enemy with
+`/?rigPreview=1&enemies=1`. Enemy sprites are not needed for now; if they come
+later, they should keep these silhouettes.

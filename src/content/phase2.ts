@@ -1,4 +1,10 @@
 import { campaign } from './world';
+import {
+  enemyTypes,
+  typeForRole,
+  type EnemyType,
+  type EnemyTypeId,
+} from './enemies';
 import rawSkills from './data/skills.json' with { type: 'json' };
 import { validateSkillData, type ClassId, type Skill } from './schema';
 export type { ClassId, Skill } from './schema';
@@ -78,6 +84,8 @@ export interface EnemyDefinition {
   magicDefense: number;
   shield: number;
   behavior: 'striker' | 'healer' | 'caster' | 'ward';
+  /** Move list and pattern (content/enemies.ts). */
+  type: EnemyTypeId;
 }
 export interface EncounterDefinition {
   name: string;
@@ -104,6 +112,7 @@ const enemy = (
   magicDefense: 2,
   shield,
   behavior,
+  type: typeForRole[behavior],
 });
 export const encounters: Record<string, EncounterDefinition> = {
   ...campaign,
@@ -190,8 +199,16 @@ export function validateContent() {
   for (const c of Object.values(classes))
     if (!Object.hasOwn(skills, c.starter))
       throw new Error('Unknown skill ' + c.starter);
+  // Combat lays out one to three enemies (see game/battleLayout.ts).
   for (const e of Object.values(encounters))
-    if (e.enemies.length < 1 || e.enemies.length > 2)
+    if (e.enemies.length < 1 || e.enemies.length > 3)
       throw new Error('Invalid encounter');
+  for (const e of Object.values(encounters))
+    for (const foe of e.enemies)
+      if (!Object.hasOwn(enemyTypes, foe.type))
+        throw new Error('Unknown enemy type ' + foe.type);
+  for (const [id, t] of Object.entries(enemyTypes) as [string, EnemyType][])
+    if (!t.pattern.length || t.pattern.some((m) => !Object.hasOwn(t.moves, m)))
+      throw new Error('Invalid pattern for enemy type ' + id);
 }
 validateContent();

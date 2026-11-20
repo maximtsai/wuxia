@@ -1,4 +1,5 @@
 import { classes, skills, type SkillId } from '../content/phase2';
+import { icon, skillIcons } from './icons';
 import {
   skillModifierFields,
   treeStatLabels,
@@ -151,7 +152,15 @@ export function treeScreen(p: Player, selected: string | null) {
     .map((node) => {
       const state = states.get(node.id)!,
         isFocus = node.id === focus.id;
-      return `<button class="tree-node kind-${node.kind} ${state}${isFocus ? ' selected' : ''}" style="left:${left(node.position.x)}%;top:${top(node.position.y)}%;--region:${regionColor(node.region)}" data-command="tree-select" data-value="${esc(node.id)}" aria-pressed="${isFocus}" aria-label="${esc(node.name)} · ${stateLabels[state]}"><span class="tree-node-mark" aria-hidden="true"></span><span class="tree-node-name" aria-hidden="true">${esc(node.name)}</span></button>`;
+      const technique = node.effects.find(
+        (effect) =>
+          effect.type === 'grantSkill' || effect.type === 'skillModifier',
+      );
+      const glyph =
+        technique && 'skill' in technique
+          ? icon(skillIcons[technique.skill as SkillId] ?? 'rank')
+          : '';
+      return `<button class="tree-node kind-${node.kind} ${state}${isFocus ? ' selected' : ''}" style="left:${left(node.position.x)}%;top:${top(node.position.y)}%;--region:${regionColor(node.region)}" data-command="tree-select" data-value="${esc(node.id)}" aria-pressed="${isFocus}" aria-label="${esc(node.name)} · ${stateLabels[state]}"><span class="tree-node-mark" aria-hidden="true">${glyph}</span><span class="tree-node-name" aria-hidden="true">${esc(node.name)}</span></button>`;
     })
     .join('');
 

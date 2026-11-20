@@ -5,6 +5,8 @@ export type CombatEventPayload =
       actorId: string;
       actionId: string;
       targetIds: string[];
+      /** Animation to play, when the action names one (enemy moves). */
+      motion?: string;
     }
   | {
       type: 'resource-changed';

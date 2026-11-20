@@ -1,4 +1,5 @@
 import type { EncounterDefinition, EnemyDefinition } from './phase2';
+import { enemyStats, type EnemyTypeId } from './enemies';
 export const rooms = {
   entry: {
     name: 'Entry',
@@ -6,8 +7,8 @@ export const rooms = {
     exits: { up: 'potions', down: 'ending' },
   },
   potions: {
-    name: 'Potions & Food',
-    landmark: 'Potion stand, food stall and refill well',
+    name: 'Provision Hall',
+    landmark: 'Potion stand, food stall and tonic station',
     exits: { down: 'entry', left: 'human', right: 'merchant' },
   },
   human: {
@@ -16,17 +17,17 @@ export const rooms = {
     exits: { right: 'potions' },
   },
   merchant: {
-    name: 'Weapons & Merchant',
+    name: 'Armoury',
     landmark: 'Weapon racks and delivery counter',
     exits: { left: 'potions', up: 'upstairs' },
   },
   upstairs: {
-    name: 'Upstairs',
+    name: "Mentor's Loft",
     landmark: 'Quiet lounge and Mentor',
     exits: { down: 'merchant', left: 'advanced' },
   },
   advanced: {
-    name: 'Advanced Equipment',
+    name: 'Master Forge',
     landmark: 'Tempered equipment forge',
     exits: { right: 'upstairs', left: 'library', up: 'statue' },
   },
@@ -36,17 +37,17 @@ export const rooms = {
     exits: { right: 'advanced' },
   },
   statue: {
-    name: 'Statue Room',
+    name: 'Sentinel Hall',
     landmark: 'Stone sentinel and two guards',
     exits: { down: 'advanced', left: 'riftEntry', right: 'monster' },
   },
   riftEntry: {
-    name: 'High-difficulty Entryway',
+    name: 'Rift Stair',
     landmark: 'Sealed Rift stairway',
     exits: { right: 'statue', up: 'rift' },
   },
   rift: {
-    name: 'High-difficulty Room',
+    name: 'Dark Rift',
     landmark: 'Dark Rift and masterwork forge',
     exits: { down: 'riftEntry' },
   },
@@ -56,7 +57,7 @@ export const rooms = {
     exits: { left: 'statue', up: 'training' },
   },
   training: {
-    name: 'Training Room',
+    name: 'Training Yard',
     landmark: 'Three training wards',
     exits: { down: 'monster' },
   },
@@ -92,6 +93,8 @@ export interface Interactable {
   figures?: readonly { x: number; y: number }[];
   /** Looping body pose for the figures; standing idle when omitted. */
   pose?: 'meditate';
+  /** Where the player stands to use it, when the default spot does not fit. */
+  stand?: { x: number; y: number };
 }
 const npc = (
   id: string,
@@ -139,26 +142,37 @@ export const interactables: Record<RoomId, readonly Interactable[]> = {
         'food-seller',
         'Food seller',
         'Hot meals, mostly for Energy.',
-        1120,
+        1140,
         ['food'],
       ),
       y: 525,
-      figures: [{ x: 1120, y: 455 }],
+      figures: [{ x: 1140, y: 455 }],
+      stand: { x: 1140, y: 685 },
     },
     {
       ...npc(
         'potion-seller',
         'Potion seller',
         'Bottles for your two slots.',
-        590,
+        560,
         ['shop'],
       ),
       y: 525,
-      figures: [{ x: 590, y: 455 }],
+      figures: [{ x: 560, y: 455 }],
+      stand: { x: 560, y: 685 },
     },
-    prop('well', 'Well', 'Refills every bottle you own, free.', 285, 520, [
-      'refill',
-    ]),
+    {
+      ...prop(
+        'well',
+        'Tonic station',
+        'Refills every bottle you own, free.',
+        300,
+        680,
+        ['refill'],
+      ),
+      // Beside the station: in front of it would be off the bottom of the room.
+      stand: { x: 470, y: 690 },
+    },
   ],
   human: [
     prop('human-gate', 'Human Gateway', 'Twenty sealed trials.', 800, 470, [
@@ -208,7 +222,7 @@ export const interactables: Record<RoomId, readonly Interactable[]> = {
       'Sealed until the human seals fall.',
       800,
       470,
-      [],
+      ['climb'],
     ),
   ],
   rift: [
@@ -252,13 +266,19 @@ export const interactables: Record<RoomId, readonly Interactable[]> = {
 };
 /** How close the player must stand for an object's card to appear. */
 export const interactRadius = 190;
-/** Where the player stands to use an object: in front of an NPC, beside a prop. */
+/**
+ * Where the player stands to use an object. Beside a lone figure, a step
+ * nearer the camera, so both bodies stay visible; between a pair; below a prop.
+ */
 export const standSpot = (o: Interactable) =>
-  o.pose === 'meditate'
+  o.stand ??
+  (o.pose === 'meditate'
     ? { x: o.x - 150, y: o.y } // beside a seated figure, which is too low to stand before
-    : o.figures
-      ? { x: o.x, y: o.y + 110 }
-      : { x: o.x, y: o.y + 180 };
+    : o.figures?.length === 1
+      ? { x: o.x + (o.x > 1100 ? -130 : 130), y: o.y + 30 }
+      : o.figures
+        ? { x: o.x, y: o.y + 30 }
+        : { x: o.x, y: o.y + 180 });
 export function nearestInteractable(
   room: RoomId,
   at: { x: number; y: number },
@@ -319,45 +339,52 @@ export function portalStage(
  * figures are kept for reference but unused); the rest of each enemy, including
  * its Life and moves, uses the shared stage formula below.
  */
-const humanRoster: [name: string, life: number][][] = [
-  [['Thief', 60]],
-  [['Bandit', 40]],
-  [['Raider', 120]],
-  [
-    ['Thief', 140],
-    ['Bandit', 100],
-  ],
-  [['Warrior', 180]],
-  [['Seer', 200]],
-  [
-    ['Raider', 200],
-    ['Warrior', 230],
-  ],
-  [['Mercenary', 400]],
-  [['Assailant', 100]],
-  [
-    ['Warrior', 280],
-    ['Seer', 260],
-  ],
-  [
-    ['Mercenary', 420],
-    ['Assailant', 110],
-  ],
-  [['Agent', 550]],
-  [['Seer', 600]],
-  [['Shaman', 700]],
-  [['Assailant', 180]],
-  [['Ronin', 900]],
-  [['Agent', 1000]],
-  [['Samurai', 1100]],
-  [
-    ['Shaman', 1000],
-    ['Ronin', 1000],
-  ],
-  [
-    ['Samurai', 1350],
-    ['Samurai', 1350],
-  ],
+/**
+ * Human Gateway opponents by stage: each mechanic appears alone before it is
+ * combined (see docs/enemy-design.md).
+ */
+const humanStages: EnemyTypeId[][] = [
+  ['roadBrigand'],
+  ['alleyCutpurse'],
+  ['ironShirt'],
+  ['roadBrigand', 'alleyCutpurse'],
+  ['spearGuard'],
+  ['inkDiviner'],
+  ['roadBrigand', 'herbalist'],
+  ['swordForHire'],
+  ['silentBlade'],
+  ['spearGuard', 'inkDiviner'],
+  ['hexer'],
+  ['ironShirt', 'herbalist'],
+  ['wanderingMonk'],
+  ['swordForHire', 'hexer'],
+  ['silentBlade', 'alleyCutpurse'],
+  ['maskedDuelist'],
+  ['spearGuard', 'herbalist', 'inkDiviner'],
+  ['wanderingMonk', 'maskedDuelist'],
+  ['maskedDuelist', 'hexer', 'herbalist'],
+  ['grandmaster'],
+];
+/** Monster Portal (levels 9–18): beasts and spirits, mixed with Human types later. */
+const monsterStages: EnemyTypeId[][] = [
+  ['venomCrawler'],
+  ['lanternWisp'],
+  ['graveRevenant'],
+  ['mountainOgre'],
+  ['venomCrawler', 'alleyCutpurse'],
+  ['graveRevenant', 'alleyCutpurse'],
+  ['lanternWisp', 'spearGuard'],
+  ['mountainOgre', 'alleyCutpurse'],
+  ['graveRevenant', 'lanternWisp'],
+  ['graveRevenant', 'mountainOgre', 'lanternWisp'],
+];
+/** Dark Rift (levels 21–25): the hardest optional fights, ending with the Keeper. */
+const riftStages: EnemyTypeId[][] = [
+  ['riftWarden'],
+  ['riftShade', 'riftShade'],
+  ['voidOracle', 'riftShade'],
+  ['voidOracle', 'riftWarden'],
+  ['riftKeeper'],
 ];
 export const campaign: Record<string, EncounterDefinition> = {};
 for (const portal of Object.keys(portals) as PortalId[]) {
@@ -368,33 +395,16 @@ for (const portal of Object.keys(portals) as PortalId[]) {
         : portal === 'monster'
           ? stage + 8
           : stage + 20;
-    const roster = portal === 'human' ? humanRoster[stage - 1] : undefined;
-    const duo = roster
-      ? roster.length === 2
-      : stage % 3 === 0 || portal === 'rift';
-    const names =
-      portal === 'monster'
-        ? ['Crawler', 'Revenant', 'Wisp', 'Ogre']
-        : ['Rift Warden', 'Void Oracle', 'Shade', 'Rift Keeper'];
-    const enemies: EnemyDefinition[] = Array.from(
-      { length: duo ? 2 : 1 },
-      (_, i) => ({
-        name: roster ? roster[i][0] : names[(stage - 1 + i) % names.length],
-        life: Math.round((45 + level * 9) * (duo ? 0.72 : 1)),
-        mana: 40 + level * 2,
-        speed: 7 + Math.floor(level * 0.9) + i * 2,
-        damage: 6 + Math.floor(level * (duo ? 0.7 : 1)),
-        defense: Math.floor(level / 5),
-        magicDefense: Math.floor(level / 6),
-        shield: stage % 4 === 0 || portal === 'rift' ? level * 3 : 0,
-        behavior:
-          level > 5 && i === 1
-            ? 'healer'
-            : stage % 4 === 0
-              ? 'caster'
-              : 'striker',
-      }),
-    );
+    let enemies: EnemyDefinition[];
+    if (portal === 'human') {
+      const types = humanStages[stage - 1];
+      enemies = types.map((t, i) => enemyStats(t, level, i, types.length));
+    } else {
+      const types = (portal === 'monster' ? monsterStages : riftStages)[
+        stage - 1
+      ];
+      enemies = types.map((t, i) => enemyStats(t, level, i, types.length));
+    }
     campaign[`${portal}-${stage}`] = {
       name: `${portals[portal].name} ${stage}`,
       level,
@@ -415,7 +425,11 @@ export function validateWorld() {
     }
   }
   if (Object.keys(campaign).length !== 35) throw new Error('Invalid campaign');
-  if (humanRoster.length !== portals.human.count)
-    throw new Error('Invalid Human Gateway roster');
+  if (
+    humanStages.length !== portals.human.count ||
+    monsterStages.length !== portals.monster.count ||
+    riftStages.length !== portals.rift.count
+  )
+    throw new Error('Invalid portal roster');
 }
 validateWorld();

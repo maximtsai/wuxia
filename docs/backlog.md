@@ -24,8 +24,8 @@ shared-tree scaffold, save v5 tree persistence, and independent preferences.
     logs.
   - Replace deliveries with authored mini-quests that fall back to repeatable
     deliveries once exhausted.
-- Break the remaining overworld/menu presentation out of `SliceScene.ts` as real
-  screens when those screens begin receiving final UI designs.
+- `SliceScene.ts` still holds input wiring and the command handler (about 800
+  lines); split those further if they keep growing.
 - Add a short authored onboarding sequence and polish Human stages 1–5 after the
   initial move set is approved. Do not expand or simulate balance before then.
 - Phase 4: CrazyGames adapter/SDK, current requirements verification, platform
@@ -40,7 +40,19 @@ shared-tree scaffold, save v5 tree persistence, and independent preferences.
   class selection, and save/continue are no longer browser-tested.
 - Replace geometric visuals when a theme is chosen; add loading/failure handling,
   animation/audio lifecycle, settings, and optimization when assets arrive.
+- Enemy summoning mid-fight (the Rift Shade's second shade), deferred from
+  `docs/enemy-design.md`; needs enemy slots, turn order and layout for a new arrival.
 - Optional content expansion: armor and more shield items, richer NPC stories,
   more individually authored enemy patterns, and additional item milestones.
-- Consider extracting more scene presentation as future screens grow. Keep manual
-  saves unless a deliberate autosave policy is introduced with migration support.
+- Autosave currently fires only after won encounters. Decide whether purchases,
+  deliveries and respecs should trigger it too.
+
+## Found by the dev tools (2026-11-19)
+
+- **Startup loads all room art:** every room's images (27 files, about 25 MB) load
+  before the game starts. Load each room's art when it is first entered, with the
+  next rooms in the background.
+- **Phone fights:** with three enemies, their intent labels above the battlefield
+  overlap at 390 px wide (`npm run shots -- fights --phone`).
+- **Execution:** the simulator's Warrior one-shots the Grandmaster at level 21
+  (Execution rank 3 deals about 300 against 293 Life; `npm run sim -- human-20`).

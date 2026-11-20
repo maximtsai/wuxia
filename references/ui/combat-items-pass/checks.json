@@ -1,0 +1,100 @@
+{
+  "errors": [],
+  "results": [
+    {
+      "name": "courtyard",
+      "overflow": false,
+      "missing": [],
+      "backdrop": "combat-courtyard",
+      "roomVisible": 0,
+      "labels": []
+    },
+    {
+      "name": "cave",
+      "overflow": false,
+      "missing": [],
+      "backdrop": "combat-cave",
+      "roomVisible": 0,
+      "labels": [
+        "Void blessing, 1 stack. Deals more damage for the rest of this fight.",
+        "Void blessing, 1 stack. Deals more damage for the rest of this fight."
+      ]
+    },
+    {
+      "name": "status-badges",
+      "overflow": false,
+      "missing": [],
+      "backdrop": "combat-cave",
+      "roomVisible": 0,
+      "labels": [
+        "Shield, 35 shield remaining. Absorbs damage before Life.",
+        "Guard, Halves damage from the next 2 hits.",
+        "Burn, 3 turns remaining. Takes damage each turn. Recover Life if it is running low.",
+        "Silence, 2 turns remaining. Blocks Qi and support techniques. Basic attacks remain available.",
+        "Weaken, 1 turn remaining. Attacks deal less damage until this wears off.",
+        "Burn, 2 turns remaining. Takes damage each turn. Recover Life if it is running low.",
+        "Void blessing, 2 stacks. Deals more damage for the rest of this fight.",
+        "Iron shirt, 1 stack. Takes less physical damage for the rest of this fight.",
+        "Void blessing, 1 stack. Deals more damage for the rest of this fight."
+      ]
+    },
+    {
+      "name": "status-badges-phone",
+      "overflow": false,
+      "missing": [],
+      "backdrop": "combat-cave",
+      "roomVisible": 0,
+      "labels": [
+        "Shield, 35 shield remaining. Absorbs damage before Life.",
+        "Guard, Halves damage from the next 2 hits.",
+        "Burn, 3 turns remaining. Takes damage each turn. Recover Life if it is running low.",
+        "Silence, 2 turns remaining. Blocks Qi and support techniques. Basic attacks remain available.",
+        "Weaken, 1 turn remaining. Attacks deal less damage until this wears off.",
+        "Burn, 2 turns remaining. Takes damage each turn. Recover Life if it is running low.",
+        "Void blessing, 2 stacks. Deals more damage for the rest of this fight.",
+        "Iron shirt, 1 stack. Takes less physical damage for the rest of this fight.",
+        "Void blessing, 1 stack. Deals more damage for the rest of this fight."
+      ]
+    },
+    {
+      "name": "equipment-shop",
+      "overflow": false,
+      "missing": [],
+      "backdrop": null,
+      "roomVisible": 4,
+      "labels": []
+    },
+    {
+      "name": "equipment",
+      "overflow": false,
+      "missing": [],
+      "backdrop": null,
+      "roomVisible": 4,
+      "labels": []
+    },
+    {
+      "name": "equipment-phone",
+      "overflow": false,
+      "missing": [],
+      "backdrop": null,
+      "roomVisible": 4,
+      "labels": []
+    },
+    {
+      "name": "training",
+      "overflow": false,
+      "missing": [],
+      "backdrop": "combat-courtyard",
+      "roomVisible": 0,
+      "labels": []
+    },
+    {
+      "name": "monster",
+      "overflow": false,
+      "missing": [],
+      "backdrop": "combat-cave",
+      "roomVisible": 0,
+      "labels": []
+    }
+  ]
+}

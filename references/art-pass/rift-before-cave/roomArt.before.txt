@@ -1,0 +1,238 @@
+import type { ExitDirection, RoomId } from './world';
+
+/**
+ * Painted rooms. Adding art for a room is a data change only:
+ *
+ * 1. Put `background.png` (16:9, drawn for the 1600×900 scene) and any
+ *    transparent prop PNGs in `public/images/rooms/<room id>/`.
+ * 2. Add the room below, listing each prop with its centre and display size
+ *    in scene coordinates (0–1600 across, 0–900 down).
+ *
+ * Rooms without an entry keep the plain placeholder floor.
+ */
+export interface RoomProp {
+  /** File name without `.png`, inside the room's folder. */
+  file: string;
+  /** Centre of the prop in scene coordinates. */
+  x: number;
+  y: number;
+  /** Drawn size in scene coordinates. */
+  width: number;
+  height: number;
+  /**
+   * Id of the room object this prop depicts (see `interactables`). The
+   * placeholder ring for that object is hidden once it has art.
+   */
+  depicts?: string;
+  /**
+   * Draw behind everyone, like part of the wall. Otherwise the prop is
+   * depth-sorted by its bottom edge: characters whose feet are above that edge
+   * walk behind it, and characters below it walk in front.
+   */
+  behind?: boolean;
+}
+export interface RoomArt {
+  props?: readonly RoomProp[];
+  /**
+   * Highest point the player can walk to, when the art's counters or back
+   * wall sit lower than the default room boundary.
+   */
+  walkTop?: number;
+  /** Where to draw a doorway's name when the default spot covers the art. */
+  signs?: Partial<Record<ExitDirection, { x: number; y: number }>>;
+}
+
+export const roomArt: Partial<Record<RoomId, RoomArt>> = {
+  entry: {
+    signs: { up: { x: 800, y: 288 } },
+  },
+  potions: {
+    // Just below the tables' front edge, so nobody walks into a counter.
+    walkTop: 540,
+    props: [
+      { file: 'potion-table', x: 560, y: 425, width: 525, height: 188 },
+      { file: 'food-table', x: 1140, y: 425, width: 525, height: 188 },
+      {
+        file: 'well',
+        x: 300,
+        y: 680,
+        width: 215,
+        height: 215,
+        depicts: 'well',
+      },
+    ],
+  },
+  human: {
+    signs: { right: { x: 1460, y: 650 } },
+    props: [
+      {
+        file: 'gateway',
+        x: 800,
+        y: 320,
+        width: 400,
+        height: 440,
+        depicts: 'human-gate',
+        behind: true,
+      },
+    ],
+  },
+  merchant: {
+    signs: {
+      up: { x: 800, y: 240 },
+      left: { x: 140, y: 650 },
+    },
+    props: [
+      {
+        file: 'sword-rack',
+        x: 450,
+        y: 210,
+        width: 160,
+        height: 220,
+        behind: true,
+      },
+      {
+        file: 'polearm-rack',
+        x: 1150,
+        y: 200,
+        width: 200,
+        height: 250,
+        behind: true,
+      },
+      {
+        file: 'parcel-shelf',
+        x: 1380,
+        y: 220,
+        width: 170,
+        height: 170,
+        behind: true,
+      },
+    ],
+  },
+  upstairs: {
+    signs: {
+      left: { x: 140, y: 650 },
+    },
+    props: [
+      {
+        file: 'lounge-table',
+        x: 1160,
+        y: 390,
+        width: 440,
+        height: 220,
+        behind: true,
+      },
+      {
+        file: 'hanging-scroll',
+        x: 1150,
+        y: 160,
+        width: 130,
+        height: 240,
+        behind: true,
+      },
+    ],
+  },
+  advanced: {
+    signs: {
+      up: { x: 800, y: 240 },
+      left: { x: 140, y: 650 },
+      right: { x: 1460, y: 650 },
+    },
+    props: [
+      {
+        file: 'furnace',
+        x: 1140,
+        y: 280,
+        width: 260,
+        height: 325,
+        behind: true,
+      },
+      {
+        file: 'anvil',
+        x: 1080,
+        y: 480,
+        width: 240,
+        height: 160,
+      },
+      {
+        file: 'tool-rack',
+        x: 1380,
+        y: 210,
+        width: 150,
+        height: 170,
+        behind: true,
+      },
+    ],
+  },
+  library: {
+    signs: {
+      right: { x: 1460, y: 650 },
+    },
+    props: [
+      {
+        file: 'scroll-shelves',
+        x: 800,
+        y: 190,
+        width: 1080,
+        height: 280,
+        behind: true,
+      },
+      {
+        file: 'reading-desk',
+        x: 1100,
+        y: 440,
+        width: 420,
+        height: 150,
+      },
+    ],
+  },
+  // The sentinel is part of the back wall; all three approaches stay clear.
+  statue: {},
+  riftEntry: {
+    signs: { up: { x: 800, y: 385 } },
+    props: [
+      {
+        file: 'seals',
+        x: 800,
+        y: 235,
+        width: 240,
+        height: 80,
+        depicts: 'stairway',
+        behind: true,
+      },
+    ],
+  },
+  rift: {
+    props: [
+      {
+        file: 'dark-rift',
+        x: 800,
+        y: 260,
+        width: 360,
+        height: 350,
+        depicts: 'dark-rift',
+        behind: true,
+      },
+      {
+        file: 'masterwork-forge',
+        x: 1110,
+        y: 305,
+        width: 300,
+        height: 350,
+        depicts: 'masterwork',
+      },
+    ],
+  },
+};
+
+/** Every image a painted room needs, as [texture key, path under `images/rooms/`]. */
+export function roomArtFiles(id: RoomId): [key: string, path: string][] {
+  const art = roomArt[id];
+  if (!art) return [];
+  return [
+    [`room-${id}-background`, `${id}/background.png`],
+    ...(art.props ?? []).map(
+      (p) =>
+        [`room-${id}-${p.file}`, `${id}/${p.file}.png`] as [string, string],
+    ),
+  ];
+}

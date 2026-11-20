@@ -4,6 +4,7 @@ import { applyKeys, isKeyed, keyedDuration, type KeyedMotion } from './strikes';
 
 type PosedMotion =
   | 'idle'
+  | 'ready'
   | 'walk'
   | 'run'
   | 'hit'
@@ -15,6 +16,7 @@ type PosedMotion =
 export type Motion = PosedMotion | KeyedMotion;
 const motionDuration: Record<PosedMotion, number> = {
   idle: Infinity,
+  ready: Infinity,
   walk: Infinity,
   run: Infinity,
   hit: 0.4,
@@ -41,14 +43,19 @@ export const characterSkins: Record<
 const STANCE = 0.6;
 /** Ankle height at contact, in rig-local units above the root. */
 const GROUND = -7;
-/** Hip height above the root. Leg reach is 108, so this leaves a soft knee. */
+/** Ankle-to-toe length. Pivoting over the toe lifts the ankle by its sine. */
+export const FOOT = 11;
+/** Hip height above the root in the combat stance. Leg reach is 108, so this
+ * crouches the knees to ~30 degrees; relaxed standing and the gaits ride higher. */
 export const HIP_HEIGHT = -109;
-/** Hip-to-ankle length of a walking stance leg (~20° of knee) and of the leading
- * leg at heel strike, which straightens almost fully (~10°) for that instant. */
-const STANCE_LEG = 106.3,
-  STRIKE_LEG = 107.6;
-const MIN_RANGE = 16,
-  MAX_RANGE = 33;
+/** Hip-to-ankle length of a walking stance leg (~10 degrees of knee) and of the
+ * leading leg at heel strike, which straightens almost fully for that instant. */
+const STANCE_LEG = 107.6,
+  STRIKE_LEG = 107.7;
+/** Shoulder counter-rotation in a walk, in units of forward shoulder travel. */
+const WALK_TWIST = 6;
+const MIN_RANGE = 18,
+  MAX_RANGE = 40;
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 /** Half the sweep of a planted foot, for a 0..1 stride scale. */
 export const footRange = (stride: number) =>
@@ -59,13 +66,91 @@ export const footRange = (stride: number) =>
  */
 export const cycleDistance = (stride: number) =>
   (footRange(stride) * 2) / STANCE;
+
+/** Where a foot lands and leaves relative to the hips, and how it returns. */
+type Gait = {
+  front: number;
+  back: number;
+  /** Fraction of the cycle the foot is planted. */
+  duty: number;
+  /** Peak ankle height in the swing, and where it falls: below 1 is early. */
+  lift: number;
+  skew: number;
+  /**
+   * How much of the ground's speed the foot has matched as it lands. At 1 it
+   * reaches past the landing spot and pulls back; a fast gait that did so in
+   * full would have to over-stretch the leg to get there.
+   */
+  land: number;
+};
 /**
- * A run plants each foot for barely a third of the cycle, so both are off the
- * ground twice per cycle; that flight phase is what separates it from a walk.
+ * A run plants each foot for well under half the cycle, so both are off the
+ * ground twice per cycle; that flight is what separates it from a walk. The
+ * foot lands a little ahead of the hips and leaves well behind them. A 0..1
+ * stride goes from an easy jog to a sprint: longer reach, shorter contact.
  */
-const RUN_STANCE = 0.35,
-  RUN_RANGE = 30;
-export const runCycleDistance = (RUN_RANGE * 2) / RUN_STANCE;
+const runGait = (stride: number): Gait => {
+  const s = clamp01(stride);
+  return {
+    front: 24 + 8 * s,
+    back: 40 + 6 * s,
+    duty: 0.4 - 0.08 * s,
+    lift: 30 + 16 * s,
+    skew: 0.62,
+    land: 0.4,
+  };
+};
+/** Ground a run cycle covers at a stride scale; see `cycleDistance`. */
+export const runCycleDistance = (stride: number) => {
+  const g = runGait(stride);
+  return (g.front + g.back) / g.duty;
+};
+/** Shoulder counter-rotation, hip-to-ankle length at foot strike and half the
+ * rise and fall of the hips in a run. */
+const RUN_TWIST = 8,
+  RUN_STRIKE_LEG = 105.5,
+  RUN_BOUNCE = 3;
+/** How far through the stance the hips are lowest. */
+const RUN_LOW = 0.4;
+
+/** Ankle rise that keeps the toe tip on the ground once the heel comes up. */
+const heelLift = (toe: number) =>
+  toe > 0 ? Math.sin((toe * Math.PI) / 180) * FOOT : 0;
+/**
+ * One foot of a gait at cycle position `t`, as a target under its own hip
+ * (`near` or far). Planted, it travels backward at constant speed. Lifted, it
+ * keeps that speed for an instant (the follow-through behind), so nothing
+ * snaps as it leaves the ground, and its height peaks early: the heel comes
+ * up behind first, then the foot skims forward to land.
+ */
+function gaitFoot(
+  t: number,
+  g: Gait,
+  toeOf: (swing: boolean, u: number) => number,
+  near: boolean,
+): Foot {
+  const span = g.front + g.back,
+    swing = t >= g.duty,
+    u = swing ? (t - g.duty) / (1 - g.duty) : t / g.duty;
+  // Cubic Hermite from lift-off to landing, leaving at ground speed.
+  const tangent = (-span * (1 - g.duty)) / g.duty;
+  const toe = toeOf(swing, u);
+  // Squared sine has zero vertical speed at both contacts.
+  const lift = swing ? g.lift * Math.sin(Math.PI * u ** g.skew) ** 2 : 0;
+  return {
+    // Each foot is planted relative to its own hip, which sits a little in
+    // front of or behind the root; that keeps the two legs' motion identical.
+    x:
+      hipOffset(0, near) +
+      (swing
+        ? -g.back +
+          span * smooth(u) +
+          tangent * (u ** 3 - 2 * u ** 2 + u + g.land * (u ** 3 - u ** 2))
+        : g.front - span * u),
+    y: GROUND - lift - heelLift(toe),
+    toe,
+  };
+}
 
 /**
  * Depth offsets that keep the near and far limbs off a single pin joint, which
@@ -84,18 +169,29 @@ export type Foot = { x: number; y: number; toe: number };
 /** Explicit hip/knee angles, for folded poses the two-bone solver cannot reach. */
 export type LegAngles = { thigh: number; shin: number };
 
+/** Arms hanging at the sides, as when standing about or mid-gesture. */
+const RELAXED = {
+  near: { upper: 8, lower: -10 },
+  far: { upper: -10, lower: -10 },
+};
+
 export function samplePose(
   motion: Motion,
   elapsed: number,
   origin: ClassId,
-  { stride = 0.85, hits = 1 }: { stride?: number; hits?: number } = {},
+  { stride, hits = 1 }: { stride?: number; hits?: number } = {},
 ) {
   const time = Math.max(0, elapsed),
     phase = Math.min(1, time / durationOf(motion, hits));
   const stance = characterSkins[origin].stance;
+  const breathe = Math.sin(time * 1.8);
+  // The ready stance every combat motion starts from and returns to: feet
+  // apart with the rear heel raised, knees bent, lead fist chest-high and the
+  // rear fist guarding the body, a held weapon angled up along the forearm.
+  const rearHeel = 12;
   const p = {
     x: 0,
-    y: Math.sin(time * 1.8) * 0.25,
+    y: breathe * 0.25,
     lean: stance * 0.09,
     /** Chest-to-shoulder angle, applied on top of `lean`. */
     spine: 0,
@@ -105,15 +201,19 @@ export function samplePose(
     /** Near shoulder pushed forward by this much; the near hip counter-rotates. */
     twist: 0,
     arms: {
-      near: { upper: -26 - stance * 0.4, lower: -65 } as Limb,
-      far: { upper: 22, lower: -65 } as Limb,
+      near: { upper: -32 - stance * 0.4, lower: -88 } as Limb,
+      far: { upper: 2, lower: -105 } as Limb,
     },
     feet: {
       near: { x: 24 + stance * 0.2, y: GROUND, toe: 0 } as Foot,
-      far: { x: -23 - stance * 0.15, y: GROUND, toe: 0 } as Foot,
+      far: {
+        x: -23 - stance * 0.15,
+        y: GROUND - heelLift(rearHeel),
+        toe: rearHeel,
+      } as Foot,
     },
     cloth: Math.sin(time * 1.8 + 0.6) * 1.2,
-    wrist: 94,
+    wrist: -8,
     slash: 0,
     glow: 0,
     bottle: false,
@@ -122,154 +222,188 @@ export function samplePose(
     /** Overrides the foot-target IK when set; `feet[].toe` still angles the foot. */
     legs: null as null | { near: LegAngles; far: LegAngles },
   };
+  /** Stand at ease instead: feet close, legs nearly straight, arms hanging. */
+  const relax = () => {
+    p.y = -4.5 + breathe * 0.25;
+    p.lean = 1 + stance * 0.05;
+    p.spine = 1;
+    p.head = -1.5 - stance * 0.04;
+    p.feet.near = { x: 10 + stance * 0.1, y: GROUND, toe: 0 };
+    p.feet.far = { x: -10 - stance * 0.1, y: GROUND, toe: 0 };
+    p.arms.near = { ...RELAXED.near };
+    p.arms.far = { ...RELAXED.far };
+    p.wrist = -30; // a held weapon points at the ground ahead
+  };
+  /** Moves both arms `weight` of the way to the given angles. */
+  const reach = (near: Limb, far: Limb, weight: number) => {
+    for (const [limb, to] of [
+      [p.arms.near, near],
+      [p.arms.far, far],
+    ] as const) {
+      limb.upper += (to.upper - limb.upper) * weight;
+      limb.lower += (to.lower - limb.lower) * weight;
+    }
+  };
   const hold = smooth(phase / 0.2) * (1 - smooth((phase - 0.75) / 0.25));
   if (motion === 'idle') {
-    p.arms.near = { upper: -8, lower: -8 };
-    p.arms.far = { upper: 10, lower: -6 };
-    p.breath = Math.sin(time * 1.8) * 1.3;
-    p.spine = Math.sin(time * 1.8) * 0.8;
+    relax();
+    p.breath = breathe * 1.3;
+    p.spine += breathe * 0.8;
+  } else if (motion === 'ready') {
+    // A fighter waiting their turn keeps the guard up and stays light on
+    // their feet; the second harmonic keeps the loop seamless.
+    const bob = Math.sin(time * 3.6);
+    p.y = 1 + bob * 0.9;
+    p.breath = breathe;
+    p.arms.near.upper += bob * 1.5;
+    p.arms.near.lower -= bob * 2;
+    p.arms.far.lower += bob * 2;
   } else if (motion === 'walk') {
-    const cycle = time % 1;
-    const range = footRange(stride),
-      span = range * 2;
-    const step = (t: number): Foot => {
-      // Stance travels backward at constant speed; the lifted foot returns forward.
-      const swing = t >= STANCE,
-        u = swing ? (t - STANCE) / (1 - STANCE) : t / STANCE;
-      // Match horizontal velocity at lift-off and landing; squared sine also
-      // gives zero vertical velocity at both contacts, avoiding a foot snap.
-      const tangent = (-span * (1 - STANCE)) / STANCE;
-      const lift = Math.sin(u * Math.PI) ** 2;
-      // Heel strike lands toe-up, the foot flattens through mid-stance, then
-      // rolls over the ball at toe-off; the swing carries that push-off back
-      // round to the next landing.
-      const toe = swing
+    const cycle = time % 1,
+      s = clamp01(stride ?? 0.85);
+    const range = footRange(s);
+    // The foot lands closer to the hips than it leaves, by just enough that
+    // the pelvis is midway between the feet at each heel strike. Both legs
+    // are then the same length at the contact pose, so the trailing one
+    // stays long and pushes off instead of buckling.
+    const front = range / (2 * STANCE);
+    const gait: Gait = {
+      front,
+      back: range * 2 - front,
+      duty: STANCE,
+      lift: 11 + 8 * s,
+      skew: 0.7,
+      land: 0.6,
+    };
+    // Heel strike lands toe-up, the foot flattens through mid-stance, then
+    // rolls over the ball late, as the other foot lands; the swing carries
+    // that push-off back round to the next landing.
+    const toeOf = (swing: boolean, u: number) =>
+      swing
         ? 38 * (1 - smooth(u / 0.35)) - 20 * smooth((u - 0.4) / 0.6)
         : u < 0.25
           ? -20 * (1 - u / 0.25)
-          : 38 * smooth((u - 0.6) / 0.4);
-      // Pivoting over the toe raises the ankle instead of driving it underground.
-      const roll = toe > 0 ? Math.sin((toe * Math.PI) / 180) * 9 : 0;
-      return {
-        x: swing
-          ? -range + span * smooth(u) + tangent * (2 * u ** 3 - 3 * u ** 2 + u)
-          : range - span * u,
-        y: GROUND - (swing ? lift * (7 + 6 * clamp01(stride)) : 0) - roll,
-        toe,
-      };
-    };
-    p.feet.near = step(cycle);
-    p.feet.far = step((cycle + 0.5) % 1);
-    p.lean = 2;
-    p.head = -2; // gaze stays level through the forward lean
+          : 38 * smooth((u - 0.72) / 0.28);
+    p.feet.near = gaitFoot(cycle, gait, toeOf, true);
+    p.feet.far = gaitFoot((cycle + 0.5) % 1, gait, toeOf, false);
+    p.lean = 2 + 2 * s;
+    p.spine = 1;
+    p.head = -(p.lean + p.spine) * 0.8; // gaze stays level through the lean
     // Near foot leads at cycle 0, so the near arm is furthest back there.
     const swing = Math.cos(cycle * Math.PI * 2);
-    p.twist = -swing * 7; // shoulders counter-rotate against the pelvis
-    // Pelvis rides the stance legs like an inverted pendulum: it vaults over
-    // mid-stance and drops through double support just far enough that the
-    // leading leg lands nearly straight, then softens again as it loads.
-    let hip = -Infinity;
-    for (const [t, foot, near] of [
-      [cycle, p.feet.near, true],
-      [(cycle + 0.5) % 1, p.feet.far, false],
-    ] as const) {
-      if (t >= STANCE && t < 0.85) continue; // lifted clear, leg hangs free
-      const fromStrike = t < 0.5 ? t : 1 - t;
-      const leg =
-        STANCE_LEG +
-        (STRIKE_LEG - STANCE_LEG) * (1 - smooth(fromStrike / 0.15));
-      const dx = foot.x - hipOffset(p.twist, near);
-      hip = Math.max(hip, foot.y - Math.sqrt(leg * leg - dx * dx));
-    }
-    p.y = hip - HIP_HEIGHT;
-    const reach = 10 + 18 * clamp01(stride);
+    p.twist = -swing * WALK_TWIST; // shoulders counter-rotate against the pelvis
+    // Pelvis rides the stance legs like an inverted pendulum: highest as it
+    // vaults over mid-stance, lowest at heel strike, where it has dropped
+    // just far enough that the leading leg lands nearly straight. The knee
+    // then gives a little as the weight comes onto it.
+    const strikeReach = front - HIP_COUNTER * WALK_TWIST;
+    const strikeY =
+        GROUND - HIP_HEIGHT - Math.sqrt(STRIKE_LEG ** 2 - strikeReach ** 2),
+      topY = GROUND - HIP_HEIGHT - STANCE_LEG;
+    p.y = topY + ((strikeY - topY) / 2) * (1 + Math.cos(Math.PI * 4 * cycle));
+    // The arm swings from the shoulder; the elbow only folds a little on the
+    // way forward and opens again behind the body.
+    const sweep = 11 + 13 * s;
     p.arms.near = {
-      upper: -5 + swing * reach,
-      // The elbow folds on the forward swing and opens again behind the body.
-      lower: -10 - (1 - swing) * 15,
+      upper: 2 + swing * sweep,
+      lower: -13 - (1 - swing) * 10,
     };
     p.arms.far = {
-      upper: 5 - swing * reach,
-      lower: -10 - (1 + swing) * 15,
+      upper: 2 - swing * sweep,
+      lower: -13 - (1 + swing) * 10,
     };
+    p.wrist = -30;
     p.cloth = Math.sin(cycle * Math.PI * 2 - 0.5) * 4;
   } else if (motion === 'run') {
     const cycle = time % 1,
-      span = RUN_RANGE * 2;
-    const step = (t: number): Foot => {
-      const swing = t >= RUN_STANCE,
-        u = swing ? (t - RUN_STANCE) / (1 - RUN_STANCE) : t / RUN_STANCE;
-      const tangent = (-span * (1 - RUN_STANCE)) / RUN_STANCE;
-      // The heel kicks up behind early in the swing, then the knee drives
-      // through high and the foot reaches forward to land under the body.
-      const lift = swing
-        ? Math.sin(u * Math.PI) ** 1.3 * 38 +
-          Math.sin(Math.min(1, u / 0.55) * Math.PI) * 14
-        : 0;
-      // Lands on the midfoot, pushes off over the ball, levels out in flight.
-      const toe = swing
-        ? 30 * (1 - smooth(u / 0.5))
-        : 30 * smooth((u - 0.5) / 0.5);
-      const roll = toe > 0 ? Math.sin((toe * Math.PI) / 180) * 9 : 0;
-      return {
-        x: swing
-          ? -RUN_RANGE +
-            span * smooth(u) +
-            tangent * (2 * u ** 3 - 3 * u ** 2 + u)
-          : RUN_RANGE - span * u,
-        y: GROUND - lift - roll,
-        toe,
-      };
-    };
-    p.feet.near = step(cycle);
-    p.feet.far = step((cycle + 0.5) % 1);
-    // Unlike the walk, the body is lowest at mid-stance, where the leg
-    // compresses, and highest in flight between contacts.
-    p.y = 6 + Math.cos(Math.PI * 4 * (cycle - RUN_STANCE / 2)) * 4;
-    p.lean = 9;
-    p.spine = 2;
-    p.head = -7;
+      s = clamp01(stride ?? 0.4),
+      gait = runGait(s);
+    // Lands on the midfoot, drives off the ball, and the toe stays pointed
+    // through the heel kick before levelling out for the next landing.
+    const toeOf = (swing: boolean, u: number) =>
+      swing
+        ? 50 - 30 * smooth(u / 0.35) - 28 * smooth((u - 0.5) / 0.5)
+        : u < 0.2
+          ? -8 * (1 - u / 0.2)
+          : 50 * smooth((u - 0.45) / 0.55);
+    p.feet.near = gaitFoot(cycle, gait, toeOf, true);
+    p.feet.far = gaitFoot((cycle + 0.5) % 1, gait, toeOf, false);
     const swing = Math.cos(cycle * Math.PI * 2);
-    p.twist = -swing * 9;
-    // Elbows stay bent near a right angle and pump from the shoulder.
-    p.arms.near = { upper: -10 + swing * 38, lower: -85 - swing * 10 };
-    p.arms.far = { upper: -10 - swing * 38, lower: -85 + swing * 10 };
-    p.cloth = Math.sin(cycle * Math.PI * 2 - 0.5) * 7 - 4;
+    p.twist = -swing * RUN_TWIST;
+    // Unlike the walk, the body sinks after the foot lands, as the leg
+    // compresses, and is highest in flight. The low point comes early in the
+    // stance so the hips are already rising at push-off and the driving leg
+    // can extend behind them. The height at foot strike is solved so the
+    // leading leg lands with a soft knee instead of over-reaching.
+    const strikeReach = gait.front - HIP_COUNTER * RUN_TWIST;
+    const strikeY =
+      GROUND - HIP_HEIGHT - Math.sqrt(RUN_STRIKE_LEG ** 2 - strikeReach ** 2);
+    const low = gait.duty * RUN_LOW;
+    p.y =
+      strikeY +
+      RUN_BOUNCE *
+        (Math.cos(Math.PI * 4 * (cycle - low)) - Math.cos(Math.PI * 4 * low));
+    p.lean = 9 + 6 * s;
+    p.spine = 2;
+    p.head = -(p.lean + p.spine) * 0.7;
+    // Elbows stay near a right angle and pump from the shoulder: the fist
+    // comes up toward the chin in front and back to the hip behind.
+    const pump = 28 + 12 * s;
+    p.arms.near = { upper: -8 + swing * pump, lower: -90 + swing * 12 };
+    p.arms.far = { upper: -8 - swing * pump, lower: -90 - swing * 12 };
+    p.wrist = -30;
+    p.cloth = Math.sin(cycle * Math.PI * 4 - 0.5) * 5 - 5;
   } else if (motion === 'hit') {
-    const recoil = Math.sin(phase * Math.PI);
-    p.x = -recoil * 7;
-    p.y = recoil * 3;
-    p.lean = -recoil * 12;
-    p.spine = -recoil * 5;
-    p.head = -recoil * 6;
+    // The blow lands fast and the body gives way from the chest: head and
+    // shoulders snap back, the arms are thrown open, the rear foot catches.
+    const recoil =
+      phase < 0.22 ? smooth(phase / 0.22) : 1 - smooth((phase - 0.22) / 0.78);
+    p.x = -recoil * 11;
+    p.y += recoil * 5;
+    p.lean -= recoil * 15;
+    p.spine = -recoil * 9;
+    p.head -= recoil * 11;
+    p.arms.near.upper -= recoil * 22;
+    p.arms.near.lower += recoil * 38;
+    p.arms.far.upper += recoil * 26;
+    p.arms.far.lower += recoil * 45;
+    p.feet.far.x -= recoil * 7;
+    p.cloth -= recoil * 5;
   } else if (motion === 'guard') {
-    p.arms.near.upper -= hold * 30;
-    p.arms.near.lower -= hold * 60;
-    p.arms.far.upper -= hold * 20;
-    p.y += hold * 5;
-    p.lean -= hold * 5;
-    p.spine -= hold * 3;
-    p.wrist -= hold * 35;
+    // Sink behind a high block: lead forearm upright before the face, rear
+    // forearm across the chest, chin tucked.
+    reach({ upper: -72, lower: -98 }, { upper: -38, lower: -104 }, hold);
+    p.y += hold * 6;
+    p.lean -= hold * 6;
+    p.spine -= hold * 2;
+    p.head += hold * 5;
+    p.wrist += hold * 18;
   } else if (motion === 'drink') {
-    p.arms.near.upper += (-103 - p.arms.near.upper) * hold;
-    p.arms.near.lower += (-129 - p.arms.near.lower) * hold;
-    p.head -= hold * 5;
+    // Bottle to the lips, head tipped back.
+    p.arms.near.upper += (-69 - p.arms.near.upper) * hold;
+    p.arms.near.lower += (-134 - p.arms.near.lower) * hold;
+    p.head -= hold * 9;
+    p.spine -= hold * 3;
     p.bottle = true;
   } else if (motion === 'qi') {
-    p.arms.near.upper -= hold * 64;
-    p.arms.near.lower += hold * 22;
-    p.arms.far.upper -= hold * 10;
-    p.arms.far.lower -= hold * 45;
-    p.palm = hold > 0.65;
-    p.glow = hold * 0.75;
-    p.cloth -= hold * 4;
-    p.lean += hold * 3;
-    p.spine += hold * 4;
+    // Gathers qi between the hands at the belly, sinking and looking down,
+    // then rises and lifts it: lead palm raised ahead, rear hand beneath it.
+    const lift =
+        smooth((phase - 0.3) / 0.22) * (1 - smooth((phase - 0.75) / 0.25)),
+      gather = hold - lift;
+    reach({ upper: -15, lower: -110 }, { upper: 5, lower: -95 }, hold);
+    reach({ upper: -115, lower: -35 }, { upper: -60, lower: -60 }, lift);
+    p.y += gather * 7 - lift * 2;
+    p.lean += gather * 2 - lift * 3;
+    p.spine += gather * 4 - lift * 4;
+    p.head += gather * 7 - lift * 8;
+    p.palm = hold > 0.5;
+    p.glow = hold * (0.45 + 0.4 * lift);
+    p.cloth -= lift * 5;
   } else if (motion === 'meditate') {
     // Seated cross-legged: hips on the floor, thighs forward along it and
     // shins folded back under them. A foot beside the hip would make IK point
     // the knee straight up, so this pose sets the leg angles directly.
-    const breathe = Math.sin(time * 1.8);
     p.y = 88; // hips 21 above the root, knees and ankles just off the floor
     p.lean = 0;
     p.spine = -2;
@@ -285,22 +419,51 @@ export function samplePose(
     p.arms.far = { upper: -6, lower: -34 };
     p.cloth = breathe * 0.8;
   } else if (motion === 'defeat') {
-    const collapse = smooth(phase);
-    p.x = collapse * 8;
-    p.y = collapse * 44;
-    p.lean = collapse * 42;
-    p.spine = collapse * 10;
-    p.head = collapse * 18;
-    p.arms.near = { upper: collapse * 18, lower: -15 };
-    p.wrist = 110 - p.lean - p.arms.near.upper - p.arms.near.lower;
-    p.alpha = 1 - collapse * 0.2;
+    // Staggers back off the blow, the knees give, and the body drops onto its
+    // back: one knee up, one leg out, arms thrown wide, weapon on the ground.
+    const stagger = smooth(phase / 0.22),
+      f = clamp01((phase - 0.16) / 0.5),
+      fall = f * f * (3 - 2 * f) * (0.4 + 0.6 * f); // gathers speed, lands hard
+    const settle = Math.sin(clamp01((phase - 0.66) / 0.34) * Math.PI);
+    const via = (from: number, mid: number, to: number) => {
+      const a = from + (mid - from) * stagger;
+      return a + (to - a) * fall;
+    };
+    p.x = via(0, -9, -44);
+    p.y = via(p.y, 12, 96);
+    p.lean = via(p.lean, -17, -84) + settle * 3;
+    p.spine = via(0, -9, -2);
+    p.head = via(p.head, -12, 8) - settle * 5;
+    p.arms.near = {
+      upper: via(p.arms.near.upper, -50, 6),
+      lower: via(p.arms.near.lower, -40, 2),
+    };
+    p.arms.far = {
+      upper: via(p.arms.far.upper, 40, 164),
+      lower: via(p.arms.far.lower, -50, -2),
+    };
+    p.feet.near = {
+      x: via(p.feet.near.x, p.feet.near.x, 42),
+      y: GROUND,
+      toe: via(0, 0, -60),
+    };
+    p.feet.far = {
+      x: via(p.feet.far.x, p.feet.far.x - 8, 60),
+      y: GROUND - heelLift(rearHeel) * (1 - fall),
+      toe: via(rearHeel, rearHeel, -70),
+    };
+    // The blade direction ignores the lean, so lay it flat by hand.
+    p.wrist = via(
+      p.wrist,
+      p.wrist,
+      -90 - p.arms.near.upper - p.arms.near.lower,
+    );
+    p.cloth = via(p.cloth, -6, 0);
+    p.alpha = 1 - fall * 0.2;
   } else if (isKeyed(motion)) {
-    // Gestures happen out of combat, so they start from relaxed idle arms
-    // rather than the fists-up guard every strike begins from.
-    if (motion === 'salute' || motion === 'purchase') {
-      p.arms.near = { upper: -8, lower: -8 };
-      p.arms.far = { upper: 10, lower: -6 };
-    }
+    // Gestures happen out of combat, so they start from standing at ease
+    // rather than the guard every strike begins from.
+    if (motion === 'salute' || motion === 'purchase') relax();
     applyKeys(p, motion, time, hits);
   }
   return p;

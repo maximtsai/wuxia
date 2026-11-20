@@ -1,0 +1,940 @@
+/* Ink frames and paper labels. All artwork is sourced from ink-ui.png. */
+:root {
+  --ink-0: #111510;
+  --ink-1: #1d1e1a;
+  --ink-2: #282a22;
+  --info-bg: #1d1e1a;
+  --info-line: #8f8167;
+  --text: #efdfba;
+  --text-muted: #c9bc9e;
+  --text-faint: #948d78;
+  --gold: #e4c16c;
+  --life: #ce5545;
+  --qi: #8bc5d8;
+}
+.ui-sprite {
+  --sprite-size: 22px;
+  display: inline-block;
+  flex: 0 0 auto;
+  width: var(--sprite-size);
+  height: auto;
+  aspect-ratio: 1;
+  background-image: var(--ui-sheet);
+  background-repeat: no-repeat;
+  vertical-align: middle;
+  pointer-events: none;
+}
+.ui-sprite.ico {
+  width: var(--sprite-size);
+  height: auto;
+  margin-right: 5px;
+}
+
+.doorway-signs {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  pointer-events: none;
+}
+.doorway-signs button.doorway-sign {
+  --plaque-x: clamp(76px, var(--sign-x), calc(100cqw - 76px));
+  --plaque-y: clamp(16px, var(--sign-y), calc(100cqh - 16px));
+  position: absolute;
+  left: var(--plaque-x);
+  top: var(--plaque-y);
+  translate: -50% -50%;
+  display: block;
+  /* Its own width, not what is left before the screen edge. */
+  width: max-content;
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: #21190e;
+  box-shadow: none;
+  font:
+    clamp(12px, 1.15cqw, 19px) / 1.15 'Marcellus',
+    Georgia,
+    serif;
+  text-shadow: none;
+  pointer-events: auto;
+}
+.doorway-plaque {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 3px 8px;
+  max-width: min(190px, 42cqw);
+  border: 1px solid transparent;
+  border-image: var(--ui-paper) 28 fill / 6px / 0 stretch;
+}
+.doorway-sign:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.doorway-threshold {
+  position: absolute;
+  left: calc(50% + var(--door-x) - var(--plaque-x));
+  top: calc(50% + var(--door-y) - var(--plaque-y));
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+/* Large but faint until the player comes close to the doorway. */
+.doorway-chevron {
+  width: 18px;
+  height: 18px;
+  border: solid #fff0ce;
+  border-width: 4px 4px 0 0;
+  border-radius: 2px;
+  filter: drop-shadow(0 1px 2px #1d140c);
+  rotate: 45deg;
+  opacity: 0.35;
+  transition:
+    opacity 0.25s ease-out,
+    scale 0.25s ease-out;
+}
+.doorway-close .doorway-chevron {
+  opacity: 1;
+  scale: 1.15;
+}
+[data-direction='up'] .doorway-chevron {
+  rotate: -45deg;
+}
+[data-direction='down'] .doorway-chevron {
+  rotate: 135deg;
+}
+[data-direction='left'] .doorway-chevron {
+  rotate: 225deg;
+}
+/* A locked door's plaque is dimmed and carries a clear padlock. */
+.doorway-sign.locked .doorway-plaque {
+  filter: grayscale(0.7) brightness(0.72);
+}
+.doorway-sign.locked .doorway-chevron {
+  opacity: 0.2;
+}
+.doorway-sign.locked.doorway-close .doorway-chevron {
+  opacity: 0.55;
+}
+.doorway-lock {
+  position: relative;
+  flex: 0 0 12px;
+  width: 12px;
+  height: 9px;
+  margin-top: 5px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.doorway-lock::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  bottom: 100%;
+  height: 5px;
+  border: 2px solid currentColor;
+  border-bottom: 0;
+  border-radius: 5px 5px 0 0;
+}
+.doorway-hint {
+  position: absolute;
+  bottom: calc(100% + 5px);
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: min(148px, 42cqw);
+  padding: 4px 7px;
+  border: 1px solid var(--info-line);
+  background: var(--ink-1);
+  color: var(--text);
+  font:
+    11px / 1.25 'Noto Sans',
+    sans-serif;
+  opacity: 0;
+  pointer-events: none;
+}
+[data-direction='up'] .doorway-hint {
+  bottom: auto;
+  top: max(calc(100% + 5px), calc(var(--door-y) - var(--plaque-y) + 15px));
+}
+.doorway-sign:is(:hover, :focus-visible, .doorway-near) .doorway-hint {
+  opacity: 1;
+}
+.glass,
+#interface > .stats,
+.overworld #interface > .player-hud,
+.overworld .world-tools {
+  background: transparent;
+  border: 1px solid transparent;
+  border-image: var(--ui-panel) 28 fill / 16px / 0 stretch;
+  border-radius: 0;
+  box-shadow: none;
+}
+#interface button {
+  border: 1px solid transparent;
+  border-image: var(--ui-button) 28 fill / 11px / 0 stretch;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  text-shadow: none;
+  color: var(--text);
+  transition:
+    transform 0.1s,
+    color 0.1s;
+}
+#interface button:hover:not(:disabled),
+#interface button:focus-visible {
+  border-image-source: var(--ui-button-hover);
+  background: transparent;
+  box-shadow: none;
+}
+#interface button:active:not(:disabled) {
+  border-image-source: var(--ui-button-pressed);
+  transform: translateY(1px);
+  box-shadow: none;
+}
+#interface button:disabled {
+  border-image-source: var(--ui-button-disabled);
+  color: var(--text-faint);
+  background: transparent;
+  box-shadow: none;
+}
+#interface button:focus-visible,
+.bottle-slot:focus-visible {
+  outline: 2px solid var(--gold-bright);
+  outline-offset: 2px;
+}
+#interface
+  button:is(
+    [data-command='fight'],
+    [data-command='buy'],
+    [data-command='buy-weapon'],
+    [data-command='learn'],
+    [data-command='tree-allocate'],
+    [data-command='respec-confirm'],
+    [data-command='delivery'],
+    [data-command='retry'],
+    .class-begin
+  ):not(:disabled) {
+  border-image-source: var(--ui-primary);
+}
+#interface
+  button:is(
+    [data-command='fight'],
+    [data-command='buy'],
+    [data-command='buy-weapon'],
+    [data-command='learn'],
+    [data-command='tree-allocate'],
+    [data-command='respec-confirm'],
+    [data-command='delivery'],
+    [data-command='retry'],
+    .class-begin
+  ):hover:not(:disabled) {
+  border-image-source: var(--ui-primary-hover);
+}
+#interface
+  button:is(
+    [data-command='fight'],
+    [data-command='buy'],
+    [data-command='buy-weapon'],
+    [data-command='learn'],
+    [data-command='tree-allocate'],
+    [data-command='respec-confirm'],
+    [data-command='delivery'],
+    [data-command='retry'],
+    .class-begin
+  ):active:not(:disabled) {
+  border-image-source: var(--ui-primary-pressed);
+}
+
+/* Compact HUD: resources first, identity beside energy, potions underneath. */
+.overworld #interface > .player-hud {
+  width: 27%;
+  max-width: 420px;
+  padding: 12px 15px 17px;
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr);
+  gap: 8px 12px;
+  border-image-source: var(--ui-hud);
+}
+.player-hud .portrait-sprite {
+  --sprite-size: 80px;
+  width: var(--sprite-size);
+  height: auto;
+  align-self: center;
+  margin-top: 0;
+  background-color: transparent;
+  border-radius: 0;
+}
+.player-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-top: 3px;
+}
+.player-summary > .player-name {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex: 0 0 auto;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 0 0 auto;
+  padding: 3px 8px 4px;
+  border: 1px solid transparent;
+  border-image: var(--ui-paper) 28 fill / 7px / 0 stretch;
+  color: var(--ink-0);
+  font-family: 'Marcellus', Georgia, serif;
+  font-size: 14px;
+  line-height: 1.1;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.player-name .player-level {
+  white-space: nowrap;
+  font-size: 0.85em;
+}
+.player-hud > .xp-bar {
+  position: absolute;
+  left: 16px;
+  bottom: 7px;
+  width: calc(100% - 32px);
+  height: 3px;
+  margin: 0;
+}
+.player-hud .resource {
+  position: relative;
+  grid-template-columns: 31px minmax(0, 1fr);
+  gap: 7px;
+  margin: 7px 0;
+  min-height: 28px;
+}
+.player-hud .resource > span .ico {
+  --sprite-size: 29px;
+  margin-right: 0;
+}
+.player-hud .resource strong {
+  grid-column: 2;
+  grid-row: 1;
+  z-index: 1;
+  text-align: center;
+  font-size: clamp(13px, 1.15vw, 16px);
+  line-height: 1;
+  font-weight: 750;
+  color: #fff2d3;
+  text-shadow:
+    0 1px 2px #101311,
+    1px 0 #101311,
+    -1px 0 #101311;
+  pointer-events: none;
+}
+.player-hud .resource-track {
+  grid-column: 2;
+  grid-row: 1;
+  position: relative;
+  height: 28px;
+  min-width: 0;
+  border: 1px solid transparent;
+  border-image: var(--ui-resource) 12 fill / 8px / 0 stretch;
+}
+.resource-well {
+  position: absolute;
+  inset: 4px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #111611;
+}
+.resource-fill {
+  display: block;
+  height: 100%;
+  background: var(--life);
+  box-shadow:
+    inset 0 1px #ffffff1a,
+    inset 0 -2px #0002;
+}
+.mana .resource-fill {
+  background: var(--qi);
+}
+.player-hud .resource meter.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  border: 0;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.player-hud .training-energy {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin: 0;
+  flex: 0 0 auto;
+  font-size: 14px;
+  font-weight: 600;
+}
+.player-hud .training-energy .ico {
+  --sprite-size: 27px;
+}
+.player-hud .bottle-dock {
+  grid-column: 1 / -1;
+  justify-content: center;
+  margin: 0;
+  gap: 10px;
+}
+.player-hud .bottle-slot {
+  width: auto;
+  min-width: 104px;
+  min-height: 36px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 10px;
+  gap: 9px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-image: var(--ui-slot) 28 fill / 7px / 0 stretch;
+  border-radius: 0;
+  box-shadow: none;
+}
+.potion-sprite {
+  --sprite-size: 26px;
+}
+.depleted .potion-sprite {
+  opacity: 0.4;
+  filter: saturate(0.25);
+}
+.player-hud .charge-pips {
+  gap: 4px;
+}
+.player-hud .charge-pips i {
+  width: 8px;
+  height: 8px;
+  background: #444b40;
+  box-shadow: inset 0 0 0 1px #8d8268;
+}
+.player-hud .charge-pips i.filled {
+  background: var(--bottle-color);
+  box-shadow: none;
+}
+.player-hud .charge-pips .ui-sprite {
+  --sprite-size: 14px;
+  background-image: var(--ui-sheet);
+  background-color: transparent;
+  margin: 0;
+}
+.empty-slot {
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
+/* Paper title and compact right-hand dock. */
+.overworld .room-title {
+  padding: 6px 14px 8px;
+  color: var(--ink-0);
+  border-image: var(--ui-paper) 28 fill / 10px / 0 stretch;
+  font-size: clamp(16px, 1.45vw, 21px);
+  letter-spacing: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.room-title .ico {
+  --sprite-size: 15px;
+  margin: 0;
+}
+.overworld .world-tools {
+  gap: 10px;
+  padding: 10px 12px;
+}
+.gold-counter .ico {
+  --sprite-size: 27px;
+  margin: 0;
+}
+#interface .options-toggle {
+  font-family: 'Marcellus', Georgia, serif;
+  font-size: 18px;
+}
+.options-menu {
+  min-width: 215px;
+  padding: 9px 11px 13px;
+  border-image-source: var(--ui-menu);
+}
+#interface .options-menu button {
+  min-height: 42px;
+  border: 0;
+  border-image: none;
+  background-image: var(--ui-divider);
+  background-size: 100% 3px;
+  background-position: bottom;
+  background-repeat: no-repeat;
+  padding: 8px 7px;
+}
+#interface .options-menu button:last-child {
+  background-image: none;
+}
+#interface
+  .options-menu
+  button:is(:hover, :focus-visible, :active):not(:disabled) {
+  border: 0 solid transparent;
+  border-image: var(--ui-brush) 26 fill / 10px / 0 stretch;
+  background: none;
+  color: #fff0ce;
+}
+.option-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.option-label .ico {
+  --sprite-size: 24px;
+  margin: 0;
+}
+.options-menu kbd {
+  font-size: 10px;
+  min-width: 20px;
+  padding: 2px 4px;
+  line-height: 1;
+  text-align: center;
+  opacity: 1;
+}
+
+/* Shared surfaces also cover shops, dialogue, combat, and the skill tree. */
+.world-modal {
+  padding: 18px 19px 20px;
+}
+.world-modal > h2,
+.tree-head > h2,
+.combat-head > h2 {
+  display: inline-block;
+  width: fit-content;
+  padding: 6px 13px 8px;
+  border: 1px solid transparent;
+  border-image: var(--ui-paper) 28 fill / 9px / 0 stretch;
+  color: var(--ink-0);
+}
+.potion-offer {
+  border-top: 0;
+  background: var(--ui-divider) top / 100% 3px no-repeat;
+}
+.potion-offer > strong {
+  color: var(--text);
+}
+.offer-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.offer-heading .ui-sprite {
+  --sprite-size: 27px;
+}
+.offer-heading .item-icon,
+.equipped-summary .item-icon {
+  --sprite-size: 38px;
+}
+.item-icon {
+  --sprite-size: 28px;
+  margin-right: 7px;
+}
+.equipped-summary {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.equipment-items > button {
+  text-align: left;
+}
+#interface .interact-card .card-close {
+  border: 0;
+  border-image: none;
+  background: none;
+  padding: 0;
+}
+.context-prompt .ico {
+  --sprite-size: 18px;
+}
+.world-notice {
+  background: #1d1e1a;
+  border-radius: 0;
+  border-bottom: 1px solid var(--info-line);
+}
+#interface .selected:not(.tree-node) {
+  border-image-source: var(--ui-primary);
+  box-shadow: none;
+}
+.tree-canvas {
+  background: #161b15;
+  border-radius: 0;
+  border-color: #6e755c;
+}
+.tree-node-mark {
+  box-shadow: none;
+}
+.tree-node.allocated .tree-node-mark {
+  box-shadow: inset 0 0 0 2px #12170f;
+}
+.tree-node.available .tree-node-mark {
+  box-shadow: 0 0 0 2px var(--gold);
+}
+#interface .tree-node,
+#interface .tree-node:is(:hover, :active, :disabled) {
+  border: 0;
+  border-image: none;
+  background: none;
+  box-shadow: none;
+  transform: translate(-50%, -50%);
+}
+#interface .class-column,
+#interface .class-column:is(:hover, :active, :disabled) {
+  border: 1px solid #85795f;
+  border-image: none;
+  background: #161b15;
+}
+.class-column[aria-pressed='true'] {
+  outline: 2px solid var(--class-accent);
+  outline-offset: -2px;
+}
+.combat-stats {
+  padding: 12px 14px;
+}
+.combat-effects,
+.effect-group,
+.effect-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.combat-effects {
+  gap: 8px 20px;
+  margin: 2px 0 12px;
+}
+.effect-group {
+  gap: 4px 8px;
+  max-width: 100%;
+}
+.effect-owner {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.effect-badges {
+  gap: 5px;
+}
+.combat-effect {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 6px 3px 4px;
+  border: 1px solid #736952;
+  background: #151913;
+  font-size: 12px;
+  line-height: 1.2;
+}
+.combat-effect .ico {
+  --sprite-size: 22px;
+  margin: 0;
+}
+.effect-count {
+  color: var(--text);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.combat-effect:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.skill-button .action-icon {
+  --sprite-size: 24px;
+  margin-right: 7px;
+}
+.skill-button > strong {
+  display: inline;
+}
+.skill-button .ico-qi {
+  --sprite-size: 14px;
+}
+.tree-node-mark {
+  display: grid;
+  place-items: center;
+}
+.tree-node-mark .ico {
+  --sprite-size: 16px;
+  margin: 0;
+}
+.tree-node.kind-technique.allocated .tree-node-mark,
+.tree-node.kind-mastery.allocated .tree-node-mark {
+  background: var(--ink-1);
+}
+#interface button:disabled .ui-sprite {
+  opacity: 0.45;
+}
+.walk-hint kbd,
+.hotkey,
+.options-menu kbd {
+  border: 1px solid transparent;
+  border-image: var(--ui-paper) 28 fill / 4px / 0 stretch;
+  color: var(--ink-0);
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
+.context-prompt:active:not(:disabled) {
+  transform: translate(-50%, -100%) translateY(1px) !important;
+}
+
+@media (min-width: 761px) {
+  .overworld #interface > .player-hud {
+    top: 0;
+    left: 0;
+  }
+  .overworld .world-tools {
+    top: 0;
+    right: 0;
+  }
+  .overworld .room-title {
+    top: 0;
+  }
+  .overworld .world-tools .options-menu {
+    top: calc(100% + 18px);
+  }
+}
+@media (min-width: 761px) and (max-width: 1000px) {
+  .overworld #interface > .player-hud {
+    width: 30%;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .player-hud .portrait-sprite {
+    display: none;
+  }
+  .player-hud .bottle-dock {
+    gap: 4px;
+  }
+  .player-hud .bottle-slot {
+    min-width: 0;
+    flex: 1;
+    gap: 5px;
+    padding: 5px;
+  }
+  .player-hud .charge-pips {
+    gap: 3px;
+  }
+  .player-hud .charge-pips .ui-sprite {
+    --sprite-size: 9px;
+  }
+  .player-hud .potion-sprite {
+    --sprite-size: 20px;
+  }
+  .player-hud .charge-pips i {
+    width: 6px;
+    height: 6px;
+  }
+}
+@media (max-width: 760px) {
+  .overworld #interface {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .overworld #interface > .glass {
+    position: relative;
+    inset: auto;
+    transform: none;
+    min-width: 0;
+  }
+  .overworld #interface > .player-hud {
+    width: auto;
+    max-width: none;
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+  .player-hud .portrait-sprite {
+    --sprite-size: 64px;
+  }
+  .overworld .room-title {
+    white-space: normal;
+    font-size: 15px;
+    gap: 5px;
+    padding: 7px 10px;
+  }
+  .room-title .ico {
+    display: none;
+  }
+  .overworld .world-tools {
+    padding: 8px 10px;
+    gap: 7px;
+  }
+  #interface .options-toggle {
+    font-size: 14px;
+  }
+  .gold-counter {
+    font-size: 16px;
+  }
+  .gold-counter .ico {
+    --sprite-size: 20px;
+  }
+  .options-menu {
+    min-width: min(235px, calc(100vw - 32px));
+  }
+  .world-modal {
+    padding: 16px;
+  }
+  .world-modal > h2,
+  .tree-head > h2 {
+    max-width: 100%;
+  }
+  .context-prompt:active:not(:disabled) {
+    transform: translateY(1px) !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #interface button {
+    transition: none;
+  }
+}
+
+/*
+ * Portrait phones. The room view sits at the top and the panel at the bottom
+ * of the screen. Everything that comes and goes (the action prompt, notices)
+ * floats over the room view, as on desktop, so the panel never changes
+ * height. The room name and gold/Menu sit on the room view too, leaving the
+ * panel for the stats card.
+ */
+@media (max-width: 760px) {
+  main.overworld {
+    /* 100cqw is the room view's width; its height is 100cqw * 9 / 16. */
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh;
+  }
+  .overworld #interface {
+    position: static;
+    margin-top: auto;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 10px 12px 12px;
+  }
+  .overworld #interface > .interact-hint,
+  .overworld #interface > .room-title,
+  .overworld #interface > .world-tools,
+  .overworld #interface > .context-prompt,
+  .overworld #interface > .world-notice {
+    position: absolute;
+    z-index: 5;
+    margin: 0;
+  }
+  /* Bottom-left: prompts float above heads, higher up in the room. */
+  .overworld #interface > .room-title {
+    left: 6px;
+    top: calc(100cqw * 9 / 16 - 6px);
+    translate: 0 -100%;
+    max-width: 45cqw;
+    padding: 3px 9px;
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .overworld #interface > .world-tools {
+    right: 6px;
+    top: 6px;
+    padding: 4px 6px;
+    gap: 6px;
+  }
+  .overworld .world-tools .gold-counter {
+    font-size: 14px;
+  }
+  .overworld .world-tools .options-toggle {
+    min-height: 32px;
+    padding: 4px 10px;
+    font-size: 13px;
+  }
+  /* Bottom-right of the room view: on a phone-sized room, a prompt above
+     someone's head would cover doorway signs. */
+  .overworld #interface > .context-prompt {
+    left: auto !important;
+    right: 6px;
+    top: calc(100cqw * 9 / 16 - 6px) !important;
+    translate: 0 -100%;
+    width: max-content;
+    padding: 4px 9px;
+    font-size: 11px;
+  }
+  .overworld #interface > .world-notice {
+    left: 50%;
+    top: calc(100cqw * 9 / 16 - 8px);
+    translate: -50% -100%;
+    transform: none;
+    width: max-content;
+    max-width: 92cqw;
+    padding: 4px 10px;
+    font-size: 12px;
+    text-align: center;
+    /* Never blocks a tap on a doorway underneath. */
+    pointer-events: none;
+  }
+  /* A shorter stats card: small portrait, slimmer bars, bottles at the side. */
+  .overworld #interface > .player-hud {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 10px;
+    padding: 8px 12px 12px;
+  }
+  .player-hud .portrait-sprite {
+    --sprite-size: 44px;
+  }
+  .player-hud .resource {
+    grid-template-columns: 22px minmax(0, 1fr);
+    gap: 5px;
+    margin: 3px 0;
+    min-height: 22px;
+  }
+  .player-hud .resource > span .ico {
+    --sprite-size: 21px;
+  }
+  .player-hud .resource-track {
+    height: 22px;
+  }
+  .player-hud .resource strong {
+    font-size: 12px;
+  }
+  .player-summary {
+    margin-top: 1px;
+  }
+  .player-hud .training-energy {
+    font-size: 12px;
+  }
+  .player-hud .training-energy .ico {
+    --sprite-size: 20px;
+  }
+  .player-summary > .player-name {
+    font-size: 12px;
+    padding: 2px 6px 3px;
+  }
+  .player-hud .bottle-dock {
+    grid-column: 3;
+    grid-row: 1;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .player-hud .bottle-slot {
+    min-width: 0;
+    min-height: 34px;
+    padding: 3px 8px;
+    gap: 6px;
+  }
+  .player-hud .potion-sprite {
+    --sprite-size: 20px;
+  }
+  .player-hud .charge-pips i {
+    width: 6px;
+    height: 6px;
+  }
+}

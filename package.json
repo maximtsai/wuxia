@@ -9,7 +9,10 @@
   },
   "packageManager": "npm@10.9.2",
   "scripts": {
+    "art:ui": "node scripts/build-ui-atlas.mjs",
     "dev": "vite",
+    "sim": "node scripts/sim.mjs",
+    "shots": "node scripts/shots.mjs",
     "editor": "vite --open /editor.html",
     "build": "npm run typecheck && npm run build:bundle",
     "build:bundle": "vite build",

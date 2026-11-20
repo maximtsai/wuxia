@@ -35,7 +35,14 @@ import {
   validateContent,
   type ClassId,
 } from '../../src/content/phase2';
-import { save, load, decodeSave, SAVE_KEY } from '../../src/platform/save';
+import {
+  save,
+  load,
+  decodeSave,
+  saveSlots,
+  SAVE_KEY,
+  AUTOSAVE_KEY,
+} from '../../src/platform/save';
 import { potions } from '../../src/content/catalog';
 import { roomBounds } from '../../src/content/world';
 const noCrit = () => 0.99;
@@ -478,6 +485,39 @@ describe('potions and saves', () => {
     selectClass(s.player, 'caster');
     const storage = memory();
     expect(save(storage, s)).toContain('Progress saved');
+  });
+  it('keeps one autosave slot beside the manual save and lists the newest first', () => {
+    const storage = memory(),
+      s = ready();
+    expect(saveSlots(storage)).toEqual([]);
+    s.player.gold = 5;
+    expect(save(storage, s)).toContain('saved');
+    expect(saveSlots(storage)).toEqual(['manual']);
+    // The autosave never touches the manual save, and is overwritten in place.
+    s.player.gold = 50;
+    expect(save(storage, s, 'auto')).toBe('Autosaved.');
+    s.player.gold = 80;
+    expect(save(storage, s, 'auto')).toBe('Autosaved.');
+    const manual = load(storage),
+      auto = load(storage, 'auto');
+    expect(manual.ok && manual.session.player.gold).toBe(5);
+    expect(auto.ok && auto.session.player.gold).toBe(80);
+    expect(storage.getItem(AUTOSAVE_KEY)).not.toBeNull();
+    // Newest first; a save written before timestamps existed sorts last.
+    const stamp = (key: string, at?: number) => {
+      const data = JSON.parse(storage.getItem(key)!);
+      if (at === undefined) delete data.savedAt;
+      else data.savedAt = at;
+      storage.setItem(key, JSON.stringify(data));
+    };
+    stamp(SAVE_KEY, 2000);
+    stamp(AUTOSAVE_KEY, 1000);
+    expect(saveSlots(storage)).toEqual(['manual', 'auto']);
+    stamp(SAVE_KEY);
+    expect(saveSlots(storage)).toEqual(['auto', 'manual']);
+    // No autosave mid-battle.
+    beginBattle(s);
+    expect(save(storage, s, 'auto')).not.toBe('Autosaved.');
   });
   it('never overwrites invalid data or saves battle snapshots', () => {
     const st = memory();

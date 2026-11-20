@@ -1,3 +1,5 @@
+import { enemyTypes, type EnemyType } from '../../content/enemies';
+import { enemyScale, enemyX } from '../battleLayout';
 import type Phaser from 'phaser';
 import type { Battle, Session } from '../../core/types';
 import type { CombatEvent } from '../../core/combat/events';
@@ -48,6 +50,9 @@ const STAND_OFF = 140;
 type Impact = Extract<CombatEvent, { type: 'damage' | 'attack-avoided' }>;
 
 /** Presentation only: consumes event IDs, never mutates combat or save state. */
+/** Figure sizes in rooms; combat uses its own, larger placements. */
+const OVERWORLD_PLAYER_SCALE = 0.93;
+const OVERWORLD_NPC_SCALE = 0.9;
 export class CharacterStage {
   private actors = new Map<string, HumanoidRig>();
   private battle: Battle | null = null;
@@ -98,16 +103,22 @@ export class CharacterStage {
                 ? 'balanced'
                 : 'warrior',
           );
+          // Each enemy type has its own colours, weapon, size and accessory.
+          const look = e.type
+            ? (enemyTypes[e.type] as EnemyType).look
+            : undefined;
+          rig.setLook(look ?? null);
           rig.place(
-            b.enemies.length === 1 ? 1170 : 960 + i * 360,
+            enemyX(i, b.enemies.length),
             620,
-            1.05,
+            enemyScale(b.enemies.length) * (look?.scale ?? 1),
             -1,
           );
         });
         if (b.shadow) {
           const shadow = show('shadow');
           shadow.setSkin('shadow');
+          shadow.setLook(null);
           shadow.place(515, 650, 0.8, 1);
           shadow.root.setAlpha(0.55);
         }
@@ -123,7 +134,13 @@ export class CharacterStage {
           if (Math.abs(dx) > 0.05) this.face = dx < 0 ? -1 : 1;
           this.back = dy < -Math.abs(dx);
         }
-        player.place(s.position.x, s.position.y, 0.62, this.face, this.back);
+        player.place(
+          s.position.x,
+          s.position.y,
+          OVERWORLD_PLAYER_SCALE,
+          this.face,
+          this.back,
+        );
         player.locomotion(moving, moving ? Math.hypot(dx, dy) : 0);
         player.setDead(false);
         for (const o of interactables[s.world.room])
@@ -138,12 +155,20 @@ export class CharacterStage {
             );
             npc.setWeapon('none');
             // Paired figures face each other; lone NPCs face the player's side.
-            npc.place(f.x, f.y, 0.6, f.x > o.x ? -1 : f.x < o.x ? 1 : -1);
+            npc.place(
+              f.x,
+              f.y,
+              OVERWORLD_NPC_SCALE,
+              f.x > o.x ? -1 : f.x < o.x ? 1 : -1,
+            );
             npc.hold(o.pose ?? 'idle');
           });
       }
     }
-    this.actors.forEach((rig, id) => rig.root.setVisible(visible.has(id)));
+    this.actors.forEach((rig, id) => {
+      rig.root.setVisible(visible.has(id));
+      rig.setAlert(!!s.battle);
+    });
     this.previous = { ...s.position };
     this.room = s.world.room;
   }
@@ -187,7 +212,8 @@ export class CharacterStage {
   ) {
     const actor = this.actors.get(event.actorId);
     if (!actor) return 0;
-    const motion = motionFor(event.actionId);
+    const motion =
+      (event.motion as Motion | undefined) ?? motionFor(event.actionId);
     const ids = [
       ...new Set([...event.targetIds, ...impacts.map((e) => e.targetId)]),
     ].filter((id) => id !== event.actorId && this.actors.has(id));

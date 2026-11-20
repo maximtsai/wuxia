@@ -25,13 +25,13 @@ const portraits: Record<
   balanced: {
     file: 'wanderer',
     accent: '#87c6a3',
-    role: 'Even stats',
+    role: 'All-rounder',
     description:
       'You carry the secrets of every school, and no enemy knows what to expect.',
   },
 };
 /**
- * Strengths and weaknesses against Wanderer's even stats, read from class data
+ * Strengths and weaknesses against Wanderer's balanced stats, read from class data
  * so balance changes keep the card accurate.
  */
 function traits(id: ClassId) {
@@ -51,7 +51,7 @@ function traits(id: ClassId) {
           ...up.map(([, n]) => `<span class="trait up">+${n}</span>`),
           ...down.map(([, n]) => `<span class="trait down">−${n}</span>`),
         ]
-      : ['<span class="trait">Even in every stat</span>']),
+      : ['<span class="trait even">Balanced in every stat</span>']),
     `<span class="trait trait-start">Starts with ${skills[c.starter].name}</span>`,
   ];
   // --i staggers each item's pop-in.
@@ -59,14 +59,25 @@ function traits(id: ClassId) {
     .map((html, i) => html.replace('<span ', `<span style="--i:${i}" `))
     .join('')}</span>`;
 }
+/**
+ * Continue loads the newest save. When both the monk save and the autosave
+ * exist, the older one is offered beside it.
+ */
+function continueButtons(saves: readonly ('manual' | 'auto')[]) {
+  if (!saves.length) return '';
+  const label = (slot: 'manual' | 'auto') =>
+    slot === 'auto' ? 'autosave' : 'monk save';
+  const [latest, other] = saves;
+  return `<div class="class-saves"><button class="class-continue" data-command="load" data-value="${latest}" title="Loads your ${label(latest)}">Continue saved game ↗</button>${other ? `<button class="class-continue class-load-other" data-command="load" data-value="${other}">Load ${label(other)}</button>` : ''}</div>`;
+}
 export function classSelection(
   notice: string,
   selected: ClassId | null = null,
-  hasSave = false,
+  saves: readonly ('manual' | 'auto')[] = [],
   enter = false,
 ) {
   const art = selected ? portraits[selected] : null;
-  return `<div class="class-screen${enter ? ' entering' : ''}"><div class="class-heading"><h1>Choose your path</h1>${hasSave ? '<button class="class-continue" data-command="load">Continue saved game ↗</button>' : ''}</div><div class="class-columns" role="group" aria-label="Choose a class">${(
+  return `<div class="class-screen${enter ? ' entering' : ''}"><div class="class-heading"><h1>Choose your path</h1>${continueButtons(saves)}</div><div class="class-columns" role="group" aria-label="Choose a class">${(
     ['warrior', 'caster', 'shadow', 'balanced'] as ClassId[]
   )
     .map((id) => {

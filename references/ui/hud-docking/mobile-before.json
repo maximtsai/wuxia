@@ -1,0 +1,35 @@
+{
+  ".player-hud": {
+    "x": 12,
+    "y": 231.375,
+    "width": 377.453125,
+    "height": 147.265625,
+    "position": "static",
+    "padding": "10px 14px",
+    "borderRadius": "8px",
+    "boxShadow": "rgba(0, 0, 0, 0.4) 0px 6px 24px 0px",
+    "fontSize": "12px"
+  },
+  ".world-tools": {
+    "x": 238.515625,
+    "y": 388.640625,
+    "width": 150.9375,
+    "height": 56,
+    "position": "static",
+    "padding": "6px 10px",
+    "borderRadius": "8px",
+    "boxShadow": "rgba(0, 0, 0, 0.4) 0px 6px 24px 0px",
+    "fontSize": "12px"
+  },
+  ".room-title": {
+    "x": 12,
+    "y": 400.140625,
+    "width": 216.515625,
+    "height": 33,
+    "position": "static",
+    "padding": "6px 28px",
+    "borderRadius": "0px",
+    "boxShadow": "none",
+    "fontSize": "16px"
+  }
+}

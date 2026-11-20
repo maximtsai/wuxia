@@ -24,7 +24,11 @@ export interface RoomProp {
    * placeholder ring for that object is hidden once it has art.
    */
   depicts?: string;
-  /** Draw behind the characters instead of in front of them. */
+  /**
+   * Draw behind everyone, like part of the wall. Otherwise the prop is
+   * depth-sorted by its bottom edge: characters whose feet are above that edge
+   * walk behind it, and characters below it walk in front.
+   */
   behind?: boolean;
 }
 export interface RoomArt {
@@ -40,20 +44,169 @@ export interface RoomArt {
 
 export const roomArt: Partial<Record<RoomId, RoomArt>> = {
   entry: {
-    signs: { up: { x: 800, y: 315 } },
+    // The front exit's name sits on the steps.
+    signs: { down: { x: 800, y: 730 } },
   },
   potions: {
-    walkTop: 490,
+    // Just below the tables' front edge, so nobody walks into a counter.
+    walkTop: 540,
     props: [
-      { file: 'potion-table', x: 590, y: 413, width: 420, height: 150 },
-      { file: 'food-table', x: 1120, y: 413, width: 420, height: 150 },
+      { file: 'potion-table', x: 560, y: 425, width: 525, height: 188 },
+      { file: 'food-table', x: 1140, y: 425, width: 525, height: 188 },
       {
         file: 'well',
-        x: 285,
-        y: 425,
+        x: 300,
+        y: 680,
+        width: 215,
+        height: 215,
+        depicts: 'well',
+      },
+    ],
+  },
+  human: {
+    props: [
+      {
+        file: 'gateway',
+        x: 800,
+        y: 320,
+        width: 400,
+        height: 440,
+        depicts: 'human-gate',
+        behind: true,
+      },
+    ],
+  },
+  merchant: {
+    props: [
+      {
+        file: 'sword-rack',
+        x: 450,
+        y: 210,
+        width: 160,
+        height: 220,
+        behind: true,
+      },
+      {
+        file: 'polearm-rack',
+        x: 1150,
+        y: 200,
+        width: 200,
+        height: 250,
+        behind: true,
+      },
+      {
+        file: 'parcel-shelf',
+        x: 1380,
+        y: 220,
         width: 170,
         height: 170,
-        depicts: 'well',
+        behind: true,
+      },
+    ],
+  },
+  upstairs: {
+    props: [
+      {
+        file: 'lounge-table',
+        x: 1160,
+        y: 390,
+        width: 440,
+        height: 220,
+        behind: true,
+      },
+      {
+        file: 'hanging-scroll',
+        x: 1150,
+        y: 160,
+        width: 130,
+        height: 240,
+        behind: true,
+      },
+    ],
+  },
+  advanced: {
+    props: [
+      {
+        file: 'furnace',
+        x: 1140,
+        y: 280,
+        width: 260,
+        height: 325,
+        behind: true,
+      },
+      {
+        file: 'anvil',
+        x: 1080,
+        y: 480,
+        width: 240,
+        height: 160,
+      },
+      {
+        file: 'tool-rack',
+        x: 1380,
+        y: 210,
+        width: 150,
+        height: 170,
+        behind: true,
+      },
+    ],
+  },
+  library: {
+    props: [
+      {
+        file: 'scroll-shelves',
+        x: 800,
+        y: 190,
+        width: 1080,
+        height: 280,
+        behind: true,
+      },
+      {
+        file: 'reading-desk',
+        x: 1100,
+        y: 440,
+        width: 420,
+        height: 150,
+      },
+    ],
+  },
+  // The sentinel is part of the back wall; all three approaches stay clear.
+  statue: {},
+  riftEntry: {
+    // On the lowest steps, inside the arch and under the charm rope.
+    signs: { up: { x: 800, y: 292 } },
+    props: [
+      {
+        file: 'seals',
+        x: 800,
+        y: 235,
+        width: 240,
+        height: 80,
+        depicts: 'stairway',
+        behind: true,
+      },
+    ],
+  },
+  rift: {
+    // On the stone steps down, below the arrow.
+    signs: { down: { x: 800, y: 852 } },
+    props: [
+      {
+        file: 'dark-rift',
+        x: 800,
+        y: 270,
+        width: 400,
+        height: 440,
+        depicts: 'dark-rift',
+        behind: true,
+      },
+      {
+        file: 'masterwork-forge',
+        x: 1110,
+        y: 305,
+        width: 300,
+        height: 350,
+        depicts: 'masterwork',
       },
     ],
   },

@@ -45,7 +45,7 @@ This document does not claim that approved rules are already implemented; check
 **Preserve from the original:**
 
 - A compact, inhabited temple hub with recognizable destinations.
-- Tactical, left-versus-right turn-based duels against one or two enemies.
+- Tactical, left-versus-right turn-based duels against one to three enemies.
 - The preparation → battle → reward → upgrade → retry loop.
 - Meaningful stat and technique choices, and distinct build identities from four
   starting classes.
@@ -155,20 +155,20 @@ repeatable EXP and gold. Confirm this catch-up path is sufficient during playtes
 The user-supplied `layout.png` is the room-graph authority (12 temple rooms plus the
 ending). Research notes on the original map are in the reference document.
 
-| Room                     | Function                                                             |
-| ------------------------ | -------------------------------------------------------------------- |
-| Entry                    | Recovery and saving NPCs; ending route below after Human stage 20    |
-| Potions and food         | Potion seller, neighboring refill well, food; leads to Human Gateway |
-| Human Gateway            | Main campaign portal                                                 |
-| Weapons and merchant     | Basic weapons; merchant quest-giver                                  |
-| Upstairs                 | Lounge, NPCs, secrets; Mentor respecs                                |
-| Advanced equipment       | Mid-tier equipment                                                   |
-| Library                  | Lore, hints, information; quest destination                          |
-| Statue room              | Statue and two guards                                                |
-| High-difficulty entryway | Approach to the optional high-difficulty area                        |
-| Monster gate room        | Monster Portal and Training Ward access                              |
-| Training room            | Training Ward with three difficulties                                |
-| High-difficulty room     | High-level equipment and the Dark Rift                               |
+| Room           | Function                                                               |
+| -------------- | ---------------------------------------------------------------------- |
+| Entry          | Recovery and saving NPCs; ending route below after Human stage 20      |
+| Provision Hall | Potion seller, neighboring tonic station, food; leads to Human Gateway |
+| Human Gateway  | Main campaign portal                                                   |
+| Armoury        | Basic weapons; merchant quest-giver                                    |
+| Mentor's Loft  | Lounge, NPCs, secrets; Mentor respecs                                  |
+| Master Forge   | Mid-tier equipment                                                     |
+| Library        | Lore, hints, information; quest destination                            |
+| Sentinel Hall  | Statue and two guards                                                  |
+| Rift Stair     | Approach to the optional high-difficulty area                          |
+| Monster Gate   | Monster Portal and Training Ward access                                |
+| Training Yard  | Training Ward with three difficulties                                  |
+| Dark Rift      | High-level equipment and the Dark Rift                                 |
 
 Keep distinctive landmarks in each room, a consistent exploration HUD, and an
 inhabited temple.
@@ -311,7 +311,7 @@ Vows, evolutions, and masteries described in `abilities.md`.
 
 ### 4.1 Layout and turns — Approved
 
-- The player is on the left; one or two enemies are on the right, clearly separated.
+- The player is on the left; one to three enemies are on the right, clearly separated.
 - Life, Qi, shield, status, and intent information sits beside each fighter. The
   battlefield remains visually dominant.
 - Speed decides only which side acts first when the encounter begins. Enemies win
@@ -513,10 +513,14 @@ Interacting with a gate always opens a preview; it never starts combat immediate
 - Preview the next uncleared stage by default. At the Monster Portal and Dark Rift the
   player may select a cleared stage to replay. Cleared Human Gateway stages are not
   selectable.
-- Show every enemy: name, visual identity, level or difficulty, Life, Qi, Speed,
-  defenses, starting shield, and concise descriptions of its known moves, including
-  self-buffs and special actions. A future discovery mechanic may mark values unknown,
-  but the preview must still support preparation.
+- Give a vague sense of what to expect, not a stat sheet (decided 2026-11-19):
+  - a danger word for the stage against the player's level, counting each opponent
+    beyond the first as two more levels (Easy, Fair, Hard, Deadly);
+  - one icon per opponent (up to three), marked with its fighting style (Brawler,
+    Qi user, Mender, Guardian), with no names or portraits;
+  - up to two short warnings when something stands out from stages around that
+    level (Shielded, Hits hard, Quick, Tough).
+- Do not show exact Life, Qi, Speed, defenses, damage, move names or turn order.
 - Show the Energy entry cost and exact deterministic rewards, including whether a
   one-time item is already claimed. Never reveal combat RNG, future action order beyond
   the opening rule, or runtime intents.
@@ -540,7 +544,7 @@ Interacting with a gate always opens a preview; it never starts combat immediate
   refund. A separate new encounter costs another 10.
 - Zero Energy never slows walking or drains Life/Qi; it only blocks paid entry.
 - Energy recovers through the food vendor and/or restoration NPC (amounts are balance
-  data). The potion well does not restore Energy.
+  data). The tonic station does not restore Energy.
 
 ### 5.3 Training Ward — Approved
 
@@ -598,7 +602,7 @@ Replaces the original's stockpiled consumables.
 - Drinking spends one charge and the player's turn, except for the first drink of an
   encounter when the player has the Quick Draught node (§3.3). An empty bottle stays
   owned.
-- The **well beside the seller** refills all owned bottles for free, including
+- The **communal tonic station near the seller** refills all owned bottles for free, including
   unequipped ones, when the player interacts with it.
 - Charges never refill automatically after battles, defeats, retreat, loading, or
   equipment changes. Retry prepared restores the entry charge counts, not maximums.
@@ -622,9 +626,9 @@ decisions.
 - Clamp recovery to maximums. A full resource does not block the potion's other valid
   effects; disable use only when nothing can apply, and explain why.
 - Show both slots, names/icons, remaining/max charges, and an effect preview. Empty
-  bottles show "Refill at the well." Slots never reorder.
+  bottles show "Refill at the tonic station." Slots never reorder.
 - The seller compares per-drink recovery, capacity, effects, buffs, and price against
-  equipped options. The well has an obvious label and refill confirmation.
+  equipped options. The tonic station has an obvious label and refill confirmation.
 - Save owned bottles, slot assignments, and charges; keep legacy disposable-potion
   migration coverage.
 
@@ -733,7 +737,7 @@ Validate content references. Avoid a schema library until data justifies one.
 
 ### 9.4 Combat state flow
 
-1. Initialize the encounter, including one or two enemies and shields.
+1. Initialize the encounter, including one to three enemies and shields.
 2. Select the opening side from Speed and fix the turn cycle.
 3. Player selects an action when active.
 4. Target selection, including valid multi-target sets.
@@ -800,7 +804,7 @@ automated balance or build-viability simulations while mechanics are in flux.**
   spends a charge, does not tick statuses or enemy cadence, and resets on retry.
 - Hybrid recovery clamps each resource independently and applies eligible buffs once;
   one full resource does not block other effects.
-- Empty bottles cannot be drunk; the well refills owned bottles to capacity.
+- Empty bottles cannot be drunk; the tonic station refills owned bottles to capacity.
 - Battles, recovery, save/load, and swaps never refill; retry restores entry counts.
 - Swaps and save/load preserve charges and slot assignments.
 - Buff duration and stacking follow selected rules; purchases enforce gold and

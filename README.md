@@ -3,6 +3,8 @@
 Phases 0–3 are playable with simple, replaceable visuals. See [the TDD](tdd.md),
 [implemented rules](docs/technical-design.md), and [remaining work](docs/backlog.md).
 
+Player-facing copy preferences are tracked in [Writing style](docs/writing-style.md).
+
 Use Node 22.13+ and npm 10.9+:
 
 ```sh
@@ -15,8 +17,11 @@ To edit the shared skill tree and skill numbers, run `npm run editor` (or open
 game tabs reload with the change. See
 [Content editor](docs/technical-design.md#content-editor).
 
-Choose a class and travel up to Potions & Food, then left to Human Gateway.
-Open **Encounters / Training** at a portal or in the Training Room. **Skill Tree** (shown
+Every development tool (balance simulator, jump links, screenshots, rig
+workshop, editor) is listed in [docs/tools.md](docs/tools.md).
+
+Choose a class and travel up to Provision Hall, then left to Human Gateway.
+Open **Encounters / Training** at a portal or in the Training Yard. **Skill Tree** (shown
 bottom right while points are unspent, otherwise in the ☰ options menu) opens the
 shared skill tree, where connected nodes and technique
 ranks spend the same Skill Points; **Character** offers stat choices (and respec previews at the Mentor upstairs). Select an
@@ -25,9 +30,9 @@ prototype content; prerequisites determine availability. Basic Attack restores 1
 Qi after resolving. Tab/Enter activates controls, keys 1–9 select skills, and
 Escape closes menus or pauses. Hiding the tab or minimising pauses until explicitly resumed; clicking outside the window does not.
 
-Buy reusable bottles, equip up to two, and refill at the neighboring well. Recovery
-restores Life/Qi/Energy separately. Save/load is manual outside battle; older
-saves migrate when loaded.
+Buy reusable bottles, equip up to two, and refill at the communal tonic station. Recovery
+restores Life/Qi/Energy separately. Save at the meditating monk; the game also autosaves to one
+separate slot after each won encounter. Older saves migrate when loaded.
 
 ```sh
 npx playwright install chromium

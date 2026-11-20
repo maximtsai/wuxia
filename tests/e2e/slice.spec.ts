@@ -72,6 +72,36 @@ async function portal(page: Page, name: string) {
 
 // Browser-only concerns. Game rules (deliveries, shops, respec, retries,
 // potions, portal gating) are covered by the unit tests.
+test('doorway plaques explain locks and both parts work on touch', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seed(page, profile());
+
+  const exit = page.getByRole('button', { name: 'Temple Exit (locked)' });
+  await expect(exit.locator('.doorway-lock')).toBeVisible();
+  await exit.tap();
+  await expect(page.getByRole('status')).toHaveText(
+    'Clear the Human Gateway to leave the temple.',
+  );
+  await expect(page.locator('.room-title')).toHaveText('Entry');
+
+  const hall = page.getByRole('button', { name: 'Provision Hall' });
+  await hall.focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  await expect(hall.locator('.doorway-hint')).toHaveCSS('opacity', '1');
+  await expect(hall).toHaveAccessibleDescription('Potions, meals & refills');
+  await hall.tap();
+  await expect(page.locator('.room-title')).toHaveText('Provision Hall');
+
+  await page
+    .getByRole('button', { name: 'Entry', exact: true })
+    .locator('.doorway-threshold')
+    .tap();
+  await expect(page.locator('.room-title')).toHaveText('Entry');
+});
+
 test('touch combat: target, act, and fit a phone screen', async ({ page }) => {
   const p = profile();
   const w = newWorld();
@@ -93,10 +123,10 @@ test('touch combat: target, act, and fit a phone screen', async ({ page }) => {
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
-  await page.getByRole('button', { name: 'Bandit', exact: true }).tap();
+  await page.getByRole('button', { name: 'Alley Cutpurse', exact: true }).tap();
   await expect(
     page.getByRole('button', { name: 'Attack', exact: true }),
-  ).toContainText('→ Bandit');
+  ).toContainText('→ Alley Cutpurse');
   const logged = await page.locator('.combat-log li').count();
   await use(page, 'Attack');
   await expect

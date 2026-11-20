@@ -1,18 +1,123 @@
-/** Small inline resource icons; colour comes from CSS (`.ico-<kind>`). */
-export type IconKind = 'life' | 'qi' | 'energy' | 'gold';
+import { sprite } from './ui/atlas';
+import type { SkillId } from '../content/phase2';
+import type { WeaponId } from '../content/catalog';
 
-const paths: Record<IconKind, string> = {
-  // Heart.
-  life: '<path d="M12 21s-7.5-4.6-9.4-9.3C1.2 8.2 3.3 4.5 6.9 4.5c2.1 0 3.6 1.2 5.1 3 1.5-1.8 3-3 5.1-3 3.6 0 5.7 3.7 4.3 7.2C19.5 16.4 12 21 12 21z" fill="currentColor"/>',
-  // Qi swirl: an orb with an inner curl.
-  qi: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 6.5a5.5 5.5 0 1 1-5.2 7.3A3.3 3.3 0 0 0 12 12a3 3 0 0 0 0-5.5z" fill="currentColor"/>',
-  // Lightning bolt.
-  energy:
-    '<path d="M13.5 2 4.5 13.5h6L9.5 22l10-12h-6.2z" fill="currentColor"/>',
-  // Square-holed temple coin.
-  gold: '<circle cx="12" cy="12" r="9.5" fill="currentColor"/><rect x="9" y="9" width="6" height="6" fill="#1e1710"/>',
-};
+export type IconKind =
+  | 'life'
+  | 'qi'
+  | 'energy'
+  | 'gold'
+  | 'blade'
+  | 'mend'
+  | 'ward'
+  | 'map'
+  | 'journal'
+  | 'character'
+  | 'equipment'
+  | 'tree'
+  | 'fast'
+  | 'pause'
+  | 'play'
+  | 'return'
+  | 'close'
+  | 'food'
+  | 'refill'
+  | 'save'
+  | 'talk'
+  | 'rank'
+  | 'plus'
+  | 'check'
+  | 'fist'
+  | 'fire'
+  | 'wind'
+  | 'orb'
+  | 'burst'
+  | 'double'
+  | 'cleave'
+  | 'clone'
+  | 'meditate'
+  | 'ward-field'
+  | 'shuriken'
+  | 'mouse'
+  | 'tap'
+  | 'stamp'
+  | 'burn'
+  | 'silence'
+  | 'weaken'
+  | 'shield'
+  | 'guard'
+  | 'damage-up'
+  | 'defense-up';
+
+export const weaponFrames = {
+  starter: 'weapon-starter',
+  earned: 'weapon-earned',
+  swift: 'weapon-swift',
+  tempered: 'weapon-tempered',
+  focus: 'weapon-focus',
+  masterwork: 'weapon-masterwork',
+} as const satisfies Record<WeaponId, string>;
+
+export function weaponIcon(id: WeaponId) {
+  return sprite(weaponFrames[id], 'item-icon');
+}
 
 export function icon(kind: IconKind, label?: string) {
-  return `<svg class="ico ico-${kind}" viewBox="0 0 24 24" aria-hidden="true">${paths[kind]}</svg>${label ? `<span class="visually-hidden">${label}</span>` : ''}`;
+  return `${sprite(`icon-${kind}`, `ico ico-${kind}`)}${label ? `<span class="visually-hidden">${label}</span>` : ''}`;
 }
+
+const commandIcons: Record<string, IconKind> = {
+  map: 'map',
+  journal: 'journal',
+  progression: 'character',
+  equipment: 'equipment',
+  skills: 'tree',
+  ranks: 'rank',
+  'fast-combat': 'fast',
+  pause: 'pause',
+  return: 'return',
+  retry: 'return',
+  save: 'save',
+  load: 'save',
+  vendor: 'blade',
+  shop: 'refill',
+  refill: 'refill',
+  food: 'food',
+  eat: 'food',
+  dialogue: 'talk',
+  meditate: 'meditate',
+  rest: 'mend',
+  encounters: 'orb',
+  fight: 'blade',
+  'buy-weapon': 'blade',
+  buy: 'refill',
+  delivery: 'equipment',
+  learn: 'rank',
+  'respec-preview': 'return',
+  'respec-confirm': 'return',
+};
+export function commandIcon(command: string) {
+  return commandIcons[command];
+}
+
+export const skillIcons: Record<SkillId, IconKind> = {
+  stab: 'blade',
+  shuriken: 'shuriken',
+  doubleStrike: 'double',
+  speedStrike: 'wind',
+  energyShot: 'orb',
+  blastFire: 'fire',
+  verticalStrike: 'cleave',
+  manaBomb: 'burst',
+  avenger: 'fist',
+  split: 'cleave',
+  shadowStrike: 'clone',
+  annihilate: 'burst',
+  execution: 'blade',
+  charge: 'meditate',
+  heal: 'mend',
+  shadowReplicate: 'clone',
+  shadowBlend: 'wind',
+  energyField: 'ward-field',
+  innerStrength: 'fist',
+};

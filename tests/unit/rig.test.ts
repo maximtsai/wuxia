@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { solveLeg } from '../../src/game/characters/kinematics';
 import {
   cycleDistance,
+  FOOT,
   footRange,
   HIP_HEIGHT,
   hipOffset,
@@ -61,7 +62,7 @@ describe('walk cycle', () => {
     // Once the foot rolls over the ball, the toe tip is the contact point, not
     // the ankle -- that is what the ankle lift in `step` pays for.
     const contact = (f: Foot) =>
-      f.y + (f.toe > 0 ? Math.sin((f.toe * Math.PI) / 180) * 9 : 0);
+      f.y + (f.toe > 0 ? Math.sin((f.toe * Math.PI) / 180) * FOOT : 0);
     for (let i = 0; i < 200; i++) {
       const p = walk(i / 200);
       // Negative y is up, so the planted foot is the lower-lying of the two.
@@ -89,9 +90,9 @@ describe('walk cycle', () => {
         54,
       ).shin;
     };
-    expect(knee(0)).toBeLessThan(12); // heel strike at full extension
-    expect(knee(0.25)).toBeGreaterThan(15); // mid-stance keeps a soft knee
-    expect(knee(0.25)).toBeLessThan(30);
+    expect(knee(0)).toBeLessThan(9); // heel strike at full extension
+    expect(knee(0.25)).toBeGreaterThan(knee(0)); // mid-stance keeps a soft knee
+    expect(knee(0.25)).toBeLessThan(15); // but not a crouch
   });
   it('keeps a standing knee only softly bent', () => {
     const p = samplePose('idle', 0, 'balanced'),
@@ -102,7 +103,23 @@ describe('walk cycle', () => {
       54,
       54,
     );
-    expect(shin).toBeLessThan(35);
+    expect(shin).toBeLessThan(22);
+  });
+  it('bends the lifted knee well before the foot swings through', () => {
+    const knee = (c: number) => {
+      const p = walk(c),
+        f = p.feet.near;
+      return solveLeg(
+        f.x - hipOffset(p.twist, true),
+        f.y - (HIP_HEIGHT + p.y),
+        54,
+        54,
+      ).shin;
+    };
+    // The near foot lifts at 0.6; a third of the way through its swing the
+    // heel is up behind and the knee is folded far more than at landing.
+    expect(knee(0.72)).toBeGreaterThan(45);
+    expect(knee(0.72)).toBeGreaterThan(knee(0.95) + 25);
   });
   it('lifts the pelvis over mid-stance and drops it through double support', () => {
     // Negative y is higher. Double support sits at cycle 0 and 0.5; each leg's

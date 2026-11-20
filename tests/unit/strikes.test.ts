@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { solveLeg } from '../../src/game/characters/kinematics';
 import {
+  cycleDistance,
   durationOf,
+  FOOT,
   HIP_HEIGHT,
   hipOffset,
   runCycleDistance,
@@ -104,37 +106,122 @@ describe('gestures', () => {
 });
 
 describe('run cycle', () => {
-  const run = (c: number) => samplePose('run', c, 'balanced');
+  const strides = [0, 0.4, 1];
+  const run = (c: number, stride = 0.4) =>
+    samplePose('run', c, 'balanced', { stride });
   const contact = (f: Foot) =>
-    f.y + (f.toe > 0 ? Math.sin((f.toe * Math.PI) / 180) * 9 : 0);
+    f.y + (f.toe > 0 ? Math.sin((f.toe * Math.PI) / 180) * FOOT : 0);
+  const knee = (p: ReturnType<typeof run>, near: boolean) => {
+    const f = near ? p.feet.near : p.feet.far;
+    return solveLeg(
+      f.x - hipOffset(p.twist, near),
+      f.y - (HIP_HEIGHT + p.y),
+      54,
+      54,
+    ).shin;
+  };
   it('has a flight phase with both feet off the ground', () => {
-    let flying = 0;
-    for (let i = 0; i < 200; i++) {
-      const p = run(i / 200);
-      if (Math.max(contact(p.feet.near), contact(p.feet.far)) < -7 - 1e-6)
-        flying++;
+    for (const stride of strides) {
+      let flying = 0;
+      for (let i = 0; i < 400; i++) {
+        const p = run(i / 400, stride);
+        if (Math.max(contact(p.feet.near), contact(p.feet.far)) < -7 - 1e-6)
+          flying++;
+      }
+      // Two flights a cycle, each longer the harder the run.
+      expect(flying / 400).toBeGreaterThan(0.15);
+      expect(flying / 400).toBeLessThan(0.4);
     }
-    // Two flights of roughly 15% of the cycle each.
-    expect(flying / 200).toBeGreaterThan(0.2);
-    expect(flying / 200).toBeLessThan(0.4);
+  });
+  it('never sinks a foot through the floor', () => {
+    for (const stride of strides)
+      for (let i = 0; i < 400; i++) {
+        const p = run(i / 400, stride);
+        expect(contact(p.feet.near)).toBeLessThanOrEqual(-7 + 1e-9);
+      }
   });
   it('sweeps the planted foot at exactly the distance the run covers', () => {
     const step = 1e-4;
-    for (const c of [0.05, 0.15, 0.3]) {
-      const moved = run(c + step).feet.near.x - run(c).feet.near.x;
-      expect(-moved / step).toBeCloseTo(runCycleDistance, 3);
-    }
+    for (const stride of strides)
+      for (const c of [0.05, 0.15, 0.3]) {
+        const moved =
+          run(c + step, stride).feet.near.x - run(c, stride).feet.near.x;
+        expect(-moved / step).toBeCloseTo(runCycleDistance(stride), 3);
+      }
+  });
+  it('covers more ground per cycle the harder the run', () => {
+    expect(runCycleDistance(0)).toBeLessThan(runCycleDistance(1));
+    // Even a jog out-strides the longest walking step.
+    expect(runCycleDistance(0)).toBeGreaterThan(cycleDistance(1));
   });
   it('never asks a leg to stretch past its reach', () => {
-    for (let i = 0; i < 200; i++) {
-      const p = run(i / 200);
-      for (const near of [true, false]) {
-        const f = near ? p.feet.near : p.feet.far;
-        const dx = f.x - hipOffset(p.twist, near),
-          dy = f.y - (HIP_HEIGHT + p.y);
-        expect(Math.hypot(dx, dy)).toBeLessThan(108);
-        expect(solveLeg(dx, dy, 54, 54).shin).toBeGreaterThanOrEqual(0);
+    for (const stride of strides)
+      for (let i = 0; i < 400; i++) {
+        const p = run(i / 400, stride);
+        for (const near of [true, false]) {
+          const f = near ? p.feet.near : p.feet.far;
+          const dx = f.x - hipOffset(p.twist, near),
+            dy = f.y - (HIP_HEIGHT + p.y);
+          expect(Math.hypot(dx, dy)).toBeLessThan(108);
+          expect(solveLeg(dx, dy, 54, 54).shin).toBeGreaterThanOrEqual(0);
+        }
       }
+  });
+  it('lands on a soft knee, sinks at mid-stance and rises in flight', () => {
+    for (const stride of strides) {
+      const duty = 0.4 - 0.08 * stride;
+      const strike = knee(run(0, stride), true);
+      expect(strike).toBeGreaterThan(15);
+      expect(strike).toBeLessThan(40);
+      // Negative y is higher.
+      expect(run(duty * 0.4, stride).y).toBeGreaterThan(run(0, stride).y);
+      // Already rising again by push-off, so the driving leg can extend.
+      expect(run(duty, stride).y).toBeLessThan(run(duty * 0.4, stride).y - 3);
+      expect(run(duty + (0.5 - duty) / 2, stride).y).toBeLessThan(
+        run(0, stride).y,
+      );
     }
+  });
+  it('kicks the heel up behind before the foot swings through', () => {
+    // The lifted foot is at its highest while still behind the hips.
+    let top = { y: 0, x: 0 };
+    for (let i = 0; i < 400; i++) {
+      const f = run(i / 400).feet.near;
+      if (f.y < top.y) top = f;
+    }
+    expect(top.x).toBeLessThan(0);
+    expect(-7 - top.y).toBeGreaterThan(30);
+  });
+  it('pumps each arm opposite its own leg', () => {
+    expect(run(0).feet.near.x).toBeGreaterThan(run(0.5).feet.near.x);
+    expect(run(0).arms.near.upper).toBeGreaterThan(run(0.5).arms.near.upper);
+    expect(run(0).arms.far.upper).toBeLessThan(run(0.5).arms.far.upper);
+  });
+});
+
+describe('stances', () => {
+  const kneeOf = (motion: 'idle' | 'ready') => {
+    const p = samplePose(motion, 0, 'balanced'),
+      f = p.feet.near;
+    return solveLeg(f.x - hipOffset(0, true), f.y - (HIP_HEIGHT + p.y), 54, 54)
+      .shin;
+  };
+  it('stands at ease on nearly straight legs and crouches when ready', () => {
+    expect(kneeOf('idle')).toBeLessThan(22);
+    expect(kneeOf('ready')).toBeGreaterThan(kneeOf('idle') + 8);
+  });
+  it('keeps the guard up only in the ready stance', () => {
+    // -90 is a forearm level with the ground; beyond it the fist is raised.
+    const forearm = (motion: 'idle' | 'ready') => {
+      const { upper, lower } = samplePose(motion, 0, 'balanced').arms.near;
+      return upper + lower;
+    };
+    expect(forearm('ready')).toBeLessThan(-100);
+    expect(forearm('idle')).toBeGreaterThan(-30);
+  });
+  it('ends a defeat lying on the ground', () => {
+    const p = samplePose('defeat', durationOf('defeat'), 'balanced');
+    expect(HIP_HEIGHT + p.y).toBeGreaterThan(-20); // hips on the floor
+    expect(Math.abs(p.lean)).toBeGreaterThan(75); // torso laid flat
   });
 });

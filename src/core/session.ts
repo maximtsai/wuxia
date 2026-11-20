@@ -1,5 +1,6 @@
 import { MONK_RESTORES, newWorld, roomBounds } from '../content/world';
 import { roomArt } from '../content/roomArt';
+import { enemyTypes, type EnemyMove, type EnemyType } from '../content/enemies';
 import { campaignReason, completeStage, travelThroughDoorway } from './world';
 import { frameSeconds } from './time';
 import {
@@ -80,7 +81,7 @@ export function newSession(): Session {
     world: newWorld(),
     player: p,
     battle: null,
-    position: { x: 800, y: 590 },
+    position: { x: 800, y: 640 },
     log: ['Choose a class. Walking is free; normal encounters cost 10 Energy.'],
   };
 }
@@ -104,50 +105,126 @@ function nameOf(s: Session, id: string) {
 function alive(s: Session, id: string) {
   return id === 'player' ? s.player.life > 0 : (fighter(s, id)?.life ?? 0) > 0;
 }
+/**
+ * The enemy's next move, chosen from its type's data: a move whose condition
+ * holds comes first, otherwise the next legal step of its pattern.
+ */
 function chooseIntent(s: Session, e: Fighter): Intent {
   const b = s.battle!,
+    t: EnemyType = enemyTypes[e.type ?? 'brawler'],
     living = b.enemies.filter((v) => v.life > 0),
-    hurt = [...living].sort(
+    weakest = [...living].sort(
       (a, c) => a.life / a.maxLife - c.life / c.maxLife,
     )[0];
-  if (
-    e.behavior === 'healer' &&
-    e.mana >= 10 &&
-    hurt.life < hurt.maxLife * 0.65
-  )
+  const legal = (id: string) => {
+    const m = t.moves[id];
+    if ((m.cost ?? 0) > e.mana) return false;
+    if (m.once && e.used?.includes(id)) return false;
+    if (m.buff?.cap !== undefined && (e.stacks?.[m.name] ?? 0) >= m.buff.cap)
+      return false;
+    if (m.kind === 'heal') {
+      const target = m.target === 'self' ? e : weakest;
+      if (target.life >= target.maxLife) return false;
+    }
+    return true;
+  };
+  const holds = (m: EnemyMove) => {
+    const w = m.when;
+    if (!w) return false;
+    if (
+      w.allyBelow !== undefined &&
+      weakest.life >= weakest.maxLife * w.allyBelow
+    )
+      return false;
+    if (w.selfBelow !== undefined && e.life >= e.maxLife * w.selfBelow)
+      return false;
+    if (w.playerShielded && b.playerShield <= 0) return false;
+    return true;
+  };
+  let id = Object.keys(t.moves).find((k) => holds(t.moves[k]) && legal(k));
+  if (!id) {
+    const n = t.pattern.length,
+      from = e.step ?? 0;
+    for (let i = 0; i < n; i++) {
+      const k = t.pattern[(from + i) % n];
+      if (!t.moves[k].when && legal(k)) {
+        id = k;
+        e.step = from + i + 1;
+        break;
+      }
+    }
+  }
+  id ??= Object.keys(t.moves).find((k) => t.moves[k].kind === 'strike');
+  if (!id)
     return {
-      name: 'Mend ally',
-      kind: 'heal',
-      target: hurt.id,
-      power: Math.round(e.maxLife * 0.2),
-      cost: 10,
-    };
-  if (e.behavior === 'caster' && e.mana >= 8 && b.round % 2 === 0)
-    return {
-      name: b.round % 4 === 0 ? 'Silencing hex' : 'Burning bolt',
-      kind: 'magic',
+      name: 'Strike',
+      kind: 'physical',
       target: 'player',
       power: e.damage,
-      cost: 8,
-      status: b.round % 4 === 0 ? 'silence' : 'burn',
-    };
-  if (e.behavior === 'striker' && b.round % 4 === 0)
-    return {
-      name: 'Brace shield',
-      kind: 'guard',
-      target: e.id,
-      power: Math.max(12, Math.round(e.maxShield * 0.5)),
       cost: 0,
     };
+  const m = t.moves[id],
+    power = m.power ?? 1,
+    kind: Intent['kind'] =
+      m.kind === 'strike' ? 'physical' : m.kind === 'qi' ? 'magic' : m.kind;
+  // Heavy blows go for a summoned shadow first.
+  const target =
+    m.kind === 'heal'
+      ? m.target === 'self'
+        ? e.id
+        : weakest.id
+      : m.kind === 'guard' || m.kind === 'buff' || m.kind === 'rest'
+        ? e.id
+        : m.kind === 'strike' && power >= 1.6 && b.shadow && b.shadow.life > 0
+          ? 'shadow'
+          : 'player';
   return {
-    name: b.round % 3 === 0 ? 'Heavy strike' : 'Strike',
-    kind: 'physical',
-    target:
-      b.shadow && b.shadow.life > 0 && b.round % 3 === 0 ? 'shadow' : 'player',
-    power: Math.round(e.damage * (b.round % 3 === 0 ? 1.7 : 1)),
-    cost: 0,
+    name: m.name,
+    kind,
+    target,
+    power:
+      m.kind === 'heal'
+        ? Math.round(e.maxLife * power)
+        : m.kind === 'guard'
+          ? Math.max(12, Math.round(e.maxShield * power))
+          : m.kind === 'buff' || m.kind === 'rest'
+            ? 0
+            : Math.round(e.damage * power),
+    cost: m.cost ?? 0,
+    move: id,
+    hits: m.hits,
+    status: m.status,
+    shieldBreak: m.shieldBreak
+      ? Math.round(e.damage * m.shieldBreak)
+      : undefined,
   };
 }
+/** Applies a move's persistent self-buff and returns its new stack count. */
+function applyBuff(
+  e: Fighter,
+  id: string,
+  buff: NonNullable<EnemyMove['buff']>,
+) {
+  e.stacks ??= {};
+  const stacks = (e.stacks[id] ?? 0) + 1;
+  if (buff.cap !== undefined && stacks > buff.cap) return stacks - 1;
+  e.stacks[id] = stacks;
+  if (buff.stat === 'damage')
+    e.damage = Math.round(
+      (e.baseDamage ?? e.damage) * (1 + buff.amount * stacks),
+    );
+  else e.defense += buff.amount;
+  return stacks;
+}
+const motionForKind: Record<Intent['kind'], string> = {
+  physical: 'attack',
+  magic: 'bolt',
+  heal: 'qi',
+  guard: 'guard',
+  buff: 'qi',
+  drain: 'bolt',
+  rest: 'idle',
+};
 function setIntents(s: Session) {
   for (const e of s.battle!.enemies.filter((e) => e.life > 0))
     s.battle!.intents[e.id] = chooseIntent(s, e);
@@ -179,6 +256,10 @@ function newBattle(s: Session, id: string, token = 0) {
       maxLife: e.life,
       maxShield: e.shield,
       statuses: [],
+      step: 0,
+      stacks: {},
+      used: [],
+      baseDamage: e.damage,
     })),
     shadow: null,
     turn: 'player',
@@ -332,7 +413,7 @@ export function unavailable(
     const bottle = slottedBottle(p, id === 'potion0' ? 0 : 1);
     if (!bottle) return 'Buy at the potion seller';
     // Drinkable at full Life and Qi: potions may carry other effects.
-    return bottle.charges ? null : 'Refill at the well';
+    return bottle.charges ? null : 'Refill at the tonic station';
   }
   if (id !== 'attack') {
     if (!Object.hasOwn(skills, id)) return 'Unknown skill';
@@ -469,7 +550,7 @@ function hit(
     amount = Math.max(0, shieldDamage - absorbed);
     log(
       s,
-      `${id} shield absorbs ${absorbed}${shieldBonus ? ` plus ${shieldBonus} shield-only damage` : ''}.`,
+      `${id === 'player' ? 'Your' : `${nameOf(s, id)}'s`} shield absorbs ${absorbed}${shieldBonus ? ` and takes ${shieldBonus} more` : ''}.`,
     );
     if (id === 'player') b.playerShield = shield;
     else e!.shield = shield;
@@ -481,7 +562,16 @@ function hit(
     log(s, `Guard blocks ${before - amount}; ${b.guard} hits remain.`);
   }
   if (id === 'player') p.life = Math.max(0, p.life - amount);
-  else e!.life = Math.max(0, e!.life - amount);
+  else {
+    const t: EnemyType | undefined = e!.type ? enemyTypes[e!.type] : undefined;
+    if (t?.revive && e!.life - amount <= 0 && !e!.used?.includes('revive')) {
+      const risen = Math.round(e!.maxLife * t.revive);
+      amount = Math.max(0, e!.life - risen);
+      e!.life = risen;
+      (e!.used ??= []).push('revive');
+      log(s, `${e!.name} falls, then rises again!`);
+    } else e!.life = Math.max(0, e!.life - amount);
+  }
   recordCombatEvent(b, {
     type: 'damage',
     targetId: id,
@@ -720,36 +810,53 @@ export function enemyAct(s: Session, random: () => number = Math.random) {
       );
       return true;
     }
-    recordCombatEvent(b, {
-      type: 'action-used',
-      actorId: e.id,
-      actionId: intent.name,
-      targetIds: [intent.target],
-    });
+    const t: EnemyType = enemyTypes[e.type ?? 'brawler'],
+      move = intent.move ? t.moves[intent.move] : undefined;
+    if (intent.kind !== 'rest')
+      recordCombatEvent(b, {
+        type: 'action-used',
+        actorId: e.id,
+        actionId: intent.name,
+        targetIds: [intent.target],
+        motion: move?.motion ?? motionForKind[intent.kind],
+      });
     e.mana -= intent.cost;
-    log(
-      s,
-      `${e.name}: ${intent.name} → ${intent.target}${intent.cost ? ` (${intent.cost} Qi)` : ''}.`,
-    );
+    if (move?.once) (e.used ??= []).push(intent.move!);
+    if (intent.kind !== 'buff')
+      log(
+        s,
+        `${e.name}: ${intent.name}${intent.target === e.id ? '' : ` → ${nameOf(s, intent.target)}`}${intent.cost ? ` (${intent.cost} Qi)` : ''}.`,
+      );
     if (intent.kind === 'heal') {
       const target = fighter(s, intent.target)!;
       const gain = Math.min(intent.power, target.maxLife - target.life);
       target.life += gain;
-      log(s, `Healed ${gain} Life.`);
+      log(s, `${nameOf(s, target.id)} heals ${gain} Life.`);
     } else if (intent.kind === 'guard') {
       e.shield = Math.min(Math.max(e.maxShield, 20), e.shield + intent.power);
-      log(s, 'Shield reinforced.');
-    } else {
+      log(s, `${e.name} raises its shield.`);
+    } else if (intent.kind === 'drain') {
+      const taken = Math.min(s.player.mana, intent.power);
+      s.player.mana -= taken;
+      e.mana += taken;
+      log(s, `${e.name} drains ${taken} of your Qi.`);
+    } else if (intent.kind === 'rest') {
+      log(s, `${e.name} catches its breath.`);
+    } else if (intent.kind === 'physical' || intent.kind === 'magic') {
       const crit = random() < criticalChance(e.speed);
       if (crit) log(s, 'Enemy critical strike!');
-      hit(
-        s,
-        intent.target,
-        intent.power *
-          (crit ? 1.5 : 1) *
-          (e.statuses.some((v) => v.kind === 'weaken') ? 0.75 : 1),
-        intent.kind,
-      );
+      const weak = e.statuses.some((v) => v.kind === 'weaken') ? 0.75 : 1;
+      for (let i = 0; i < (intent.hits ?? 1) && alive(s, intent.target); i++)
+        hit(
+          s,
+          intent.target,
+          intent.power * (crit ? 1.5 : 1) * weak,
+          intent.kind,
+          // Shield-breaking moves bite the player's shield on the first hit.
+          i === 0 && intent.target === 'player' && b.playerShield > 0
+            ? (intent.shieldBreak ?? 0)
+            : 0,
+        );
       if (intent.status && alive(s, intent.target))
         status(
           s,
@@ -757,6 +864,27 @@ export function enemyAct(s: Session, random: () => number = Math.random) {
           intent.status,
           intent.status === 'burn' ? 4 : 0,
         );
+    }
+    if (move?.selfShield && e.maxShield > 0) {
+      e.shield = Math.min(
+        e.maxShield,
+        e.shield + Math.round(e.maxShield * move.selfShield),
+      );
+      log(s, `${e.name} rebuilds its shield.`);
+    }
+    // Buff moves, and moves that carry a buff (a second wind), stack it.
+    if (move?.buff) {
+      const buff = move.buff,
+        recipients = buff.allies ? b.enemies.filter((v) => v.life > 0) : [e];
+      let stacks = 0;
+      for (const v of recipients) {
+        const n = applyBuff(v, move.name, buff);
+        if (v === e) stacks = n;
+      }
+      log(
+        s,
+        `${e.name}: ${move.name}${buff.cap === 1 ? '' : ` ×${stacks}`}${buff.allies ? ' (all allies)' : ''}.`,
+      );
     }
   }
   finishTurn(s);
@@ -772,7 +900,7 @@ export function rest(s: Session) {
   s.player.life = s.player.maxLife;
   s.player.mana = s.player.maxMana;
   s.player.energy = s.player.maxEnergy;
-  log(s, 'Life, Qi and Energy restored. Refill bottles at the well.');
+  log(s, 'Life, Qi and Energy restored. Refill bottles at the tonic station.');
   return true;
 }
 export function equip(s: Session, id: WeaponId) {

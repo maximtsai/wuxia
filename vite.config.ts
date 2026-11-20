@@ -91,5 +91,16 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
+    // Phaser changes far less often than the game, so it gets its own file and
+    // stays cached between releases. It is one prebuilt module of about
+    // 1.3 MB that cannot be split further, so the warning limit sits above it.
+    chunkSizeWarningLimit: 1400,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [{ name: 'phaser', test: /node_modules[\\/]phaser[\\/]/ }],
+        },
+      },
+    },
   },
 });

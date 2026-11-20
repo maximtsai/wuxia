@@ -1,3 +1,4 @@
+import type { EnemyTypeId } from '../content/enemies';
 import type { WorldState } from '../content/world';
 import type { PotionId, WeaponId } from '../content/catalog';
 import type { ClassId, SkillId, StatChoice } from '../content/phase2';
@@ -51,14 +52,30 @@ export interface Fighter {
   maxShield: number;
   statuses: Status[];
   behavior: 'striker' | 'healer' | 'caster' | 'ward' | 'shadow';
+  /** Enemy type (content/enemies.ts); absent for the summoned shadow. */
+  type?: EnemyTypeId;
+  /** Next step of the type's pattern. */
+  step?: number;
+  /** Stacks of each buff move used this encounter, by move id. */
+  stacks?: Record<string, number>;
+  /** One-and-done moves already used this encounter. */
+  used?: string[];
+  /** Damage before damage buffs. */
+  baseDamage?: number;
 }
 export interface Intent {
   name: string;
-  kind: 'physical' | 'magic' | 'heal' | 'guard';
+  kind: 'physical' | 'magic' | 'heal' | 'guard' | 'buff' | 'drain' | 'rest';
   target: string;
   power: number;
   cost: number;
-  status?: 'burn' | 'silence';
+  status?: 'burn' | 'silence' | 'weaken';
+  /** Move id in the enemy's type, when it came from one. */
+  move?: string;
+  /** Hits for multi-hit moves. */
+  hits?: number;
+  /** Extra shield-only damage against the player's shield. */
+  shieldBreak?: number;
 }
 export interface Battle {
   encounterId: string;

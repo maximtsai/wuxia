@@ -31,6 +31,11 @@ import {
 import { treeData } from '../content/tree';
 import { contentHash } from '../content/schema';
 export const SAVE_KEY = 'rpg.phase1.save';
+/** The one autosave slot, written after each won encounter. */
+export const AUTOSAVE_KEY = 'rpg.phase1.autosave';
+/** `manual` is saved at the monk; `auto` is the single autosave slot. */
+export type SaveSlot = 'manual' | 'auto';
+const slotKey = (slot: SaveSlot) => (slot === 'auto' ? AUTOSAVE_KEY : SAVE_KEY);
 /**
  * Identifies the skill and tree content a save was written against. When a
  * save's hash differs, content was edited since, so invalid ranks and tree
@@ -322,9 +327,31 @@ export function decodeSave(raw: string): Session {
     ],
   };
 }
-export function load(storage: StoragePort): LoadResult {
+/** When a slot was last written (ms since epoch); 0 for saves made before timestamps. */
+export function savedAt(storage: StoragePort, slot: SaveSlot): number | null {
   try {
-    const raw = storage.getItem(SAVE_KEY);
+    const raw = storage.getItem(slotKey(slot));
+    if (!raw) return null;
+    const at = (JSON.parse(raw) as { savedAt?: unknown }).savedAt;
+    return typeof at === 'number' && Number.isFinite(at) ? at : 0;
+  } catch {
+    return null;
+  }
+}
+/** Slots that hold a save, newest first. */
+export function saveSlots(storage: StoragePort): SaveSlot[] {
+  return (['auto', 'manual'] as SaveSlot[])
+    .map((slot) => ({ slot, at: savedAt(storage, slot) }))
+    .filter((v): v is { slot: SaveSlot; at: number } => v.at !== null)
+    .sort((a, b) => b.at - a.at)
+    .map((v) => v.slot);
+}
+export function load(
+  storage: StoragePort,
+  slot: SaveSlot = 'manual',
+): LoadResult {
+  try {
+    const raw = storage.getItem(slotKey(slot));
     return raw
       ? { ok: true, session: decodeSave(raw) }
       : { ok: false, message: 'No saved progress yet.' };
@@ -336,20 +363,26 @@ export function load(storage: StoragePort): LoadResult {
     };
   }
 }
-export function save(storage: StoragePort, s: Session) {
+export function save(
+  storage: StoragePort,
+  s: Session,
+  slot: SaveSlot = 'manual',
+) {
   if (s.battle) return 'Return to the room before saving.';
   try {
-    const old = storage.getItem(SAVE_KEY);
+    const key = slotKey(slot);
+    const old = storage.getItem(key);
     if (old) decodeSave(old);
     const raw = JSON.stringify({
       version: 5,
+      savedAt: Date.now(),
       content: CONTENT_HASH,
       player: copyPlayer(s.player),
       world: s.world,
     });
     decodeSave(raw);
-    storage.setItem(SAVE_KEY, raw);
-    return 'Progress saved on this browser.';
+    storage.setItem(key, raw);
+    return slot === 'auto' ? 'Autosaved.' : 'Progress saved on this browser.';
   } catch {
     return 'Could not save. Existing data was left untouched.';
   }

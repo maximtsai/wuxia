@@ -29,7 +29,11 @@ The canonical design is [../tdd.md](../tdd.md). The connected temple and campaig
 - `content/phase2.ts`: classes, 16 active and 3 passive skills (numbers loaded from
   JSON), roster validation, five normal encounters, and three Training Wards.
 - `content/catalog.ts`: potion/equipment definitions and theme values.
-- `game/scenes/SliceScene.ts`: placeholder geometry and responsive HTML controls.
+- `game/scenes/SliceScene.ts`: scene state, input, commands and the frame loop.
+  Presentation lives beside it as functions of a small view object:
+  `game/ui/combatPanel.ts`, `game/ui/menus.ts`, `game/ui/overworldHud.ts`,
+  `game/ui/controls.ts` (buttons, options menu) and `game/scenes/canvas.ts`
+  (room and battlefield drawing).
   Canvas resolution is 1600×900 with FIT/CENTER_BOTH; compact screens scroll.
 - `platform/save.ts`: explicit versioned validation with injected storage.
 - `platform/preferences.ts`: independently stored validated audio, motion, and
@@ -100,7 +104,7 @@ state, and empty resets cannot charge gold.
   before that hit. Shadow hits follow the same rules. Insufficient Energy stops
   further hits. Training retains EXP and has no prepared rollback or bonus loot.
 - Two slots accept owned reusable bottles. Each drink costs one charge and turn.
-  Varieties include hybrid recovery and Guard. The free well refills all owned
+  Varieties include hybrid recovery and Guard. The free tonic station refills all owned
   bottles; rest and battle entry do not refill them.
 
 Damage coefficients, encounter stats, status values, and respec price are
@@ -118,8 +122,17 @@ longer hold, and tree nodes that were removed or disconnected, are refunded.
 Derived stats are recomputed, and incompatible weapon and buckler equipment is
 unequipped. Saves with a matching or missing hash keep the strict checks.
 v1 disposable stock beyond bottle capacity converts to gold. Invalid/unknown saves
-are preserved. Loading never writes, and battle saves are blocked. No autosave or
-platform SDK is introduced.
+are preserved. Loading never writes, and battle saves are blocked. There are two
+slots: the manual save made at the monk (`rpg.phase1.save`) and one autosave
+(`rpg.phase1.autosave`), written when the player returns from a won, non-training
+encounter. Each save records `savedAt`; "Continue saved game" loads the newer slot
+and offers the other beside it. No platform SDK is introduced.
+
+The build splits into a small entry, a Phaser chunk (about 1.37 MB, cached across
+releases since it rarely changes), shared content, and one chunk per first scene:
+`createGame` imports either the game or the rig workshop (`?rigPreview`), so each
+page downloads only its own. The size warning limit sits just above Phaser, which
+cannot be split further, so a warning means Phaser itself grew or a chunk ballooned.
 
 Run `npm run check` for types, lint, formatting, unit tests, production build, and
 Chromium browser tests served under a nested URL. The composed check performs one
@@ -164,7 +177,7 @@ Weapon shops offer basic (25/65 gold), advanced (110/120 gold), and masterwork
 victory still awards the Balanced blade. Repeatable merchant-to-Library deliveries
 pay 35 gold once per parcel; portal rewards remain the primary income source.
 Free recovery at Entry or food at the potion stand prevents resource deadlocks.
-The well remains a separate free charge refill beside the seller.
+The tonic station remains a separate free charge refill beside the seller.
 
 Save v4 supersedes v3. It stores validated room, sequential portal clearance counts,
 active delivery/count, and ending state, plus player progression and equipment.
@@ -178,7 +191,7 @@ coordinates. No SDK, autosave, or external assets were added.
 A separate opening screen precedes the overworld. Four generated portraits in
 `public/images/classes/` retain subdued color at rest and full color when selected.
 Whole-card buttons preview a class without committing. The selected card lists
-its strengths and weaknesses against Wanderer's even stats (computed from class
+its strengths and weaknesses against Wanderer's balanced stats (computed from class
 data) and its starting technique; a one-line description sits between the cards
 and a centred Begin journey button. Choosing a card updates the screen in place
 (`previewClassInPlace`) so CSS can animate it: the name and tagline glide up as
@@ -209,9 +222,9 @@ Skill Point pool as ranks, so the initial point is never counted twice. A new
 character's single point already pays for the free starter rank, so the first
 tree point arrives at level 2. The Mentor respec refunds tree nodes together with
 ranks and stat choices.
-Balance simulations remain intentionally absent; functional tests cover the
-topology, effects, content validation, command/event, preference, and persistence
-foundations.
+Balance is measured with `npm run sim` (see [tools.md](tools.md)), not with
+tests; functional tests cover the topology, effects, content validation,
+command/event, preference, and persistence foundations.
 
 ## Content editor
 
@@ -256,10 +269,12 @@ every room in the table. Rooms not listed keep the placeholder floor.
 `tests/unit/roomArt.test.ts` checks the listed files exist. The brief for
 generating the remaining rooms is `docs/art-brief.md`.
 
-The Potions & Food room uses local assets in `public/images/rooms/potions/`:
+The Provision Hall (`potions`) uses local assets in `public/images/rooms/potions/`:
 `background.png`, `potion-table.png`, `food-table.png`, and `well.png`.
+The retained `well.png` asset now depicts a covered ceramic tonic urn on a wooden
+stand, with a bamboo dispenser and catch bowl, for the indoor free-refill station.
 The props retain transparency and are layered in front of seller characters.
-Potion seller is on the left, food seller on the right, refill well beside the
+Potion seller is on the left, food seller on the right, tonic station near the
 potion stand. The market walking area begins at y=490, keeping the player in
 front of counters while leaving all three exits reachable.
 
@@ -271,7 +286,7 @@ Journal, Character, Equipment, Skill tree and Pause live in that menu (O toggles
 it; M/J/C/I/K and Esc still work directly; any click outside closes it).
 Character and Skill Tree buttons with badges appear bottom right only while stat
 choices or Skill Points are unspent. Interaction cards have a × close button.
-Two bottle slots with charge pips sit at bottom center in every room, showing Empty when a slot has no bottle; drinking is still a combat
+Two compact bottle slots with charge pips sit in the player panel under Life, Qi and Energy, keeping the bottom-centre doorway clear, showing Empty when a slot has no bottle; drinking is still a combat
 action. In combat the panel shows the turn, a Life/Qi strip (shield, Energy,
 guard and statuses only when present), target buttons only when two or more
 enemies live, the turn order when three or more fighters act, the latest log
@@ -283,7 +298,30 @@ long-pressing (touch) an action shows its details in place of the latest log lin
 Combat fits one screen: the battlefield takes the height the panel leaves, and its
 Life bars and labels are sized to stay legible when it shrinks. Victory and the end
 of training summarise what the encounter granted (gold, EXP, level-ups, a first
-clear). Encounter lists show the cleared count and the next stage; cleared Monster
+clear). Enemies are typed (`content/enemies.ts`, design in `docs/enemy-design.md`): a
+stat profile that tilts the level baseline, a short move list, a pattern, and a
+`look` for the rig (colours, held weapon, size, accessory, or a crawler or wisp
+body).
+Moves with a `when` condition (an ally or itself below a share of Life, the
+player shielded) override the pattern; otherwise the next legal pattern step is
+used (a move is illegal without the Qi, after a one-and-done use, or at its
+buff cap). Move kinds: strike and qi hits (multi-hit, statuses including Weaken,
+shield-breaking), heal, guard, persistent stacking buffs, Qi drain, and rest.
+Heavy blows (×1.6 or more) target a summoned shadow first. Stacks, steps and
+one-and-done uses live on the fighter and reset with Retry prepared. All portal stages use
+authored types (twelve Human, four Monster, four Rift); practice and training use
+generic types (brawler, qi-user, mender, ward). A type may revive once (`revive`),
+buff every ally (`buff.allies`), or regain shield after a move (`selfShield`).
+Starting shields shrink in groups like Life. Each stage in an encounter list is a vague preview (`core/preview.ts`): a danger
+word from the stage level against the player's, with each opponent beyond the first
+counted as two more levels (3+ below Easy, up to even Fair, 1–2 above Hard, 3+
+above Deadly), one style icon per opponent (Brawler, Qi user, Mender,
+Guardian, from the enemy's behaviour), and up to two warnings from the enemies' types (Shielded,
+Escalates for an uncapped buff, Drains Qi, Hits hard at ×1.2 damage, Quick at +4
+Speed, Tough at ×1.3 Life).
+Exact stats and moves stay hidden. Combat supports up to three enemies
+(`game/battleLayout.ts` places them). Groups share Life (and starting shield) at 72% each in
+a pair and 48% in a trio, and damage at 70% and 30%. Encounter lists show the cleared count and the next stage; cleared Monster
 and Dark Rift stages follow as replays. The Character menu shows stat choices as
 buttons while some wait, otherwise just the stats, and the respec section only
 upstairs. Notices fade after about four seconds. A new game shows a key-cap

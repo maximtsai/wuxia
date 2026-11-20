@@ -1,11 +1,17 @@
 import Phaser from 'phaser';
-import { HumanoidRig } from './HumanoidRig';
+import { HumanoidRig, IN_PLACE_CADENCE } from './HumanoidRig';
 import { characterSkins, durationOf, type Motion } from './poses';
 import { isStrike, melee } from './strikes';
 import { MIN_FRAME_RATE } from '../../core/time';
+import {
+  enemyTypes,
+  type EnemyType,
+  type EnemyTypeId,
+} from '../../content/enemies';
 
 const motions: Motion[] = [
   'idle',
+  'ready',
   'walk',
   'run',
   'attack',
@@ -38,8 +44,9 @@ export class RigPreviewScene extends Phaser.Scene {
 
   create() {
     document.title = 'Character rig workshop';
-    document.querySelector('h1')!.textContent = 'Character rig workshop';
-    const sheet = new URLSearchParams(location.search).get('sheet');
+    const params = new URLSearchParams(location.search);
+    if (params.has('enemies')) return this.lineup();
+    const sheet = params.get('sheet');
     if (sheet && motions.includes(sheet as Motion))
       return this.sheet(sheet as Motion);
 
@@ -107,16 +114,21 @@ export class RigPreviewScene extends Phaser.Scene {
     const hits = Number(params.get('hits') ?? 1) || 1,
       dash = params.has('dash');
     const frames = 8,
+      gait = motion === 'walk' || motion === 'run',
       length = Number.isFinite(durationOf(motion, hits))
         ? durationOf(motion, hits) + (dash && melee.has(motion) ? 0.8 : 0)
         : 1;
+    // A gait is laid out as one whole cycle starting at `&from=` (0..1), after
+    // a few cycles of lead-in so the blend out of idle has finished.
+    const from = Number(params.get('from')) || 0,
+      skin = (params.get('skin') ?? 'warrior') as ClassId;
     for (let i = 0; i < frames; i++) {
       const x = 200 + (i % 4) * 400,
         y = i < 4 ? 420 : 870;
       this.add.rectangle(x, y - 190, 392, 440, 0xd8d2c4);
       this.add.rectangle(x, y, 392, 2, 0x44545c);
       const rig = new HumanoidRig(this);
-      rig.setSkin('warrior');
+      rig.setSkin(skin in characterSkins ? skin : 'warrior');
       rig.place(x - 70, y, 1.2, 1);
       if (isStrike(motion))
         rig.perform(motion, {
@@ -132,18 +144,75 @@ export class RigPreviewScene extends Phaser.Scene {
         1000 / MIN_FRAME_RATE,
         Number(params.get('step')) || 16,
       );
-      const at = (length * i) / (frames - 1);
+      const at = gait
+        ? (3 + from + i / frames) / IN_PLACE_CADENCE[motion as 'walk' | 'run']
+        : (length * i) / (frames - 1);
       let t = 0;
       do {
         const step = Math.min(ms, at * 1000 - t);
         rig.tick(step);
         t += Math.max(step, 1);
       } while (t < at * 1000);
-      this.add.text(x - 186, y - 400, `${motion} · ${at.toFixed(2)}s`, {
+      const label = gait
+        ? `cycle ${((from + i / frames) % 1).toFixed(3)}`
+        : `${at.toFixed(2)}s`;
+      this.add.text(x - 186, y - 400, `${motion} · ${label}`, {
         fontSize: '20px',
         color: '#1a1f24',
       });
     }
+  }
+  /**
+   * Enemy line-up: `?rigPreview=1&enemies=1` shows every authored enemy type in
+   * its look, idle, with buttons to play an attack, a hit or a qi motion.
+   */
+  private lineup() {
+    const types = (Object.keys(enemyTypes) as EnemyTypeId[]).filter(
+      (id) => (enemyTypes[id] as EnemyType).look,
+    );
+    const perRow = 7,
+      width = 1600 / perRow;
+    const panel = document.querySelector<HTMLElement>('#interface')!;
+    panel.innerHTML = `<section style="pointer-events:auto;padding:16px">${(['idle', 'attack', 'thrust', 'bolt', 'hit', 'guard', 'qi', 'defeat'] as Motion[]).map((m) => `<button data-motion="${m}">${m}</button>`).join('')}<a href="./">Return to game</a></section>`;
+    const listener = (event: Event) => {
+      const el = (event.target as HTMLElement).closest('button');
+      if (!el) return;
+      const motion = el.dataset.motion as Motion;
+      this.rigs.forEach((r) => {
+        if (r.busy()) return;
+        if (isStrike(motion))
+          r.perform(motion, {
+            hits: 1,
+            ranges: melee.has(motion) ? [] : [120],
+          });
+        else r.play(motion);
+      });
+    };
+    panel.addEventListener('click', listener);
+    types.forEach((id, i) => {
+      const t = enemyTypes[id] as EnemyType,
+        look = t.look!,
+        x = width * (i % perRow) + width / 2,
+        y = 250 + Math.floor(i / perRow) * 300;
+      this.add.rectangle(x, y + 1, width - 12, 2, 0x5e462c);
+      const rig = new HumanoidRig(this);
+      rig.setSkin('balanced');
+      rig.setLook(look);
+      rig.place(x - 10, y, 0.72 * (look.scale ?? 1), 1);
+      this.rigs.push(rig);
+      this.add
+        .text(x, y + 26, t.name, {
+          fontSize: '20px',
+          fontFamily: 'Noto Sans, sans-serif',
+          color: '#' + look.accent.toString(16).padStart(6, '0'),
+        })
+        .setOrigin(0.5, 0);
+    });
+    this.events.once('shutdown', () => {
+      panel.removeEventListener('click', listener);
+      this.rigs.forEach((r) => r.destroy());
+      this.rigs = [];
+    });
   }
   update(_time: number, delta: number) {
     this.rigs.forEach((r) => r.tick(delta));
