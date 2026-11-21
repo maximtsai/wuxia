@@ -127,7 +127,8 @@ naming map is in [abilities.md](abilities.md).
 2. Interact with a gate to open its encounter preview.
 3. Prepare, or confirm entry and pay the Energy fee.
 4. Fight. On defeat, Retry prepared or return to the temple.
-5. On victory, settle rewards once; level up and grow.
+5. On victory, bank EXP, gold, item drops and stage clearance. Leave the portal
+   to settle them once; level up, unlock routes and prepare back in the temple.
 
 ### 2.2 Portals — Approved
 
@@ -137,7 +138,7 @@ naming map is in [abilities.md](abilities.md).
 | Monster Portal |     10 | Optional; harder than the Human Gateway                  | Replayable            |
 | Dark Rift      |      5 | Optional; hardest; unlocked by clearing Human stage 20   | Replayable            |
 
-- Stages are cleared in order. A new victory unlocks the next stage once. Defeat,
+- Stages are cleared in order. Leaving after a new victory unlocks the next stage once. Defeat,
   retreat, and prepared retries grant no clearance.
 - **Human Gateway stages cannot be replayed once cleared.** Their rewards settle
   exactly once. Retry prepared after a defeat is not a replay: the stage is still
@@ -215,6 +216,14 @@ Phones may wrap to two rows. Saved progress can be loaded directly.
 ### 3.2 Leveling — Approved
 
 - EXP to the next level is `50 × current level`.
+- All encounter rewards are banked until the player leaves the portal and returns to
+  the room. This includes training: paid hits add to the pending total, without
+  leveling up or restoring resources during the fight. Training EXP is retained
+  on voluntary exit, exhaustion or defeat, and collected on return.
+- Gold, item ownership, win counts and stage unlocks also commit on return. One
+  overworld summary shows collected rewards; when leveling up, include those
+  rewards in the celebration instead of showing a second summary. Collecting,
+  dismissing the summary or loading a save never duplicates a reward.
 - Every level-up grants the same automatic growth to every class, restores Life, Qi,
   and Energy to maximum, and grants shared-tree points.
 - Current growth values, carried from the prototype as balance data: every level
@@ -227,6 +236,26 @@ Phones may wrap to two rows. Saved progress can be loaded directly.
   entirely from shared-tree stat nodes.
 
 Explain every progression bonus clearly at the moment it is gained.
+
+When collected EXP grants one or more levels, show one celebration popup over
+the overworld. Show the old and new level, Skill Points gained, automatic stat
+gains, and restored Life, Qi and Energy. Provide **Continue** to dismiss it and
+**Skill Tree** to open the shared tree directly. Use a brief ink-stamp animation,
+respect reduced motion, and never require waiting for the animation. EXP applies
+before the popup; dismissing it or loading the autosave must not grant it again.
+
+**Combat and overworld boundary**
+
+- Burns, Weaken, Silence, Guard, shields, summons, enemy buffs and per-encounter
+  use counters end when leaving the encounter. No combat effects tick or recharge
+  while exploring. Fresh encounters and Retry prepared initialize their own state.
+  Life, Qi, Energy and potion charges remain persistent under their existing rules.
+- Returning lowers the character's guard and briefly reveals the room, without
+  delaying controls. Combat sounds stop, quiet room ambience resumes, and the
+  collected rewards appear. Respect reduced motion and saved sound preferences;
+  audio requires a player gesture, and the menu provides a Sound toggle.
+- Training keeps its running EXP total and per-hit feedback. Those values are
+  still pending until the player leaves.
 
 ### 3.3 Shared tree — Approved
 
@@ -545,12 +574,17 @@ Interacting with a gate always opens a preview; it never starts combat immediate
 - Zero Energy never slows walking or drains Life/Qi; it only blocks paid entry.
 - Energy recovers through the food vendor and/or restoration NPC (amounts are balance
   data). The tonic station does not restore Energy.
+- The Keeper at Entry is the only full-recovery service, restoring Life, Qi and
+  Energy for a small flat gold fee (currently 5). Waive the entire fee when the
+  player has less than the price, preserving their remaining gold. Recovery has
+  no lifetime limit and charges nothing when already fully restored. The
+  meditating monk only saves progress; bottle charges refill at the tonic station.
 
 ### 5.3 Training Ward — Approved
 
 - Repeatable training with three difficulties, costing **2/3/10 Energy per damaging
   hit** and no entry fee. Non-damaging actions are free.
-- Awards EXP per damaging hit; after the ward's shield is depleted, EXP doubles and the
+- Banks EXP per damaging hit, collected only after leaving training; after the ward's shield is depleted, EXP doubles and the
   Energy cost does not change. Reference values: 3/5/20 base EXP (6/10/40 doubled).
 - Grants no gold or items. The ward fights back.
 - The player can stop at any time; training ends when Energy cannot pay for another hit.

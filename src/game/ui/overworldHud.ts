@@ -1,11 +1,17 @@
 import { bottleDock } from '../bottleDock';
 import { icon } from '../icons';
 import { sprite } from './atlas';
+import { encounterSummary } from './encounterSummary';
+import { currencyText, goldAmount } from './currency';
 
-import { rooms, type Interactable, MONK_RESTORES } from '../../content/world';
+import {
+  rooms,
+  type Interactable,
+  FULL_RECOVERY_PRICE,
+} from '../../content/world';
 import { theme } from '../../content/catalog';
 import { classes } from '../../content/phase2';
-import { meditateReason } from '../../core/session';
+import { restReason, recoveryPrice } from '../../core/session';
 import { freeSkillPoints, xpToNext } from '../../core/progression';
 import { button, optionsMenu } from './controls';
 import { menuMarkup, type MenuView } from './menus';
@@ -14,6 +20,7 @@ export interface OverworldView extends MenuView {
   paused: boolean;
   optionsOpen: boolean;
   combatSpeed: number;
+  audioEnabled: boolean;
   /** Shown on a new game until the player first moves. */
   walkHint: boolean;
   notice: string;
@@ -39,21 +46,23 @@ export function overworldHud(view: OverworldView): string {
   };
   const w = view.session.world,
     room = rooms[w.room];
+  const price = recoveryPrice(view.session);
   const actionLabels: Record<string, string> = {
-    rest: w.room === 'potions' ? 'Eat · free' : 'Recover · free',
+    rest: price ? `Full recovery (${price} gold)` : 'Full recovery (free)',
     dialogue: 'Talk',
     shop: 'Browse potions',
     food: 'Browse food',
-    refill: 'Refill bottles · free',
+    refill: 'REFILL POTIONS',
     encounters: w.room === 'training' ? 'Train' : 'Enter trials',
     vendor: 'Browse equipment',
-    library: 'Visit the archives',
+    library: 'Visit archives',
     progression: 'Rethink your training',
     save: 'Save progress',
-    meditate: `Full restore · ${MONK_RESTORES - w.restoresUsed}/${MONK_RESTORES} left`,
     delivery: w.delivery ? 'Parcel already held' : 'Accept delivery · 35 gold',
     climb: w.cleared.human < 20 ? 'Sealed' : 'Climb',
   };
+  const promptLabel = (action: string) =>
+    currencyText((actionLabels[action] ?? action).toUpperCase());
   // Only the object the player stands beside shows any UI at all.
   const near = view.near;
   const at = (x: number, y: number) =>
@@ -69,16 +78,16 @@ export function overworldHud(view: OverworldView): string {
                   c,
                   '',
                   (c === 'delivery' && w.delivery) ||
-                    (c === 'meditate' && !!meditateReason(view.session)),
+                    (c === 'rest' && !!restReason(view.session)),
                 ),
               )
               .join(
                 '',
-              )}</div>${open.actions.includes('meditate') && meditateReason(view.session) ? `<small>Restore: ${meditateReason(view.session)}</small>` : ''}<small class="kbd-only">E · ${actionLabels[open.actions[0]]}</small>`
+              )}</div>${open.actions.includes('rest') ? `<small>Restores Life, Qi and Energy. ${goldAmount(FULL_RECOVERY_PRICE)}; free if you have less.${restReason(view.session) ? ` ${restReason(view.session)}.` : ''}</small>` : ''}<small class="kbd-only">E ${promptLabel(open.actions[0])}</small>`
           : ''
       }</aside>`
     : near
-      ? `<p class="visually-hidden interact-hint" aria-live="polite">Press E to interact with ${near.name}</p><button class="context-prompt" data-command="interact" style="${at(near.x, near.figures ? near.figures[0].y - 222 : near.y - 20)}"><kbd class="kbd-only">E</kbd> ${actionLabels[near.actions[0]] ?? near.name}</button>`
+      ? `<p class="visually-hidden interact-hint" aria-live="polite">Press E to interact with ${near.name}</p><button class="context-prompt" data-command="interact" style="${at(near.x, near.figures ? near.figures[0].y - 222 : near.y - 20)}"><kbd class="kbd-only">E</kbd> ${promptLabel(near.actions[0])}</button>`
       : '';
   return `<div class="player-hud glass stats">${sprite(`portrait-${p.classId ?? 'warrior'}`, 'portrait portrait-sprite')}<div class="player-resources">${meter('Life', p.life, p.maxLife, 'life')}${meter('Qi', p.mana, p.maxMana, 'mana')}<div class="player-summary"><small class="training-energy" title="Energy is spent on combat and training. Walking is free.">${icon('energy', 'Training Energy ')}${Math.floor(p.energy)} / ${p.maxEnergy}</small><strong class="player-name">${p.classId ? classes[p.classId].name : theme.player} <span class="player-level">Lv ${p.level}</span></strong></div></div>${bottleDock(p)}<meter class="xp-bar" aria-label="EXP" title="EXP ${p.xp} / ${xpToNext(p.level)}" min="0" max="${xpToNext(p.level)}" value="${p.xp}"></meter></div>
   <h2 class="room-title glass">${room.name}${icon('stamp')}</h2><div class="world-tools glass"><span class="gold-counter">${icon('gold', 'Gold ')}${p.gold}</span>${
@@ -96,6 +105,7 @@ export function overworldHud(view: OverworldView): string {
             '',
           ],
           ['Pause', 'pause', 'Esc'],
+          [view.audioEnabled ? 'Sound: on' : 'Sound: off', 'audio-toggle', ''],
         ])
   }</div>
   ${
@@ -130,7 +140,8 @@ export function overworldHud(view: OverworldView): string {
           : '';
       })()
     }
-    ${view.menu ? `<aside class="world-modal glass ${view.menu === 'map' ? 'map-modal' : view.menu === 'skills' ? 'tree-modal' : ''}">${menuMarkup(view)}</aside>` : ''}`
+    ${view.menu ? `<aside class="world-modal glass ${view.menu === 'map' ? 'map-modal' : view.menu === 'skills' ? 'tree-modal' : ['shop', 'vendor', 'food'].includes(view.menu) ? 'shop-modal' : ''}">${menuMarkup(view)}</aside>` : ''}`
   }
-    <p id="notice" role="status" class="world-notice">${view.notice === room.landmark ? '' : view.notice}</p>`;
+    ${view.session.encounterResult && !view.session.levelUp && !view.menu && !view.paused ? encounterSummary(view.session.encounterResult) : ''}
+    <p id="notice" role="status" class="world-notice">${view.notice === room.landmark ? '' : currencyText(view.notice)}</p>`;
 }

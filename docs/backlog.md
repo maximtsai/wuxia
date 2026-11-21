@@ -38,13 +38,14 @@ shared-tree scaffold, save v5 tree persistence, and independent preferences.
 - Validate physical touch devices, Firefox, and WebKit; existing browser checks
   cover one Chromium flow: emulated touch combat on a phone layout. Keyboard play,
   class selection, and save/continue are no longer browser-tested.
-- Replace geometric visuals when a theme is chosen; add loading/failure handling,
-  animation/audio lifecycle, settings, and optimization when assets arrive.
+- Replace remaining geometric visuals; expand loading/failure handling, settings
+  and optimization as assets arrive. Basic return transitions, animation cleanup
+  and gesture-gated combat/room audio are implemented.
 - Enemy summoning mid-fight (the Rift Shade's second shade), deferred from
   `docs/enemy-design.md`; needs enemy slots, turn order and layout for a new arrival.
 - Optional content expansion: armor and more shield items, richer NPC stories,
   more individually authored enemy patterns, and additional item milestones.
-- Autosave currently fires only after won encounters. Decide whether purchases,
+- Autosave fires after returning from won encounters or collecting training EXP. Decide whether purchases,
   deliveries and respecs should trigger it too.
 
 ## Found by the dev tools (2026-11-19)

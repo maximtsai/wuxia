@@ -9,6 +9,7 @@ import { HumanoidRig } from './HumanoidRig';
 import type { Motion } from './poses';
 import { isStrike, melee } from './strikes';
 import { frameSeconds } from '../../core/time';
+import { npcPresentation } from './npcPresentation';
 
 /**
  * How each action looks. Player skills are keyed by id, enemy intents by
@@ -53,6 +54,28 @@ type Impact = Extract<CombatEvent, { type: 'damage' | 'attack-avoided' }>;
 /** Figure sizes in rooms; combat uses its own, larger placements. */
 const OVERWORLD_PLAYER_SCALE = 0.93;
 const OVERWORLD_NPC_SCALE = 0.9;
+/** Combat moments that make a sound; see src/game/sfx.ts for the files. */
+export type CombatCue =
+  | 'swing'
+  | 'qi-cast'
+  | 'hit'
+  | 'hit-heavy'
+  | 'qi-hit'
+  | 'block'
+  | 'dodge'
+  | 'status'
+  | 'heal'
+  | 'fall'
+  | 'victory'
+  | 'defeat';
+/** A blow the shield took whole is a block; qi lands as qi; big hits land heavy. */
+function impactCue(event: Extract<Impact, { type: 'damage' }>): CombatCue {
+  if (event.amount <= 0 && event.shieldAbsorbed > 0) return 'block';
+  if (event.channel === 'qi') return 'qi-hit';
+  return event.amount >= HEAVY_HIT ? 'hit-heavy' : 'hit';
+}
+/** Damage at or above this lands with the heavy hit sound. */
+const HEAVY_HIT = 40;
 export class CharacterStage {
   private actors = new Map<string, HumanoidRig>();
   private battle: Battle | null = null;
@@ -61,10 +84,17 @@ export class CharacterStage {
   private clock = 0;
   /** Damage already resolved in combat but not yet landed on screen. */
   private landing: { id: string; amount: number; at: number }[] = [];
+  /** Sound cues waiting for the moment they belong to on screen. */
+  private sounds: { at: number; cue: CombatCue }[] = [];
+  /** Fighters whose fall has already sounded this battle. */
+  private fallen = new Set<string>();
   private room = '';
   private face = 1;
   private back = false;
-  constructor(private scene: Phaser.Scene) {}
+  constructor(
+    private scene: Phaser.Scene,
+    private onSound?: (cue: CombatCue) => void,
+  ) {}
   private actor(id: string) {
     let rig = this.actors.get(id);
     if (!rig) {
@@ -75,11 +105,19 @@ export class CharacterStage {
   }
   sync(s: Session) {
     if (s.battle !== this.battle) {
-      this.actors.forEach((r) => r.destroy());
-      this.actors.clear();
+      const returning = !!this.battle && !s.battle;
+      for (const [id, rig] of this.actors) {
+        if (returning && id === 'player') rig.leaveCombat();
+        else {
+          rig.destroy();
+          this.actors.delete(id);
+        }
+      }
       this.battle = s.battle;
       this.sequence = 0;
       this.landing = [];
+      this.sounds = [];
+      this.fallen.clear();
     }
     const visible = new Set<string>();
     const show = (id: string) => {
@@ -146,13 +184,9 @@ export class CharacterStage {
         for (const o of interactables[s.world.room])
           o.figures?.forEach((f, i) => {
             const npc = show(o.id + i);
-            npc.setSkin(
-              o.id === 'food-seller'
-                ? 'shadow'
-                : o.id === 'potion-seller'
-                  ? 'caster'
-                  : 'balanced',
-            );
+            const presentation = npcPresentation[o.id];
+            npc.setSkin(presentation?.skin ?? 'balanced');
+            npc.setNpcProp(presentation?.prop ?? null);
             npc.setWeapon('none');
             // Paired figures face each other; lone NPCs face the player's side.
             npc.place(
@@ -161,7 +195,7 @@ export class CharacterStage {
               OVERWORLD_NPC_SCALE,
               f.x > o.x ? -1 : f.x < o.x ? 1 : -1,
             );
-            npc.hold(o.pose ?? 'idle');
+            npc.hold(o.pose ?? presentation?.pose ?? 'idle');
           });
       }
     }
@@ -198,10 +232,21 @@ export class CharacterStage {
         settled = Math.max(settled, this.act(event, impacts));
       } else if (!handled.has(event)) {
         // Blows outside an action, such as burn ticks, follow whatever landed.
-        if (event.type === 'damage')
+        if (event.type === 'damage') {
           this.actors.get(event.targetId)?.play('hit', settled + 0.1);
+          this.cue(impactCue(event), settled + 0.1);
+        }
         if (event.type === 'attack-avoided')
           this.actors.get(event.targetId)?.play('guard', settled + 0.05);
+        if (event.type === 'status-applied') this.cue('status', settled + 0.05);
+        if (
+          event.type === 'resource-changed' &&
+          event.resource === 'life' &&
+          event.amount > 0
+        )
+          this.cue('heal', settled);
+        if (event.type === 'battle-ended' && event.outcome !== 'finished')
+          this.cue(event.outcome, settled + 0.4);
       }
     });
   }
@@ -214,6 +259,11 @@ export class CharacterStage {
     if (!actor) return 0;
     const motion =
       (event.motion as Motion | undefined) ?? motionFor(event.actionId);
+    // Qi techniques gather and release; everything else swings.
+    const qi =
+      motion === 'bolt' ||
+      impacts.some((e) => e.type === 'damage' && e.channel === 'qi');
+    if (isStrike(motion)) this.onSound?.(qi ? 'qi-cast' : 'swing');
     const ids = [
       ...new Set([...event.targetIds, ...impacts.map((e) => e.targetId)]),
     ].filter((id) => id !== event.actorId && this.actors.has(id));
@@ -221,6 +271,7 @@ export class CharacterStage {
     if (!isStrike(motion)) {
       actor.play(motion);
       blows.flat().forEach((e) => this.react(e, 0.24));
+      if (blows.length) this.falls(ids, 0.24);
       return blows.length ? 0.24 : 0;
     }
     const hits = Math.max(1, ...blows.map((list) => list.length));
@@ -254,20 +305,41 @@ export class CharacterStage {
         last = Math.max(last, t);
       });
     });
+    this.falls(ids, last);
     return last;
   }
   private react(event: Impact, at: number) {
     const target = this.actors.get(event.targetId);
-    // A dodge or block has to be up before the blow arrives.
-    if (event.type === 'attack-avoided')
-      target?.play('guard', Math.max(0.01, at - 0.12));
-    else {
+    if (event.type === 'attack-avoided') {
+      // A dodge or block has to be up before the blow arrives.
+      const early = Math.max(0.01, at - 0.12);
+      target?.play('guard', early);
+      this.cue('dodge', early);
+    } else {
       target?.play('hit', Math.max(0.01, at));
       this.landing.push({
         id: event.targetId,
         amount: event.amount,
         at: this.clock + at,
       });
+      this.cue(impactCue(event), at);
+    }
+  }
+  /** Schedules a sound `at` seconds from now. */
+  private cue(cue: CombatCue, at: number) {
+    this.sounds.push({ at: this.clock + at, cue });
+  }
+  /** A fall for each target the action finished, just after its last blow. */
+  private falls(ids: string[], at: number) {
+    for (const id of ids) {
+      const life =
+        id === 'player'
+          ? undefined
+          : (this.battle?.enemies.find((e) => e.id === id)?.life ??
+            this.battle?.shadow?.life);
+      if (life === undefined || life > 0 || this.fallen.has(id)) continue;
+      this.fallen.add(id);
+      this.cue('fall', at + 0.3);
     }
   }
   /**
@@ -300,10 +372,15 @@ export class CharacterStage {
     // The same clamped step the rigs advance by, so a landing readout and the
     // blow that causes it stay together when frames run long.
     this.clock += frameSeconds(delta);
+    const sounds = this.sounds.filter((s) => s.at <= this.clock);
+    this.sounds = this.sounds.filter((s) => s.at > this.clock);
+    sounds.forEach((s) => this.onSound?.(s.cue));
     this.landing = this.landing.filter((v) => v.at > this.clock);
     this.actors.forEach((r) => r.tick(delta));
   }
   destroy() {
+    this.landing = [];
+    this.sounds = [];
     this.actors.forEach((r) => r.destroy());
     this.actors.clear();
   }

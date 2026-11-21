@@ -2,6 +2,7 @@
 
 Phases 0–3 are playable with simple, replaceable visuals. See [the TDD](tdd.md),
 [implemented rules](docs/technical-design.md), and [remaining work](docs/backlog.md).
+Recent design principles are summarized in [Game design](gamedesign.md).
 
 Player-facing copy preferences are tracked in [Writing style](docs/writing-style.md).
 
@@ -28,10 +29,12 @@ ranks spend the same Skill Points; **Character** offers stat choices (and respec
 action and target, then confirm. All 16 active skills stay visible as temporary
 prototype content; prerequisites determine availability. Basic Attack restores 10
 Qi after resolving. Tab/Enter activates controls, keys 1–9 select skills, and
-Escape closes menus or pauses. Hiding the tab or minimising pauses until explicitly resumed; clicking outside the window does not.
+Escape closes menus or pauses. E interacts with a nearby object; otherwise it
+enters a nearby doorway when its approach hint appears, if unlocked.
+Hiding the tab or minimising pauses until explicitly resumed; clicking outside the window does not.
 
-Buy reusable bottles, equip up to two, and refill at the communal tonic station. Recovery
-restores Life/Qi/Energy separately. Save at the meditating monk; the game also autosaves to one
+Buy reusable bottles, equip up to two, and refill at the communal tonic station. The Keeper
+restores Life, Qi and Energy; bottle charges are separate. Save at the meditating monk; the game also autosaves to one
 separate slot after each won encounter. Older saves migrate when loaded.
 
 ```sh
@@ -49,7 +52,8 @@ The Map follows `layout.png`. Clear 20 Human stages to unlock the ending below
 Entry and the optional Dark Rift; Monster has 10 optional stages and Rift has 5.
 Journey tracks clears and deliveries. Clicking a room service approaches it.
 
-Entry and the food stand restore resources free. The upstairs Mentor handles
+The Keeper at Entry fully restores Life, Qi and Energy for 5 gold, with the fee
+waived if you have less. The meditating monk only saves progress. The upstairs Mentor handles
 respecs. Weapon shops occupy the merchant, advanced, and Rift rooms. Take merchant
 parcels to the Library for 35 gold each. Save v5 includes room, campaign, delivery,
 and empty shared-tree progress; v1–v4 migrate while preserving the character.

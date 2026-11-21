@@ -14,11 +14,13 @@ import type { Session } from '../../core/session';
 
 import { enemyX } from '../battleLayout';
 import type { Intent } from '../../core/types';
+import { intentIcons } from '../icons';
 
 export type CanvasDecoration =
   | Phaser.GameObjects.Text
   | Phaser.GameObjects.Image
-  | Phaser.GameObjects.Rectangle;
+  | Phaser.GameObjects.Rectangle
+  | Phaser.GameObjects.Graphics;
 export interface CanvasView {
   scene: Phaser.Scene;
   graphics: Phaser.GameObjects.Graphics;
@@ -41,18 +43,9 @@ function intentIcon(
   x: number,
   y: number,
 ) {
-  const glyphs: Record<Intent['kind'], string> = {
-    physical: 'blade',
-    magic: 'orb',
-    heal: 'mend',
-    guard: 'ward',
-    buff: 'rank',
-    drain: 'qi',
-    rest: 'meditate',
-  };
   view.labels.push(
     view.scene.add
-      .image(x, y, 'ink-ui', `icon-${glyphs[kind]}`)
+      .image(x, y, 'ink-ui', `icon-${intentIcons[kind]}`)
       .setDisplaySize(32, 32),
   );
 }
@@ -82,43 +75,54 @@ export function drawCanvas(view: CanvasView) {
     g.fillStyle(c.floor).fillRect(90, 290, 1420, 500);
     g.lineStyle(3, c.line).strokeRect(90, 290, 1420, 500);
   }
-  const label = (x: number, y: number, t: string, size = 30) =>
-    view.labels.push(
-      view.scene.add
-        .text(x, y, t, {
-          fontFamily: 'Noto Sans, sans-serif',
-          fontSize: `${size}px`,
-          color: '#f3e7cb',
-          stroke: '#19150f',
-          strokeThickness: 4,
-        })
-        .setOrigin(0.5),
-    );
+  const label = (x: number, y: number, t: string, size = 26, paper = false) => {
+    const text = view.scene.add
+      .text(x, y, t, {
+        fontFamily: paper ? 'Marcellus, serif' : 'Noto Sans, sans-serif',
+        fontSize: `${size}px`,
+        color: paper ? '#1d1e1a' : '#efdfba',
+        stroke: '#19150f',
+        strokeThickness: paper ? 0 : 2,
+      })
+      .setOrigin(0.5);
+    view.labels.push(text);
+    return text;
+  };
   if (s.battle) {
     const b = s.battle;
-    label(800, 100, encounters[b.encounterId].name, 38);
+    const title = encounters[b.encounterId].name;
+    view.labels.push(
+      view.scene.add
+        .image(800, 88, 'ink-ui', 'paper')
+        .setDisplaySize(Math.min(660, title.length * 20 + 70), 64),
+    );
+    label(800, 86, title, 34, true);
     // Life as a bar with its number; values follow the blow on screen.
     const shown = (id: string, life: number, max: number) =>
       Math.min(max, life + view.pendingLife(id));
     const bar = (x: number, life: number, max: number) => {
-      // Sized to stay legible when the battlefield shrinks to fit the panel.
+      // Same ink frame, dark well, warm red fill and centred values as the HUD.
       view.labels.push(
         view.scene.add
           .image(x, 665, 'ink-ui', 'resource')
-          .setDisplaySize(240, 40),
+          .setDisplaySize(230, 38),
       );
+      const fill = view.scene.add.graphics();
+      const width = 214 * Math.max(0, Math.min(1, life / Math.max(1, max)));
+      if (width > 0) {
+        fill
+          .fillStyle(0xce5545)
+          .fillRoundedRect(x - 107, 653, width, 24, Math.min(4, width / 2));
+        if (width > 8)
+          fill.fillStyle(0xffe4c0, 0.15).fillRect(x - 103, 655, width - 8, 2);
+      }
+      view.labels.push(fill);
+      label(x, 665, `${life} / ${max}`, 26).setFontStyle('bold');
       view.labels.push(
         view.scene.add
-          .rectangle(
-            x - 114,
-            652,
-            228 * Math.max(0, Math.min(1, life / max)),
-            26,
-            0xce5545,
-          )
-          .setOrigin(0),
+          .image(x - 135, 665, 'ink-ui', 'icon-life')
+          .setDisplaySize(25, 25),
       );
-      label(x, 665, `${life}/${max}`, 30);
     };
     const who = (id: string) =>
       id === 'player'
@@ -126,7 +130,7 @@ export function drawCanvas(view: CanvasView) {
         : id === 'shadow'
           ? 'Shadow'
           : (b.enemies.find((e) => e.id === id)?.name ?? id);
-    label(325, 340, classes[s.player.classId!].name);
+    label(325, 351, classes[s.player.classId!].name, 28);
     bar(
       325,
       shown('player', s.player.life, s.player.maxLife),
@@ -138,32 +142,49 @@ export function drawCanvas(view: CanvasView) {
     }
     b.enemies.forEach((e, i) => {
       const x = enemyX(i, b.enemies.length);
-      label(x, 340, e.name, 32);
+      label(x, 351, e.name, 27).setWordWrapWidth(
+        b.enemies.length >= 3 ? 220 : 290,
+      );
       bar(x, shown(e.id, e.life, e.maxLife), e.maxLife);
       label(
         x,
         710,
         `${e.shield ? `${e.shield} shield · ` : ''}${e.mana} Qi`,
-        28,
+        23,
       );
-      if (e.life) {
+      if (e.life && window.innerWidth > 760) {
         const intent = b.intents[e.id];
-        label(
-          x + 22,
-          220,
-          `${intent.name}${intent.hits && intent.hits > 1 ? ` ×${intent.hits}` : ''}${intent.target === e.id ? '' : ` → ${who(intent.target)}`}`,
-          30,
+        view.labels.push(
+          view.scene.add
+            .image(x, 225, 'ink-ui', 'button')
+            .setDisplaySize(232, 100),
         );
-        const text = view.labels[view.labels.length - 1];
-        intentIcon(
-          view,
-          b.intents[e.id].kind,
-          x + 22 - text.width / 2 - 26,
-          220,
+        intentIcon(view, intent.kind, x - 89, 211);
+        label(x + 15, 209, intent.name, 23).setWordWrapWidth(171);
+        label(
+          x,
+          252,
+          `${intent.target === e.id ? 'Self' : `→ ${who(intent.target)}`}${intent.hits && intent.hits > 1 ? `  ×${intent.hits}` : ''}`,
+          19,
         );
       }
-      if (b.selectedTarget === e.id)
-        g.lineStyle(3, c.player).strokeRect(x - 60, 420, 120, 200);
+      if (b.selectedTarget === e.id && e.life > 0) {
+        view.labels.push(
+          view.scene.add
+            .image(x, 629, 'ink-ui', 'brush')
+            .setDisplaySize(119, 15),
+        );
+        g.lineStyle(2, 0xead7ad).lineBetween(x - 40, 630, x + 41, 628);
+        g.fillStyle(0xbc4432).fillTriangle(x - 10, 389, x + 10, 389, x, 401);
+        g.lineStyle(2, 0x31241b).strokeTriangle(
+          x - 10,
+          389,
+          x + 10,
+          389,
+          x,
+          401,
+        );
+      }
     });
   } else {
     const room = rooms[s.world.room];

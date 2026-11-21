@@ -1,4 +1,10 @@
-import { MONK_RESTORES, newWorld, roomBounds } from '../content/world';
+import {
+  FULL_RECOVERY_PRICE,
+  newWorld,
+  roomBounds,
+  portalStage,
+  portals,
+} from '../content/world';
 import { roomArt } from '../content/roomArt';
 import { enemyTypes, type EnemyMove, type EnemyType } from '../content/enemies';
 import { campaignReason, completeStage, travelThroughDoorway } from './world';
@@ -25,6 +31,7 @@ import {
   addExperience,
   effectiveSkill,
   skillRank,
+  earnedSkillPoints,
 } from './progression';
 import { applyTreeStat, treeModifiers } from './tree/effects';
 import type { Player, Session, Battle, Fighter, Status, Intent } from './types';
@@ -81,6 +88,8 @@ export function newSession(): Session {
     world: newWorld(),
     player: p,
     battle: null,
+    levelUp: null,
+    encounterResult: null,
     position: { x: 800, y: 640 },
     log: ['Choose a class. Walking is free; normal encounters cost 10 Energy.'],
   };
@@ -247,6 +256,8 @@ function activate(s: Session) {
   });
 }
 function newBattle(s: Session, id: string, token = 0) {
+  s.levelUp = null;
+  s.encounterResult = null;
   const d = encounters[id];
   const b: Battle = {
     encounterId: id,
@@ -277,7 +288,7 @@ function newBattle(s: Session, id: string, token = 0) {
     eventSequence: 0,
     events: [],
     usesSpent: {},
-    earned: { gold: 0, xp: 0, levels: 0, cleared: false },
+    earned: { gold: 0, xp: 0, items: [], cleared: false },
   };
   s.battle = b;
   b.openingOrder = createOpeningOrder(effectiveSpeed(s.player), b.enemies);
@@ -312,7 +323,7 @@ export function beginBattle(s: Session, id = 'practice') {
   newBattle(s, id);
   s.log = [
     encounters[id].training
-      ? 'Training: each hit costs Energy and earns EXP.'
+      ? 'Training: each hit costs Energy. Collect earned EXP when you leave.'
       : 'Encounter entry: 10 Energy.',
     s.battle!.actor === 'player'
       ? 'You act first.'
@@ -491,16 +502,9 @@ function gainQi(s: Session, amount: number, source: string) {
 export function healAmount(p: Player, rank: number) {
   return Math.floor(p.maxLife * Math.min(1, 0.13 + 0.12 * rank));
 }
-function experience(s: Session, amount: number) {
-  const levels = addExperience(s.player, amount);
-  if (s.battle) {
-    s.battle.earned.xp += amount;
-    s.battle.earned.levels += levels;
-  }
-  log(
-    s,
-    `+${amount} EXP${levels ? `; reached level ${s.player.level}. Resources restored; spend points in Character and the Skill Tree.` : '.'}`,
-  );
+function bankExperience(s: Session, amount: number) {
+  s.battle!.earned.xp += amount;
+  log(s, `+${amount} EXP earned. Collect it when you leave.`);
 }
 function status(s: Session, id: string, kind: Status['kind'], power: number) {
   const list = id === 'player' ? s.battle!.statuses : fighter(s, id)!.statuses;
@@ -594,7 +598,7 @@ function settlement(s: Session) {
     log(
       s,
       definition(s).training
-        ? 'Training defeat. Earned EXP is retained.'
+        ? 'Training defeat. Collect earned EXP when you return.'
         : 'Defeat. Retry prepared or return to the temple.',
     );
     return true;
@@ -604,17 +608,13 @@ function settlement(s: Session) {
     recordCombatEvent(b, { type: 'battle-ended', outcome: 'victory' });
     if (!definition(s).training) {
       const d = definition(s);
-      s.player.gold += d.gold;
-      b.earned.gold += d.gold;
-      s.player.wins++;
-      if (completeStage(s, b.encounterId)) {
-        b.earned.cleared = true;
-        log(s, 'New campaign stage cleared. Next stage unlocked.');
-      }
-      experience(s, d.xp);
-      if (!s.player.inventory.includes('earned'))
-        s.player.inventory.push('earned');
-      log(s, `Victory! +${d.gold} gold.`);
+      b.earned.gold = d.gold;
+      const stage = portalStage(b.encounterId);
+      b.earned.cleared =
+        !!stage && stage.stage === s.world.cleared[stage.portal] + 1;
+      bankExperience(s, d.xp);
+      if (!s.player.inventory.includes('earned')) b.earned.items.push('earned');
+      log(s, 'Victory! Return to collect your rewards.');
     } else log(s, 'Training complete.');
     return true;
   }
@@ -635,10 +635,11 @@ function finishTurn(s: Session) {
     fighter(s, id)!.statuses = list.filter((v) => v.turns > 0);
   b.token++;
   if (settlement(s)) return;
-  if (definition(s).training && s.player.energy <= 0) {
+  const training = definition(s).training;
+  if (training && s.player.energy < training.cost) {
     b.turn = 'finished';
     recordCombatEvent(b, { type: 'battle-ended', outcome: 'finished' });
-    log(s, 'Training ended: no Energy left.');
+    log(s, 'Training ended: not enough Energy for another hit.');
     return;
   }
   b.queue.shift();
@@ -743,7 +744,7 @@ export function act(
           );
           if (training) {
             log(s, `Training: ${training.cost} Energy spent.`);
-            experience(s, training.xp * (unshielded ? 2 : 1));
+            bankExperience(s, training.xp * (unshielded ? 2 : 1));
           }
           if (e.life > 0 && !training && d.effect === 'burn')
             status(s, e.id, 'burn', 3 + rank);
@@ -788,7 +789,7 @@ export function enemyAct(s: Session, random: () => number = Math.random) {
       'physical',
     );
     log(s, 'Shadow attacks.');
-    if (training) experience(s, training.xp * (unshielded ? 2 : 1));
+    if (training) bankExperience(s, training.xp * (unshielded ? 2 : 1));
   } else {
     let intent = b.intents[e.id];
     if (
@@ -892,15 +893,79 @@ export function enemyAct(s: Session, random: () => number = Math.random) {
 }
 export function returnToRoom(s: Session) {
   if (!s.battle || ['enemy', 'shadow'].includes(s.battle.turn)) return false;
+  const b = s.battle,
+    xp = b.earned.xp,
+    p = s.player,
+    before = { ...p },
+    pointsBefore = earnedSkillPoints(p);
+  const won = b.turn === 'victory' && !definition(s).training;
+  const gold = won ? b.earned.gold : 0;
+  const items = won
+    ? b.earned.items.filter((id) => !p.inventory.includes(id))
+    : [];
+  p.gold += gold;
+  p.inventory.push(...items);
+  if (won) p.wins++;
+  const cleared = won && completeStage(s, b.encounterId);
+  const stage = portalStage(b.encounterId);
+  s.encounterResult = {
+    encounterId: b.encounterId,
+    outcome: ['victory', 'defeat', 'finished'].includes(b.turn)
+      ? (b.turn as 'victory' | 'defeat' | 'finished')
+      : 'retreat',
+    xp,
+    gold,
+    items: [...items],
+    cleared,
+    nextStage:
+      cleared && stage && stage.stage < portals[stage.portal].count
+        ? `${stage.portal}-${stage.stage + 1}`
+        : null,
+    templeUnlocked:
+      !!cleared &&
+      stage?.portal === 'human' &&
+      stage.stage === portals.human.count,
+  };
+  const levels = xp > 0 ? addExperience(p, xp) : 0;
+  // Stop every encounter-only effect, including references still held by presentation.
+  b.statuses = [];
+  b.guard = b.playerShield = 0;
+  b.shadow = null;
+  b.usesSpent = {};
+  b.intents = {};
+  b.events = [];
+  b.enemies.forEach((e, i) => {
+    e.statuses = [];
+    e.stacks = {};
+    e.used = [];
+    e.shield = 0;
+    e.damage = e.baseDamage ?? e.damage;
+    e.defense = encounters[b.encounterId].enemies[i].defense;
+  });
   s.battle = null;
-  return true;
-}
-export function rest(s: Session) {
-  if (s.battle) return false;
-  s.player.life = s.player.maxLife;
-  s.player.mana = s.player.maxMana;
-  s.player.energy = s.player.maxEnergy;
-  log(s, 'Life, Qi and Energy restored. Refill bottles at the tonic station.');
+  s.levelUp =
+    levels > 0
+      ? {
+          previousLevel: before.level,
+          level: p.level,
+          xp,
+          skillPoints: earnedSkillPoints(p) - pointsBefore,
+          gains: {
+            life: p.maxLife - before.maxLife,
+            qi: p.maxMana - before.maxMana,
+            energy: p.maxEnergy - before.maxEnergy,
+            strength: p.strength - before.strength,
+            speed: p.speed - before.speed,
+          },
+        }
+      : null;
+  if (xp > 0)
+    log(
+      s,
+      `Collected ${xp} EXP.${levels ? ` Reached level ${p.level}. Life, Qi and Energy restored.` : ''}`,
+    );
+  if (gold > 0) log(s, `Collected ${gold} gold.`);
+  if (cleared) log(s, 'Stage cleared. New routes are available in the temple.');
   return true;
 }
 export function equip(s: Session, id: WeaponId) {
@@ -935,24 +1000,30 @@ export function eat(s: Session, id: FoodId) {
   log(s, `Ate ${f.name}.`);
   return true;
 }
-/** Spends one of the monk's lifetime full restores; refuses when nothing is missing. */
-export function meditateReason(s: Session) {
+/** Charge the full fee when affordable; a waiver preserves the player's remaining gold. */
+export function recoveryPrice(s: Session) {
+  return s.player.gold >= FULL_RECOVERY_PRICE ? FULL_RECOVERY_PRICE : 0;
+}
+
+/** Recovery is unlimited, outside combat, and never charges when already full. */
+export function restReason(s: Session) {
   const p = s.player;
   if (s.battle) return 'Return to the room first';
-  if (s.world.restoresUsed >= MONK_RESTORES) return 'No restores left';
+  if (s.world.room !== 'entry') return 'Visit the Keeper in Entry to recover';
   if (p.life === p.maxLife && p.mana === p.maxMana && p.energy === p.maxEnergy)
     return 'Already fully restored';
   return null;
 }
-export function meditate(s: Session) {
-  if (meditateReason(s)) return false;
+export function rest(s: Session) {
+  if (restReason(s)) return false;
+  const price = recoveryPrice(s);
+  s.player.gold -= price;
   s.player.life = s.player.maxLife;
   s.player.mana = s.player.maxMana;
   s.player.energy = s.player.maxEnergy;
-  s.world.restoresUsed++;
   log(
     s,
-    `Life, Qi and Energy fully restored. ${MONK_RESTORES - s.world.restoresUsed} restores remain.`,
+    `Life, Qi and Energy restored. ${price ? `Paid ${price} gold.` : 'Recovery fee waived.'} Refill bottles at the tonic station.`,
   );
   return true;
 }

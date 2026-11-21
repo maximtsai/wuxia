@@ -1,5 +1,6 @@
-import { icon, skillIcons } from '../icons';
+import { icon, skillIcons, intentIcons } from '../icons';
 import { sprite } from './atlas';
+import { currencyText, goldAmount } from './currency';
 
 import { potions } from '../../content/catalog';
 import {
@@ -26,6 +27,7 @@ export interface CombatView {
   settling: boolean;
   optionsOpen: boolean;
   combatSpeed: number;
+  audioEnabled: boolean;
   notice: string;
   /** Life a blow has already taken but not yet shown, per fighter. */
   pendingLife(id: string): number;
@@ -90,7 +92,7 @@ export function combatPanel(view: CombatView): string {
           `icon-${id === 'attack' ? 'fist' : (skillIcons[id as SkillId] ?? 'refill')}`,
           'action-icon',
         );
-    return `<button class="skill-button" data-command="use" data-value="${id}" data-token="${b.token}" ${why ? 'disabled' : ''} aria-label="${a.name}" aria-description="${a.detail}" data-detail="${a.detail}">${hotkey(id)}${art}<strong>${a.name}</strong>${cost ? `<small>${cost}</small>` : ''}${aim ? `<small>${aim}</small>` : ''}</button>`;
+    return `<button class="skill-button" data-command="use" data-value="${id}" data-token="${b.token}" ${why ? 'disabled' : ''} aria-label="${a.name}" aria-description="${a.detail}" data-detail="${a.detail}">${hotkey(id)}${art}<strong>${a.name}</strong>${cost ? `<small>${cost}</small>` : ''}${aim ? `<small class="${why ? 'action-reason' : 'action-target'}">${aim}</small>` : ''}</button>`;
   };
   const learned = activeSkills.filter(owned);
   // Life a blow has already taken shows only once that blow lands.
@@ -168,6 +170,21 @@ export function combatPanel(view: CombatView): string {
     !done && effectGroups
       ? `<div class="combat-effects" role="group" aria-label="Active effects">${effectGroups}</div>`
       : '';
+  const intentions = !done
+    ? `<div class="intent-strip" role="group" aria-label="Enemy intentions">${living
+        .map((enemy) => {
+          const intent = b.intents[enemy.id];
+          const target =
+            intent.target === 'player'
+              ? 'you'
+              : intent.target === 'shadow'
+                ? 'Shadow'
+                : (b.enemies.find((e) => e.id === intent.target)?.name ??
+                  'self');
+          return `<div><strong>${enemy.name}</strong><span>${icon(intentIcons[intent.kind])}${intent.name}${intent.hits && intent.hits > 1 ? ` ×${intent.hits}` : ''}</span><small>${intent.target === enemy.id ? 'Self' : `→ ${target}`}</small></div>`;
+        })
+        .join('')}</div>`
+    : '';
   const targets = choosing
     ? `<div class="target-row" role="group" aria-label="Target">${b.enemies
         .map((e) => {
@@ -178,15 +195,16 @@ export function combatPanel(view: CombatView): string {
     : '';
   const e = b.earned,
     gains = [
-      e.gold ? `+${e.gold} gold` : '',
-      e.xp ? `+${e.xp} EXP` : '',
-      e.levels
-        ? `Level up${e.levels > 1 ? ` ×${e.levels}` : ''}! Lv ${p.level}`
-        : '',
-      e.cleared ? 'Stage cleared' : '',
+      e.gold ? `${goldAmount(e.gold)} to collect` : '',
+      e.xp ? `${e.xp} EXP to collect` : '',
+      e.cleared ? 'Return to clear this stage' : '',
     ]
       .filter(Boolean)
       .join(' · ');
+  const pendingXP =
+    !done && training && e.xp > 0
+      ? `<p class="training-exp">${e.xp} EXP earned. Collect it when you leave.</p>`
+      : '';
   const settled =
     b.turn === 'defeat' && !training
       ? 'Retry restores your preparation; no extra Energy.'
@@ -199,6 +217,7 @@ export function combatPanel(view: CombatView): string {
       ? ''
       : optionsMenu(view.optionsOpen, [
           [view.paused ? 'Resume' : 'Pause', 'pause', 'Esc'],
+          [view.audioEnabled ? 'Sound: on' : 'Sound: off', 'audio-toggle', ''],
           [
             `Fast combat: ${view.combatSpeed === 2 ? 'on' : 'off'}`,
             'fast-combat',
@@ -208,14 +227,14 @@ export function combatPanel(view: CombatView): string {
             training ? 'End training' : 'Retreat',
             'return',
             '',
-            ['enemy', 'shadow'].includes(b.turn),
+            ['enemy', 'shadow'].includes(b.turn) || view.settling,
           ],
         ])
-  }</div><div class="stats combat-stats">${strip}</div>${effects}${turnOrder}${
+  }</div><div class="stats combat-stats">${strip}</div>${intentions}${effects}${pendingXP}${turnOrder}${
     view.paused
       ? button('Resume', 'pause')
       : done
-        ? `${summary ? `<p class="fight-summary">${summary}</p>` : ''}<div class="controls">${b.turn === 'defeat' && !training ? button('Retry prepared', 'retry') : ''}${button(training ? 'Return' : 'Return to room', 'return')}</div>`
-        : `${targets}<p class="last-log" data-log="${s.log.at(-1) ?? ''}"><span>${s.log.at(-1) ?? ''}</span></p><div class="basic-actions">${(['attack', 'potion0', 'potion1'] as CombatAction[]).filter(owned).map(actionButton).join('')}</div>${learned.length ? `<div class="skill-grid" aria-label="Learned skills">${learned.map(actionButton).join('')}</div>` : ''}`
-  }<details><summary>Combat log</summary><ol class="combat-log" aria-label="Combat log">${s.log.map((l) => `<li>${l}</li>`).join('')}</ol></details><p id="notice" role="status">${view.notice}</p>`;
+        ? `${summary ? `<p class="fight-summary">${summary}</p>` : ''}<div class="controls">${b.turn === 'defeat' && !training ? button('Retry prepared', 'retry', '', view.settling) : ''}${button(training ? 'Return' : 'Return to room', 'return', '', view.settling)}</div>`
+        : `${targets}<p class="last-log" data-log="${s.log.at(-1) ?? ''}"><span>${currencyText(s.log.at(-1) ?? '')}</span></p><div class="basic-actions">${(['attack', 'potion0', 'potion1'] as CombatAction[]).filter(owned).map(actionButton).join('')}</div>${learned.length ? `<div class="skill-grid" aria-label="Learned skills">${learned.map(actionButton).join('')}</div>` : ''}`
+  }<details><summary>Combat log</summary><ol class="combat-log" aria-label="Combat log">${s.log.map((l) => `<li>${currencyText(l)}</li>`).join('')}</ol></details><p id="notice" role="status">${currencyText(view.notice)}</p>`;
 }

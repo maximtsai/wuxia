@@ -112,3 +112,79 @@ skill numbers, preview a build. Saving validates and writes
 
 Rebuilds the shared UI atlas (`public/images/ui/ink-ui.png` and `.json`) from
 the drawings in `scripts/ui/ink-art.mjs`. Details in [ui-art.md](ui-art.md).
+
+## Sound effects: `npm run audio:generate` and `npm run audio:review`
+
+Both need keys in `.env` (git-ignored): `ELEVENLABS_API_KEY` to generate and
+`GEMINI_API_KEY` for the review notes.
+
+```
+npm run audio:generate                    3 versions of every sound in the list
+npm run audio:generate -- coins save      only these sounds
+npm run audio:generate -- --variants 1    versions per sound
+npm run audio:review                      trim, match loudness, Gemini notes, listening page
+npm run audio:review -- --no-ai           the same without Gemini
+npm run audio:review -- --fresh           ask Gemini again about every version
+npm run audio:generate -- eat --new 3     three more versions, numbered after earlier ones
+npm run audio:finalize                    copy the picks into public/audio/
+```
+
+- **The list** is `scripts/audio/sounds.mjs`: an id, a prompt and a length per
+  sound, plus one shared style line. Keep prompts positive; "no music, no
+  voices" wording made ElevenLabs return near-silence.
+- **Generating** writes `references/audio/candidates/<id>/v<n>.mp3` and skips
+  files that exist, so delete a file to replace it. Each result is measured,
+  and a near-silent one (peak below −20 dB) is thrown away and retried up to
+  three times. Lengths under 1 s are requested as 1 s; the review trims them.
+- **Reviewing** writes listening copies to `references/audio/review/`:
+  silence trimmed (80 ms of tail kept), 5 ms fade in, 40 ms fade out, average
+  loudness matched to −20 dB with a −1 dB ceiling. Gemini 2.5 Pro describes
+  each copy and scores its match to the prompt. Treat those notes as a hint:
+  Gemini once called a near-silent file "excellent", so the measurements come
+  first and your ears decide.
+  `level` in the list makes a sound softer or louder than the shared level;
+  `startAtHit` trims the lead-in to just before the first loud moment.
+- **Picking:** open `/references/audio/review/index.html` on the dev server.
+  Sounds still to pick come first; kept ones are pre-selected. Press Pick on
+  favourites (several per sound is fine), then **Copy picks** and paste the
+  line into the chat. Picks are recorded in `scripts/audio/picks.mjs`;
+  versions not kept move to `references/audio/rejected/`.
+- **Into the game:** `npm run audio:finalize` copies the picked listening
+  copies to `public/audio/`: `<id>.mp3` for one pick, `<id>-1.mp3`,
+  `<id>-2.mp3`... for several, and `sounds.json` listing them all.
+
+### Where each sound plays
+
+`src/game/sfx.ts` loads `public/audio/sounds.json` and its files; a sound with
+several files plays one at random. The volume follows the sound-effects
+preference. Cues live in `SliceScene`: a few at the action that succeeds, the
+rest from comparing state between renders (`listen()`).
+
+| Sound                    | Plays when                                                                            |
+| ------------------------ | ------------------------------------------------------------------------------------- |
+| ui-click                 | a button outside combat made no other sound; also walking off to a service            |
+| ui-open-popup / ui-close | a menu or object card opens / closes                                                  |
+| ui-open-menu / ui-close  | the top-right options menu opens / closes                                             |
+| ui-denied                | an action is refused (can't afford, full already, locked door, sealed stair)          |
+| coins                    | gold changes in the rooms (buying, deliveries), unless a service played its own sound |
+| skill-learn              | a skill rank, tree node or stat point is spent                                        |
+| level-up                 | the player gains a level (two rising chimes, one of two versions)                     |
+| save                     | a manual save succeeds                                                                |
+| step-wood                | every 95 units walked, quietly, with varied pitch                                     |
+| door-slide               | the player enters another room                                                        |
+| portal                   | a fight or training starts                                                            |
+| potion-drink             | a bottle charge is used                                                               |
+| refill, eat, recover     | refilling bottles, eating, recovering at the Keeper                                   |
+| restore                  | not used yet (the monk's full restore was removed)                                    |
+| swing / qi-cast          | a fighter starts a strike; qi-cast when it deals qi damage or is a bolt               |
+| hit / hit-heavy          | a physical blow lands; hit-heavy at 40+ damage                                        |
+| qi-hit                   | a qi blow lands                                                                       |
+| block                    | a blow the shield absorbed completely                                                 |
+| dodge                    | an attack is avoided                                                                  |
+| status                   | burn, weaken or silence is applied                                                    |
+| heal / fall / victory    | healing in a fight / a fighter going down / winning                                   |
+| defeat                   | losing a fight                                                                        |
+
+Combat cues are timed by the fight animation in `CharacterStage`, so each
+sound lands with its blow rather than when the result is computed. Dev builds log every cue to `window.sfxLog`, so cues can be checked by a
+script without listening.

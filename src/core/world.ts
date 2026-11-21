@@ -2,6 +2,7 @@ import {
   rooms,
   doorways,
   doorwayRadius,
+  doorwayInteractRadius,
   type ExitDirection,
   portals,
   portalStage,
@@ -40,6 +41,25 @@ export function travelThroughDoorway(s: Session) {
       return travel(s, to as RoomId);
   }
   return false;
+}
+/** Includes locked exits so an attempted interaction can explain the lock. */
+export function nearbyDoorway(s: Session) {
+  let nearest: { direction: ExitDirection; destination: RoomId } | null = null;
+  let distance = doorwayInteractRadius;
+  for (const [direction, destination] of Object.entries(
+    rooms[s.world.room].exits,
+  )) {
+    const doorway = doorways[direction as ExitDirection];
+    const d = Math.hypot(s.position.x - doorway.x, s.position.y - doorway.y);
+    if (d < distance) {
+      nearest = {
+        direction: direction as ExitDirection,
+        destination: destination as RoomId,
+      };
+      distance = d;
+    }
+  }
+  return nearest;
 }
 export function campaignReason(s: Session, id: string) {
   const stage = portalStage(id);

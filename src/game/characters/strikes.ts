@@ -390,10 +390,10 @@ const fractionKeys: Record<TravelMotion | GestureMotion, Key[]> = {
   // held through a shallow bow. Offsets are from the relaxed idle arms.
   salute: [
     [0, {}],
-    [0.2, { aNU: -53, aNL: -150, aFU: -23, aFL: -100, head: 2 }],
-    [0.35, { aNU: -53, aNL: -150, aFU: -23, aFL: -100, lean: 14, head: 10 }],
-    [0.72, { aNU: -53, aNL: -150, aFU: -23, aFL: -100, lean: 14, head: 10 }],
-    [0.88, { aNU: -53, aNL: -150, aFU: -23, aFL: -100, head: 2 }],
+    [0.2, { aNU: -52, aNL: -152, aFU: -20, aFL: -106, head: 2 }],
+    [0.35, { aNU: -52, aNL: -152, aFU: -20, aFL: -106, lean: 14, head: 10 }],
+    [0.72, { aNU: -52, aNL: -152, aFU: -20, aFL: -106, lean: 14, head: 10 }],
+    [0.88, { aNU: -52, aNL: -152, aFU: -20, aFL: -106, head: 2 }],
     [1, {}],
   ],
   // Hand out level to pay or take, a nod, hand back.

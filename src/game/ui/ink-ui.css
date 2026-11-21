@@ -221,6 +221,7 @@
     [data-command='respec-confirm'],
     [data-command='delivery'],
     [data-command='retry'],
+    [data-command='level-up-continue'],
     .class-begin
   ):not(:disabled) {
   border-image-source: var(--ui-primary);
@@ -235,6 +236,7 @@
     [data-command='respec-confirm'],
     [data-command='delivery'],
     [data-command='retry'],
+    [data-command='level-up-continue'],
     .class-begin
   ):hover:not(:disabled) {
   border-image-source: var(--ui-primary-hover);
@@ -249,6 +251,7 @@
     [data-command='respec-confirm'],
     [data-command='delivery'],
     [data-command='retry'],
+    [data-command='level-up-continue'],
     .class-begin
   ):active:not(:disabled) {
   border-image-source: var(--ui-primary-pressed);
@@ -462,6 +465,17 @@
   --sprite-size: 27px;
   margin: 0;
 }
+.gold-amount {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  vertical-align: baseline;
+  white-space: nowrap;
+}
+.gold-amount .ico.ico-gold {
+  --sprite-size: 1.05em;
+  margin: 0;
+}
 #interface .options-toggle {
   font-family: 'Marcellus', Georgia, serif;
   font-size: 18px;
@@ -555,6 +569,241 @@
 .equipment-items > button {
   text-align: left;
 }
+/* Item art, useful stats, prices and actions keep the same positions in shops. */
+.shop-intro {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  justify-content: space-between;
+  margin: 8px 0 15px;
+}
+.shop-intro p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.shop-wallet {
+  flex: 0 0 auto;
+  color: var(--gold);
+}
+.shop-row {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  gap: 9px;
+  padding: 16px 0;
+  background: var(--ui-divider) top / 100% 2px no-repeat;
+  align-items: start;
+}
+.shop-row > .ui-sprite {
+  --sprite-size: 40px;
+  margin: 3px 0 0;
+}
+.shop-item-info {
+  min-width: 0;
+}
+.shop-item-info h3 {
+  margin: 0 0 5px;
+  font:
+    650 15px / 1.4 'Noto Sans',
+    sans-serif;
+  color: var(--text);
+}
+.shop-item-info p,
+.shop-item-info small {
+  margin: 4px 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.shop-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  margin: 7px 0 3px;
+  font-size: 12px;
+}
+.shop-stats > span {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  white-space: nowrap;
+}
+.shop-stats .ico {
+  --sprite-size: 16px;
+  margin: 0;
+}
+.shop-stats .shop-improvement {
+  color: #b2c998;
+}
+.shop-item-info .shop-owned {
+  color: #d3bd8c;
+}
+.shop-purchase {
+  display: grid;
+  justify-items: end;
+  gap: 9px;
+  max-width: 112px;
+}
+.shop-purchase > strong {
+  font-weight: 600;
+  color: var(--gold);
+}
+.shop-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+#interface .shop-actions button,
+#interface .equipped-bottle button {
+  padding: 6px 9px;
+  min-height: 34px;
+  font-size: 12px;
+}
+.shop-actions .ico {
+  display: none;
+}
+.shop-list + button {
+  margin-top: 12px;
+  width: 100%;
+}
+.equipped-bottles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.equipped-bottle {
+  position: relative;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 6px 8px;
+  padding: 24px 10px 10px;
+  border: 1px solid transparent;
+  border-image: var(--ui-slot) 20 fill / 7px / 0 stretch;
+  align-content: start;
+}
+.equipped-bottle .shop-bottle {
+  --sprite-size: 30px;
+}
+.shop-slot-number {
+  position: absolute;
+  left: 11px;
+  top: 6px;
+  color: var(--text-muted);
+  font-size: 10px;
+}
+.shop-slot-number::before {
+  content: 'SLOT ';
+}
+.equipped-bottle-info strong {
+  display: block;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.equipped-bottle-info small {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+.equipped-bottle .charge-pips {
+  display: flex;
+  gap: 4px;
+  margin: 6px 0;
+}
+.equipped-bottle .charge-pips .ui-sprite {
+  --sprite-size: 8px;
+}
+#interface .equipped-bottle button {
+  grid-column: 2;
+  justify-self: start;
+  min-height: 27px;
+  padding: 3px 8px;
+  font-size: 10px;
+}
+@media (min-width: 761px) {
+  .world-modal.shop-modal {
+    width: 480px;
+    max-width: 46%;
+    top: 13%;
+    max-height: 81%;
+  }
+}
+@media (max-width: 760px) {
+  .shop-row {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    gap: 7px;
+  }
+  .shop-row > .ui-sprite {
+    --sprite-size: 30px;
+  }
+  .shop-item-info h3 {
+    font-size: 13px;
+  }
+  .shop-purchase {
+    max-width: 102px;
+  }
+  #interface .shop-actions button {
+    padding: 6px 7px;
+    font-size: 11px;
+    min-height: 44px;
+  }
+  #interface .equipped-bottle button {
+    min-height: 40px;
+  }
+  .equipped-bottle {
+    grid-template-columns: 23px minmax(0, 1fr);
+    padding-inline: 8px;
+    gap: 6px;
+  }
+  .equipped-bottle .shop-bottle {
+    --sprite-size: 23px;
+  }
+}
+#interface .target-button.selected {
+  border-image-source: var(--ui-primary);
+}
+.combat-head > h2 {
+  font-family: 'Marcellus', Georgia, serif;
+}
+.skill-button .action-target {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.intent-strip {
+  display: none;
+}
+@media (max-width: 760px) {
+  .intent-strip {
+    display: flex;
+    gap: 10px;
+    padding: 8px 0;
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+  .intent-strip > div {
+    flex: 1;
+    min-width: 0;
+  }
+  .intent-strip strong {
+    display: block;
+    color: var(--text);
+    font-size: 11px;
+  }
+  .intent-strip > div > span {
+    display: block;
+    margin-top: 4px;
+  }
+  .intent-strip .ico {
+    --sprite-size: 15px;
+    margin-right: 4px;
+  }
+  .intent-strip small {
+    display: block;
+    margin-top: 3px;
+    font-size: 10px;
+  }
+}
 #interface .interact-card .card-close {
   border: 0;
   border-image: none;
@@ -607,6 +856,272 @@
 }
 .combat-stats {
   padding: 12px 14px;
+}
+.training-exp {
+  margin: 6px 0;
+  font-size: 13px;
+  color: var(--gold);
+}
+.collected-rewards {
+  margin: 10px 0;
+  font-size: 13px;
+}
+.reward-gains {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px 16px;
+}
+.reward-gains > span {
+  display: inline-flex;
+  align-items: center;
+}
+.collected-rewards p {
+  margin: 8px 0 0;
+  color: var(--gold);
+}
+.overworld #interface > .return-summary {
+  position: absolute;
+  top: 205px;
+  bottom: auto;
+  left: 12px;
+  transform: none;
+  width: min(330px, 30%);
+  max-width: 330px;
+  padding: 18px 24px 14px;
+  text-align: center;
+  pointer-events: auto;
+  z-index: 12;
+}
+.return-summary h2 {
+  margin: 0 22px 8px;
+  font-size: 20px;
+}
+#interface .return-summary > button {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  min-height: 28px;
+  padding: 2px 6px;
+  font-size: 0;
+  border: 0;
+  border-image: none;
+  background: none;
+}
+#interface .return-summary > button::after {
+  content: '×';
+  font-size: 22px;
+}
+.return-summary > button .ico {
+  display: none;
+}
+.returning-to-room #game::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #18180f;
+  pointer-events: none;
+  animation: return-to-room 400ms ease-out both;
+}
+@keyframes return-to-room {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@media (max-width: 760px) {
+  .overworld #interface > .return-summary {
+    position: relative;
+    inset: auto;
+    transform: none;
+    grid-column: 1 / -1;
+    width: 100%;
+    max-width: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .returning-to-room #game::after {
+    display: none;
+  }
+}
+.reduced-motion .returning-to-room #game::after {
+  display: none;
+}
+.level-up-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(440px, calc(100vw - 32px));
+  height: max-content;
+  max-height: calc(100svh - 32px);
+  padding: 25px 25px 22px;
+  overflow-y: auto;
+  border: 8px solid transparent;
+  border-image: var(--ui-panel) 28 fill / 12px / 0 stretch;
+  background: transparent;
+  color: var(--text);
+  text-align: center;
+  pointer-events: auto;
+  animation: level-up-arrive 260ms ease-out both;
+}
+.level-up-dialog::backdrop {
+  background: #080c0bd9;
+}
+.level-up-dialog h2 {
+  width: fit-content;
+  margin: 4px auto 12px;
+  padding: 5px 18px 8px;
+  border: 1px solid transparent;
+  border-image: var(--ui-paper) 28 fill / 7px / 0 stretch;
+  color: var(--ink-0);
+  font-size: 29px;
+}
+.level-up-emblem {
+  position: relative;
+  width: 108px;
+  height: 70px;
+  margin: 0 auto 8px;
+}
+.level-up-emblem > .ico {
+  --sprite-size: 64px;
+  margin: 0;
+  animation: level-up-stamp 420ms cubic-bezier(0.2, 0.8, 0.3, 1.2) both;
+}
+.level-up-spark {
+  position: absolute;
+  top: 22px;
+  animation: level-up-spark 650ms ease-out both;
+}
+.level-up-spark .ico {
+  --sprite-size: 20px;
+  margin: 0;
+}
+.spark-left {
+  left: 0;
+  --spark-direction: -1;
+}
+.spark-right {
+  right: 0;
+  --spark-direction: 1;
+}
+.level-up-levels {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  margin: 8px 0 3px;
+  font:
+    28px 'Marcellus',
+    Georgia,
+    serif;
+}
+.level-up-levels > strong {
+  color: var(--gold);
+  font:
+    23px 'Noto Sans',
+    sans-serif;
+}
+.level-up-exp {
+  margin: 8px 0 15px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.level-up-points {
+  margin: 12px 0;
+  color: var(--gold);
+}
+.level-up-gains {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 20px;
+  padding: 15px 0;
+  background: var(--ui-divider) top / 100% 2px no-repeat;
+}
+.level-up-gains > div {
+  display: grid;
+  grid-template-columns: 24px auto;
+  align-items: center;
+  gap: 4px;
+}
+.level-up-gains .ico {
+  margin: 0;
+}
+.level-up-gains div > span:last-child {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+#level-up-description {
+  margin: 5px 0 20px;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+.level-up-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.level-up-actions button {
+  flex: 1 1 135px;
+  min-height: 48px;
+  padding: 9px 12px;
+  white-space: nowrap;
+}
+@keyframes level-up-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes level-up-stamp {
+  from {
+    opacity: 0;
+    transform: scale(0.65) rotate(-12deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+}
+@keyframes level-up-spark {
+  from {
+    opacity: 0;
+    transform: translateX(calc(-12px * var(--spark-direction))) scale(0.4);
+  }
+  45% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(calc(12px * var(--spark-direction))) scale(1.1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .level-up-dialog,
+  .level-up-emblem > .ico,
+  .level-up-spark {
+    animation: none;
+  }
+  .level-up-spark {
+    display: none;
+  }
+}
+.reduced-motion .level-up-dialog,
+.reduced-motion .level-up-emblem > .ico,
+.reduced-motion .level-up-spark {
+  animation: none;
+}
+.reduced-motion .level-up-spark {
+  display: none;
 }
 .combat-effects,
 .effect-group,

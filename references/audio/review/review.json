@@ -1,0 +1,1568 @@
+[
+  {
+    "id": "ui-click",
+    "variant": "v1",
+    "prompt": "A soft, short click of a small lacquered wooden tile being tapped once, like pressing a wooden button.",
+    "duration": 1,
+    "peak": -0.2,
+    "mean": -26.5,
+    "lead": 0,
+    "tail": 0.7156009999999999,
+    "start": 0,
+    "length": 0.3643990000000001,
+    "gain": 2.1000000000000014,
+    "notes": {
+      "heard": "A single, sharp, slightly resonant click, like a plastic or wooden game piece being tapped on a hard surface.",
+      "match": 4,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": true
+  },
+  {
+    "id": "ui-click",
+    "variant": "v2",
+    "prompt": "A soft, short click of a small lacquered wooden tile being tapped once, like pressing a wooden button.",
+    "duration": 1,
+    "peak": -0.3,
+    "mean": -29.7,
+    "lead": 0.0787982,
+    "tail": 0.786644,
+    "start": 0.0687982,
+    "length": 0.2245578,
+    "gain": 3.1999999999999993,
+    "notes": {
+      "heard": "A single, sharp, high-pitched click of a small wooden or plastic piece being tapped. It is very clean and short.",
+      "match": 4,
+      "problems": "none"
+    },
+    "warnings": [
+      "0.08s silence at start (trimmed)"
+    ],
+    "picked": true
+  },
+  {
+    "id": "ui-click",
+    "variant": "v3",
+    "prompt": "A soft, short click of a small lacquered wooden tile being tapped once, like pressing a wooden button.",
+    "duration": 1,
+    "peak": -7.9,
+    "mean": -36.3,
+    "lead": 0,
+    "tail": 0.882902,
+    "start": 0,
+    "length": 0.19709800000000005,
+    "gain": 9.899999999999999,
+    "notes": {
+      "heard": "A single, clean, and resonant tap of a small wooden object or game piece, like a tile or block.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": true
+  },
+  {
+    "id": "ui-close",
+    "variant": "v4",
+    "prompt": "A soft, quick flap of a thin paper sheet folding shut.",
+    "duration": 1,
+    "peak": -0.5,
+    "mean": -24.5,
+    "lead": 0,
+    "tail": 0.5395460000000001,
+    "start": 0,
+    "length": 0.5404539999999999,
+    "gain": -2.1999999999999993,
+    "notes": {
+      "heard": "A single, crisp flap of a sheet of paper, like a page being turned quickly or a thin folder snapping shut.",
+      "match": 4,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": true
+  },
+  {
+    "id": "ui-close",
+    "variant": "v5",
+    "prompt": "A soft, quick flap of a thin paper sheet folding shut.",
+    "duration": 1,
+    "peak": 0,
+    "mean": -20.3,
+    "lead": 0,
+    "tail": 0.675896,
+    "start": 0,
+    "length": 0.40410399999999996,
+    "gain": -7.600000000000001,
+    "notes": {
+      "heard": "A sharp, quick snap of a paper fan or small, stiff book closing.",
+      "match": 3,
+      "problems": "none"
+    },
+    "warnings": [
+      "peaked at 0 dB (limited)"
+    ],
+    "picked": true
+  },
+  {
+    "id": "ui-close",
+    "variant": "v6",
+    "prompt": "A soft, quick flap of a thin paper sheet folding shut.",
+    "duration": 1,
+    "peak": -1.8,
+    "mean": -23.4,
+    "lead": 0,
+    "tail": 0.42444400000000004,
+    "start": 0,
+    "length": 0.6555559999999999,
+    "gain": -2.3999999999999986,
+    "notes": {
+      "heard": "A quick, crisp crinkle of a single sheet of paper, like a page being turned very fast or lightly crumpled.",
+      "match": 3,
+      "problems": "wrong sound"
+    },
+    "warnings": [],
+    "picked": true
+  },
+  {
+    "id": "ui-denied",
+    "variant": "v2",
+    "prompt": "A single dull, muted knock on a locked heavy wooden door, one low thud.",
+    "duration": 1,
+    "peak": -0.4,
+    "mean": -26.5,
+    "lead": 0,
+    "tail": 0.578662,
+    "start": 0,
+    "length": 0.501338,
+    "gain": 3.6000000000000014,
+    "notes": {
+      "heard": "A single, clear knuckle knock on a solid wooden surface. It is more sharp and resonant than a dull, low thud.",
+      "match": 3,
+      "problems": "wrong sound"
+    },
+    "warnings": [],
+    "picked": true
+  },
+  {
+    "id": "coins",
+    "variant": "v1",
+    "prompt": "A few small bronze coins dropped into a cloth pouch, short metallic clinks.",
+    "duration": 1,
+    "peak": -3,
+    "mean": -26.9,
+    "lead": 0,
+    "tail": 0.050907000000000036,
+    "start": 0.03,
+    "length": 0.97,
+    "gain": 7.199999999999999,
+    "notes": {
+      "heard": "A handful of small coins being shaken or dropped, producing bright, clear metallic jingles.",
+      "match": 3,
+      "problems": "wrong sound"
+    },
+    "warnings": [],
+    "picked": true
+  },
+  {
+    "id": "coins",
+    "variant": "v2",
+    "prompt": "A few small bronze coins dropped into a cloth pouch, short metallic clinks.",
+    "duration": 1,
+    "peak": -4.9,
+    "mean": -23.9,
+    "lead": 0,
+    "tail": 0.14979600000000004,
+    "start": 0.01,
+    "length": 0.9202039999999999,
+    "gain": 3.6000000000000014,
+    "notes": {
+      "heard": "Several small metal coins being shaken briefly inside a cloth pouch or pocket, creating a short jingle.",
+      "match": 4,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": true
+  },
+  {
+    "id": "coins",
+    "variant": "v3",
+    "prompt": "A few small bronze coins dropped into a cloth pouch, short metallic clinks.",
+    "duration": 1,
+    "peak": -4.5,
+    "mean": -27.5,
+    "lead": 0,
+    "tail": 0.11027200000000004,
+    "start": 0.03,
+    "length": 0.9397279999999999,
+    "gain": 7.899999999999999,
+    "notes": {
+      "heard": "A handful of small metal coins being shaken inside a small bag or container. It's a continuous jingle, not distinct drops.",
+      "match": 3,
+      "problems": "wrong sound"
+    },
+    "warnings": [],
+    "picked": true
+  },
+  {
+    "id": "level-up",
+    "variant": "v1",
+    "prompt": "Two gentle chimes, like a small bronze gong tapped twice, the second a little higher, rising and warm.",
+    "duration": 1.48,
+    "peak": -2.7,
+    "mean": -21.2,
+    "lead": 0,
+    "tail": 0.2328570000000001,
+    "start": 0,
+    "length": 1.327143,
+    "gain": -3.3000000000000007,
+    "notes": {
+      "heard": "A short, medium-volume jangle of several small metal wind chimes hitting each other.",
+      "match": 3,
+      "problems": "wrong sound"
+    },
+    "warnings": [],
+    "picked": false
+  },
+  {
+    "id": "level-up",
+    "variant": "v2",
+    "prompt": "Two gentle chimes, like a small bronze gong tapped twice, the second a little higher, rising and warm.",
+    "duration": 1.48,
+    "peak": -2.7,
+    "mean": -17.2,
+    "lead": 0,
+    "tail": 0.065442,
+    "start": 0,
+    "length": 1.48,
+    "gain": -6.699999999999999,
+    "notes": {
+      "heard": "A brief, medium-volume jingle of multiple small metallic chimes clattering together, with noticeable background hiss.",
+      "match": 2,
+      "problems": "hiss, cut-off ending, wrong sound"
+    },
+    "warnings": [],
+    "picked": false
+  },
+  {
+    "id": "level-up",
+    "variant": "v3",
+    "prompt": "Two gentle chimes, like a small bronze gong tapped twice, the second a little higher, rising and warm.",
+    "duration": 1.48,
+    "peak": -0.7,
+    "mean": -14.5,
+    "lead": 0,
+    "tail": 0,
+    "start": 0,
+    "length": 1.48,
+    "gain": -9.5,
+    "notes": {
+      "heard": "A continuous, shimmering cluster of tiny metallic wind chimes rustling for over a second, with noticeable background hiss.",
+      "match": 3,
+      "problems": "hiss, wrong sound"
+    },
+    "warnings": [],
+    "picked": false
+  },
+  {
+    "id": "level-up",
+    "variant": "v4",
+    "prompt": "Two gentle chimes, like a small bronze gong tapped twice, the second a little higher, rising and warm.",
+    "duration": 2,
+    "peak": -5.8,
+    "mean": -27.1,
+    "lead": 0,
+    "tail": 0.626531,
+    "start": 0,
+    "length": 1.4534690000000001,
+    "gain": 1.8999999999999986,
+    "notes": {
+      "heard": "Two clear, resonant metallic chimes or bowl strikes. The second note is distinctly higher in pitch than the first, with a warm, pleasant decay.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": false
+  },
+  {
+    "id": "level-up",
+    "variant": "v5",
+    "prompt": "Two gentle chimes, like a small bronze gong tapped twice, the second a little higher, rising and warm.",
+    "duration": 2,
+    "peak": -12.2,
+    "mean": -34,
+    "lead": 0,
+    "tail": 1.173628,
+    "start": 0,
+    "length": 0.9063720000000001,
+    "gain": 6.600000000000001,
+    "notes": {
+      "heard": "Two clear, warm metallic chimes with a pleasant decay. The second chime is distinctly higher in pitch than the first.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": true
+  },
+  {
+    "id": "level-up",
+    "variant": "v6",
+    "prompt": "Two gentle chimes, like a small bronze gong tapped twice, the second a little higher, rising and warm.",
+    "duration": 2,
+    "peak": -13.1,
+    "mean": -32.4,
+    "lead": 0,
+    "tail": 0.569615,
+    "start": 0,
+    "length": 1.510385,
+    "gain": 7.300000000000001,
+    "notes": {
+      "heard": "Two clear, resonant chimes from a small bowl or gong. The second note is a higher pitch than the first, with a warm tone.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": true
+  },
+  {
+    "id": "skill-learn",
+    "variant": "v3",
+    "prompt": "A quick calligraphy brush stroke on paper followed by a soft, high wind chime.",
+    "duration": 1,
+    "peak": -7.8,
+    "mean": -26.5,
+    "lead": 0,
+    "tail": 0.41312899999999997,
+    "start": 0,
+    "length": 0.666871,
+    "gain": 4.699999999999999,
+    "notes": {
+      "heard": "A very quick, scratchy brush or whisk sound followed by a single, high-pitched metallic chime.",
+      "match": 4,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": true
+  },
+  {
+    "id": "save",
+    "variant": "v1",
+    "prompt": "A wooden seal stamp pressed firmly onto paper, one soft thump.",
+    "duration": 1,
+    "peak": 0,
+    "mean": -24.3,
+    "lead": 0,
+    "tail": 0.672993,
+    "start": 0,
+    "length": 0.40700700000000006,
+    "gain": 0.3999999999999986,
+    "notes": {
+      "heard": "A short, solid, woody thump, like a block being placed firmly on a hard surface.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [
+      "peaked at 0 dB (limited)"
+    ],
+    "picked": true
+  },
+  {
+    "id": "step-wood",
+    "variant": "v1",
+    "prompt": "A single soft footstep of a cloth shoe on an old wooden floorboard.",
+    "duration": 1,
+    "peak": -0.3,
+    "mean": -17.3,
+    "lead": 0,
+    "tail": 0.402381,
+    "start": 0,
+    "length": 0.677619,
+    "gain": -4.4,
+    "notes": {
+      "heard": "A single, soft footstep on a creaky wooden floorboard, with a clear sound of both the foot impact and the wood flexing.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": true
+  },
+  {
+    "id": "door-slide",
+    "variant": "v8",
+    "prompt": "A very quick, soft swish of a light paper screen door sliding briefly along a smooth wooden track.",
+    "duration": 1,
+    "peak": 0,
+    "mean": -15.1,
+    "lead": 0,
+    "tail": 0,
+    "start": 0,
+    "length": 1,
+    "gain": -8.9,
+    "notes": {
+      "heard": "A very fast, rough, scratchy wooden sliding sound, ending with a slight bump. It sounds more like rough wood on wood than paper.",
+      "match": 2,
+      "problems": "hiss, wrong sound"
+    },
+    "warnings": [
+      "peaked at 0 dB (limited)"
+    ],
+    "picked": true
+  },
+  {
+    "id": "potion-drink",
+    "variant": "v1",
+    "prompt": "A small cork popped from a ceramic bottle followed by one quick gulp.",
+    "duration": 1,
+    "peak": -8.1,
+    "mean": -32.5,
+    "lead": 0,
+    "tail": 0.812698,
+    "start": 0,
+    "length": 0.267302,
+    "gain": 6.699999999999999,
+    "notes": {
+      "heard": "A small cork pop from a bottle followed immediately by a single, quick gulp.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": true
+  },
+  {
+    "id": "potion-drink",
+    "variant": "v3",
+    "prompt": "A small cork popped from a ceramic bottle followed by one quick gulp.",
+    "duration": 1,
+    "peak": -0.4,
+    "mean": -23.8,
+    "lead": 0,
+    "tail": 0.243197,
+    "start": 0,
+    "length": 0.836803,
+    "gain": 3.1000000000000014,
+    "notes": {
+      "heard": "A small pop, like a cork or stopper, is followed immediately by a single, quick gulping sound.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": true
+  },
+  {
+    "id": "refill",
+    "variant": "v3",
+    "prompt": "Water poured from a ladle into a small glass bottle, a short gurgling pour.",
+    "duration": 1.48,
+    "peak": -0.3,
+    "mean": -22.2,
+    "lead": 0,
+    "tail": 0.332608,
+    "start": 0,
+    "length": 1.227392,
+    "gain": 1.3999999999999986,
+    "notes": {
+      "heard": "A short, gurgling pour of liquid into a small glass bottle or vial, ending with a final plink.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": true
+  },
+  {
+    "id": "eat",
+    "variant": "v8",
+    "prompt": "Two wooden chopsticks sliding swiftly against each other, one quick, soft wooden scrape.",
+    "duration": 1,
+    "peak": 0,
+    "mean": -27.2,
+    "lead": 0.0338549,
+    "tail": 0.466757,
+    "start": 0.0238549,
+    "length": 0.5893881,
+    "gain": 1.8999999999999986,
+    "notes": {
+      "heard": "A quick, sharp click and very brief scrape of two wooden objects, like chopsticks, striking each other.",
+      "match": 4,
+      "problems": "none"
+    },
+    "warnings": [
+      "peaked at 0 dB (limited)"
+    ],
+    "picked": true
+  },
+  {
+    "id": "restore",
+    "variant": "v1",
+    "prompt": "A singing bowl struck softly, a long calm resonant hum that fades out.",
+    "duration": 2.48,
+    "peak": -0.6,
+    "mean": -16.1,
+    "lead": 0,
+    "tail": 0.5505439999999999,
+    "start": 0,
+    "length": 2.009456,
+    "gain": -4.800000000000001,
+    "notes": {
+      "heard": "A single, soft strike on a singing bowl, with a long, clean, resonant sustain that fades out naturally.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": true
+  },
+  {
+    "id": "recover",
+    "variant": "v6",
+    "prompt": "A deep, warm, soothing healing tone with one subtle high melodic chime note on top, gentle and magical.",
+    "duration": 1.48,
+    "peak": -15.6,
+    "mean": -36.6,
+    "lead": 0,
+    "tail": 0.918594,
+    "start": 0,
+    "length": 0.6414059999999999,
+    "gain": 13.200000000000003,
+    "notes": {
+      "heard": "A low, warm, resonant tone with a single, clear, high chime note. The overall effect is gentle and magical.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": true
+  },
+  {
+    "id": "portal",
+    "variant": "v1",
+    "prompt": "A deep mystical whoosh as an ancient stone gateway awakens, a low hum rising.",
+    "duration": 1.48,
+    "peak": -0.4,
+    "mean": -14.5,
+    "lead": 0,
+    "tail": 0.2652380000000001,
+    "start": 0,
+    "length": 1.294762,
+    "gain": -6,
+    "notes": {
+      "heard": "A deep, airy whoosh that transitions into a rising, low magical hum.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": true
+  },
+  {
+    "id": "portal",
+    "variant": "v2",
+    "prompt": "A deep mystical whoosh as an ancient stone gateway awakens, a low hum rising.",
+    "duration": 1.48,
+    "peak": -0.3,
+    "mean": -12.5,
+    "lead": 0,
+    "tail": 0.3759410000000001,
+    "start": 0,
+    "length": 1.184059,
+    "gain": -8.5,
+    "notes": {
+      "heard": "A single, deep, bass-heavy whoosh effect that quickly fades. It sounds more like a magical spell or a fast pass-by.",
+      "match": 2,
+      "problems": "wrong sound"
+    },
+    "warnings": [],
+    "picked": true
+  },
+  {
+    "id": "swing",
+    "variant": "v1",
+    "prompt": "A quick, sharp swish of a blade cutting through the air.",
+    "duration": 1,
+    "peak": 0,
+    "mean": -17.1,
+    "lead": 0,
+    "tail": 0.865193,
+    "start": 0,
+    "length": 0.21480700000000003,
+    "gain": -12.5,
+    "notes": {
+      "heard": "A very fast, high-pitched whoosh, like a thin object being whipped or sliced quickly through the air.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [
+      "peaked at 0 dB (limited)"
+    ],
+    "picked": true
+  },
+  {
+    "id": "swing",
+    "variant": "v2",
+    "prompt": "A quick, sharp swish of a blade cutting through the air.",
+    "duration": 1,
+    "peak": 0,
+    "mean": -16.6,
+    "lead": 0,
+    "tail": 0.725896,
+    "start": 0,
+    "length": 0.35410400000000003,
+    "gain": -11,
+    "notes": {
+      "heard": "A very fast, sharp whoosh or swish, like a whip crack or a stylized, fast sword slash through the air.",
+      "match": 4,
+      "problems": "none"
+    },
+    "warnings": [
+      "peaked at 0 dB (limited)"
+    ],
+    "picked": false
+  },
+  {
+    "id": "swing",
+    "variant": "v3",
+    "prompt": "A quick, sharp swish of a blade cutting through the air.",
+    "duration": 1,
+    "peak": 0,
+    "mean": -23.2,
+    "lead": 0,
+    "tail": 0.80458,
+    "start": 0,
+    "length": 0.27542000000000005,
+    "gain": -5.399999999999999,
+    "notes": {
+      "heard": "A very fast, sharp, high-pitched whoosh, almost like a whip crack or a quick punch cutting through the air.",
+      "match": 4,
+      "problems": "Lacks a metallic quality for a blade, making it sound more like a whip or a generic fast attack."
+    },
+    "warnings": [
+      "peaked at 0 dB (limited)"
+    ],
+    "picked": false
+  },
+  {
+    "id": "hit",
+    "variant": "v1",
+    "prompt": "A quick, light punch landing on a body, a short, crisp thud with no crack.",
+    "duration": 1,
+    "peak": -0.4,
+    "mean": -18.1,
+    "lead": 0,
+    "tail": 0.535578,
+    "start": 0,
+    "length": 0.544422,
+    "gain": -4.5,
+    "notes": {
+      "heard": "A single, low-pitched thud. A solid, meaty impact with a very short decay, like a punch to the torso.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": false
+  },
+  {
+    "id": "hit",
+    "variant": "v2",
+    "prompt": "A quick, light punch landing on a body, a short, crisp thud with no crack.",
+    "duration": 1,
+    "peak": -1.6,
+    "mean": -18.2,
+    "lead": 0,
+    "tail": 0.6295919999999999,
+    "start": 0,
+    "length": 0.4504080000000001,
+    "gain": -5.300000000000001,
+    "notes": {
+      "heard": "A single, deep, punch-like thump with a slight slap quality, like a firm strike on a heavy bag or padded target.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": false
+  },
+  {
+    "id": "hit",
+    "variant": "v3",
+    "prompt": "A quick, light punch landing on a body, a short, crisp thud with no crack.",
+    "duration": 1,
+    "peak": -8.5,
+    "mean": -24.7,
+    "lead": 0,
+    "tail": 0.570522,
+    "start": 0,
+    "length": 0.509478,
+    "gain": 2,
+    "notes": {
+      "heard": "A sharp, cracking slap followed immediately by a deep, fleshy thud. A very stylized martial arts impact.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": false
+  },
+  {
+    "id": "hit",
+    "variant": "v4",
+    "prompt": "A quick, light punch landing on a body, a short, crisp thud with no crack.",
+    "duration": 1,
+    "peak": 0,
+    "mean": -16,
+    "lead": 0,
+    "tail": 0.684762,
+    "start": 0,
+    "length": 0.39523800000000003,
+    "gain": -8,
+    "notes": {
+      "heard": "A single, crisp, low-frequency thud, like a light punch hitting a chest or a heavy bag.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [
+      "peaked at 0 dB (limited)"
+    ],
+    "picked": true
+  },
+  {
+    "id": "hit",
+    "variant": "v5",
+    "prompt": "A quick, light punch landing on a body, a short, crisp thud with no crack.",
+    "duration": 1,
+    "peak": 0,
+    "mean": -18.9,
+    "lead": 0,
+    "tail": 0.75805,
+    "start": 0,
+    "length": 0.32195,
+    "gain": -6,
+    "notes": {
+      "heard": "A short, crisp, low-pitched thud. It sounds like a punch or kick landing squarely on a soft but firm body.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [
+      "peaked at 0 dB (limited)"
+    ],
+    "picked": true
+  },
+  {
+    "id": "hit",
+    "variant": "v6",
+    "prompt": "A quick, light punch landing on a body, a short, crisp thud with no crack.",
+    "duration": 1,
+    "peak": -0.8,
+    "mean": -22.4,
+    "lead": 0,
+    "tail": 0.773537,
+    "start": 0,
+    "length": 0.306463,
+    "gain": -2.8000000000000007,
+    "notes": {
+      "heard": "A very short, clean, low-mid frequency thud. It sounds like a light but impactful body hit with a slight whoosh.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": true
+  },
+  {
+    "id": "hit-heavy",
+    "variant": "v1",
+    "prompt": "A heavy, crushing blow landing hard, a deep thump with a sharp crack.",
+    "duration": 1,
+    "peak": -0.6,
+    "mean": -17.2,
+    "lead": 0,
+    "tail": 0.396463,
+    "start": 0,
+    "length": 0.683537,
+    "gain": -4.4,
+    "notes": {
+      "heard": "A deep, heavy thump followed immediately by a sharp, resonant crack, like a bone breaking.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": true
+  },
+  {
+    "id": "hit-heavy",
+    "variant": "v2",
+    "prompt": "A heavy, crushing blow landing hard, a deep thump with a sharp crack.",
+    "duration": 1,
+    "peak": -0.3,
+    "mean": -12.6,
+    "lead": 0,
+    "tail": 0.393447,
+    "start": 0,
+    "length": 0.686553,
+    "gain": -8.8,
+    "notes": {
+      "heard": "A sharp, snapping crack followed immediately by a deep, impactful thump with a short, boomy decay.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": true
+  },
+  {
+    "id": "hit-heavy",
+    "variant": "v3",
+    "prompt": "A heavy, crushing blow landing hard, a deep thump with a sharp crack.",
+    "duration": 1,
+    "peak": -3.2,
+    "mean": -17.4,
+    "lead": 0,
+    "tail": 0.37741499999999994,
+    "start": 0,
+    "length": 0.702585,
+    "gain": -3.8999999999999986,
+    "notes": {
+      "heard": "A deep, powerful thump with a distinct, sharp cracking or snapping sound layered on top. Very impactful.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": true
+  },
+  {
+    "id": "qi-cast",
+    "variant": "v1",
+    "prompt": "A short rising whoosh of glowing energy gathering in the hands and released.",
+    "duration": 1,
+    "peak": 0,
+    "mean": -16.4,
+    "lead": 0,
+    "tail": 0.388617,
+    "start": 0,
+    "length": 0.691383,
+    "gain": -7.199999999999999,
+    "notes": {
+      "heard": "A very fast, sharp, rising airy whoosh, like a quick magical swipe or a fast weapon swing.",
+      "match": 4,
+      "problems": "cut-off ending"
+    },
+    "warnings": [
+      "peaked at 0 dB (limited)"
+    ],
+    "picked": false
+  },
+  {
+    "id": "qi-cast",
+    "variant": "v2",
+    "prompt": "A short rising whoosh of glowing energy gathering in the hands and released.",
+    "duration": 1,
+    "peak": 0,
+    "mean": -12,
+    "lead": 0,
+    "tail": 0.253084,
+    "start": 0,
+    "length": 0.826916,
+    "gain": -10.8,
+    "notes": {
+      "heard": "A very short, synthetic rising tone that gathers and culminates in a sharp, percussive energy pop.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [
+      "peaked at 0 dB (limited)"
+    ],
+    "picked": false
+  },
+  {
+    "id": "qi-cast",
+    "variant": "v3",
+    "prompt": "A short rising whoosh of glowing energy gathering in the hands and released.",
+    "duration": 1,
+    "peak": 0,
+    "mean": -15.9,
+    "lead": 0,
+    "tail": 0.265578,
+    "start": 0,
+    "length": 0.814422,
+    "gain": -7,
+    "notes": {
+      "heard": "A fast, synthetic rising whoosh that ends with a soft, punchy impact.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [
+      "peaked at 0 dB (limited)"
+    ],
+    "picked": true
+  },
+  {
+    "id": "qi-hit",
+    "variant": "v1",
+    "prompt": "A burst of mystical energy striking a target, a soft explosive whump with a shimmering edge.",
+    "duration": 1,
+    "peak": 0,
+    "mean": -12.5,
+    "lead": 0,
+    "tail": 0.25403600000000004,
+    "start": 0,
+    "length": 0.8259639999999999,
+    "gain": -8.3,
+    "notes": {
+      "heard": "A deep, soft bassy whump layered with a crackling, shimmering high-frequency burst. It has a clear impact and a quick decay.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [
+      "peaked at 0 dB (limited)"
+    ],
+    "picked": false
+  },
+  {
+    "id": "qi-hit",
+    "variant": "v2",
+    "prompt": "A burst of mystical energy striking a target, a soft explosive whump with a shimmering edge.",
+    "duration": 1,
+    "peak": -5.7,
+    "mean": -18.6,
+    "lead": 0,
+    "tail": 0.536599,
+    "start": 0,
+    "length": 0.5434009999999999,
+    "gain": -4,
+    "notes": {
+      "heard": "A deep, impactful 'whump' sound with a short, crackling high-frequency layer on top, suggesting a magical or energy-based hit.",
+      "match": 4,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": true
+  },
+  {
+    "id": "qi-hit",
+    "variant": "v3",
+    "prompt": "A burst of mystical energy striking a target, a soft explosive whump with a shimmering edge.",
+    "duration": 1,
+    "peak": 0,
+    "mean": -13.2,
+    "lead": 0,
+    "tail": 0.371429,
+    "start": 0,
+    "length": 0.708571,
+    "gain": -8.2,
+    "notes": {
+      "heard": "A low-end, punchy impact layered with a bright, crackling shimmer. It sounds like a powerful energy strike.",
+      "match": 4,
+      "problems": "none"
+    },
+    "warnings": [
+      "peaked at 0 dB (limited)"
+    ],
+    "picked": false
+  },
+  {
+    "id": "block",
+    "variant": "v1",
+    "prompt": "A strike glancing off a shimmering energy shield, a muted ringing clang.",
+    "duration": 1,
+    "peak": -1.2,
+    "mean": -21.4,
+    "lead": 0,
+    "tail": 0.26061199999999995,
+    "start": 0,
+    "length": 0.819388,
+    "gain": 0.8999999999999986,
+    "notes": {
+      "heard": "A clear, resonant metallic clang, like a small bell or tuning fork being struck, with a moderate ringing decay.",
+      "match": 3,
+      "problems": "wrong sound (sounds purely metallic, lacking the 'shimmering energy' quality and isn't 'muted')"
+    },
+    "warnings": [],
+    "picked": false
+  },
+  {
+    "id": "block",
+    "variant": "v2",
+    "prompt": "A strike glancing off a shimmering energy shield, a muted ringing clang.",
+    "duration": 1,
+    "peak": -0.6,
+    "mean": -20.6,
+    "lead": 0,
+    "tail": 0.29163300000000003,
+    "start": 0,
+    "length": 0.7883669999999999,
+    "gain": -0.3000000000000007,
+    "notes": {
+      "heard": "A clean, magical bell-like chime with a clear metallic ring. It sounds more like a direct magical hit than a muted, glancing strike.",
+      "match": 3,
+      "problems": "wrong sound"
+    },
+    "warnings": [],
+    "picked": true
+  },
+  {
+    "id": "block",
+    "variant": "v3",
+    "prompt": "A strike glancing off a shimmering energy shield, a muted ringing clang.",
+    "duration": 1,
+    "peak": -1.6,
+    "mean": -22.8,
+    "lead": 0,
+    "tail": 0.465102,
+    "start": 0,
+    "length": 0.614898,
+    "gain": 0.8999999999999986,
+    "notes": {
+      "heard": "A clean, resonant metallic strike with a bell-like ring. It sounds like a hammer hitting a solid metal bar or a small anvil.",
+      "match": 2,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": false
+  },
+  {
+    "id": "dodge",
+    "variant": "v1",
+    "prompt": "A very quick, light whoosh of someone leaping aside.",
+    "duration": 1,
+    "peak": 0,
+    "mean": -21.7,
+    "lead": 0,
+    "tail": 0.6684129999999999,
+    "start": 0,
+    "length": 0.4115870000000001,
+    "gain": -6,
+    "notes": {
+      "heard": "A very quick, light swish followed by a sharp snap, like a small whip crack or a fast punch.",
+      "match": 3,
+      "problems": "wrong sound"
+    },
+    "warnings": [
+      "peaked at 0 dB (limited)"
+    ],
+    "picked": false
+  },
+  {
+    "id": "dodge",
+    "variant": "v2",
+    "prompt": "A very quick, light whoosh of someone leaping aside.",
+    "duration": 1,
+    "peak": -0.1,
+    "mean": -13.4,
+    "lead": 0,
+    "tail": 0.696916,
+    "start": 0,
+    "length": 0.38308400000000004,
+    "gain": -14.8,
+    "notes": {
+      "heard": "A very brief, sharp flicking or swishing sound, like a thin rod or piece of paper cutting through the air.",
+      "match": 3,
+      "problems": "Wrong sound. It's more of a sharp 'swish' or 'flick' than a 'whoosh' of air displacement from a body."
+    },
+    "warnings": [
+      "peaked at 0 dB (limited)"
+    ],
+    "picked": true
+  },
+  {
+    "id": "dodge",
+    "variant": "v3",
+    "prompt": "A very quick, light whoosh of someone leaping aside.",
+    "duration": 1,
+    "peak": 0,
+    "mean": -15.1,
+    "lead": 0,
+    "tail": 0.522404,
+    "start": 0,
+    "length": 0.557596,
+    "gain": -11.5,
+    "notes": {
+      "heard": "A very quick, sharp whoosh or swipe, like a fast cloth movement or something slicing quickly through the air.",
+      "match": 4,
+      "problems": "none"
+    },
+    "warnings": [
+      "peaked at 0 dB (limited)"
+    ],
+    "picked": false
+  },
+  {
+    "id": "heal",
+    "variant": "v1",
+    "prompt": "A gentle, warm rising chime with a soft sparkle, brief and calm, like healing.",
+    "duration": 1,
+    "peak": 0,
+    "mean": -14.2,
+    "lead": 0,
+    "tail": 0.27870700000000004,
+    "start": 0,
+    "length": 0.8012929999999999,
+    "gain": -9.7,
+    "notes": {
+      "heard": "A very fast, high-pitched magical shimmer that rises in pitch with a clean, sparkly texture.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [
+      "peaked at 0 dB (limited)"
+    ],
+    "picked": false
+  },
+  {
+    "id": "heal",
+    "variant": "v2",
+    "prompt": "A gentle, warm rising chime with a soft sparkle, brief and calm, like healing.",
+    "duration": 1,
+    "peak": -3.1,
+    "mean": -20.3,
+    "lead": 0,
+    "tail": 0.175805,
+    "start": 0,
+    "length": 0.904195,
+    "gain": -3.1000000000000014,
+    "notes": {
+      "heard": "A fast whoosh followed by a bright, magical chime and a sparkling tail.",
+      "match": 3,
+      "problems": "Wrong sound. The sound is a fast, sharp cast/whoosh, not the requested 'soft rising shimmer'."
+    },
+    "warnings": [],
+    "picked": false
+  },
+  {
+    "id": "heal",
+    "variant": "v3",
+    "prompt": "A gentle, warm rising chime with a soft sparkle, brief and calm, like healing.",
+    "duration": 1,
+    "peak": 0,
+    "mean": -12.2,
+    "lead": 0,
+    "tail": 0.06621299999999997,
+    "start": 0,
+    "length": 1,
+    "gain": -10.8,
+    "notes": {
+      "heard": "A very fast, high-pitched, sparkly synthetic whoosh, rising quickly in pitch.",
+      "match": 4,
+      "problems": "none"
+    },
+    "warnings": [
+      "peaked at 0 dB (limited)"
+    ],
+    "picked": false
+  },
+  {
+    "id": "heal",
+    "variant": "v4",
+    "prompt": "A gentle, warm rising chime with a soft sparkle, brief and calm, like healing.",
+    "duration": 1,
+    "peak": -11.6,
+    "mean": -27.9,
+    "lead": 0,
+    "tail": 0.327392,
+    "start": 0,
+    "length": 0.7526079999999999,
+    "gain": 3.6999999999999993,
+    "notes": {
+      "heard": "A brief, gentle, rising crystalline chime with a magical sparkle, like a positive notification or power-up.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": true
+  },
+  {
+    "id": "heal",
+    "variant": "v5",
+    "prompt": "A gentle, warm rising chime with a soft sparkle, brief and calm, like healing.",
+    "duration": 1,
+    "peak": -2.5,
+    "mean": -17.7,
+    "lead": 0,
+    "tail": 0.253923,
+    "start": 0,
+    "length": 0.826077,
+    "gain": -6.100000000000001,
+    "notes": {
+      "heard": "A short, synthesized, rising chime arpeggio. It's bright and digital, like a classic video game power-up or notification sound.",
+      "match": 4,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": false
+  },
+  {
+    "id": "heal",
+    "variant": "v6",
+    "prompt": "A gentle, warm rising chime with a soft sparkle, brief and calm, like healing.",
+    "duration": 1,
+    "peak": -3.5,
+    "mean": -24,
+    "lead": 0,
+    "tail": 0.33287999999999995,
+    "start": 0,
+    "length": 0.74712,
+    "gain": -0.1999999999999993,
+    "notes": {
+      "heard": "A brief, rising arpeggio of synthesized chimes with a soft, sparkly reverb tail. It sounds gentle and positive.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": false
+  },
+  {
+    "id": "status",
+    "variant": "v1",
+    "prompt": "A short, dark, wavering hum as a curse takes hold.",
+    "duration": 1,
+    "peak": -8.4,
+    "mean": -19.2,
+    "lead": 0,
+    "tail": 0.10326500000000005,
+    "start": 0,
+    "length": 0.9767349999999999,
+    "gain": -3.8999999999999986,
+    "notes": {
+      "heard": "A low, resonant, wavering hum with a magical, slightly metallic quality that fades out.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": false
+  },
+  {
+    "id": "status",
+    "variant": "v2",
+    "prompt": "A short, dark, wavering hum as a curse takes hold.",
+    "duration": 1,
+    "peak": -2.4,
+    "mean": -13,
+    "lead": 0,
+    "tail": 0.05759599999999998,
+    "start": 0,
+    "length": 1,
+    "gain": -9.9,
+    "notes": {
+      "heard": "A low, resonant, synthesized hum that wavers in pitch and volume, creating an ominous, magical feeling.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": true
+  },
+  {
+    "id": "status",
+    "variant": "v3",
+    "prompt": "A short, dark, wavering hum as a curse takes hold.",
+    "duration": 1,
+    "peak": -12.7,
+    "mean": -26.2,
+    "lead": 0,
+    "tail": 0.22283399999999998,
+    "start": 0,
+    "length": 0.857166,
+    "gain": 2.6000000000000014,
+    "notes": {
+      "heard": "A low, synthesized hum with a prominent wavering effect and a slight ethereal overtone. It feels dark and magical.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": false
+  },
+  {
+    "id": "fall",
+    "variant": "v1",
+    "prompt": "A body slumping to the ground, a soft cloth rustle and one dull, heavy thud.",
+    "duration": 1,
+    "peak": -1.5,
+    "mean": -16.7,
+    "lead": 0,
+    "tail": 0.30528299999999997,
+    "start": 0,
+    "length": 0.774717,
+    "gain": -4.199999999999999,
+    "notes": {
+      "heard": "Fabric rustles followed by a wet, heavy, and slightly crunchy impact. It sounds more like a forceful fall than a simple collapse.",
+      "match": 3,
+      "problems": "wrong sound"
+    },
+    "warnings": [],
+    "picked": true
+  },
+  {
+    "id": "fall",
+    "variant": "v2",
+    "prompt": "A body slumping to the ground, a soft cloth rustle and one dull, heavy thud.",
+    "duration": 1,
+    "peak": 0,
+    "mean": -12.1,
+    "lead": 0,
+    "tail": 0.33362800000000004,
+    "start": 0,
+    "length": 0.7463719999999999,
+    "gain": -9,
+    "notes": {
+      "heard": "A heavy, cloth-covered object falling with a soft but weighty thud, like a sack or body slumping to the floor.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [
+      "peaked at 0 dB (limited)"
+    ],
+    "picked": false
+  },
+  {
+    "id": "fall",
+    "variant": "v3",
+    "prompt": "A body slumping to the ground, a soft cloth rustle and one dull, heavy thud.",
+    "duration": 1,
+    "peak": 0,
+    "mean": -16.7,
+    "lead": 0,
+    "tail": 0.409297,
+    "start": 0,
+    "length": 0.6707029999999999,
+    "gain": -4.9,
+    "notes": {
+      "heard": "A heavy thud, like a sack or body, hitting a gritty surface such as dirt or gravel.",
+      "match": 4,
+      "problems": "Wrong sound. The impact is not 'soft' as requested; it has a sharp, crunchy attack before the heavy thud."
+    },
+    "warnings": [
+      "peaked at 0 dB (limited)"
+    ],
+    "picked": false
+  },
+  {
+    "id": "fall",
+    "variant": "v4",
+    "prompt": "A body slumping to the ground, a soft cloth rustle and one dull, heavy thud.",
+    "duration": 1,
+    "peak": -0.2,
+    "mean": -13.6,
+    "lead": 0,
+    "tail": 0.42278899999999997,
+    "start": 0,
+    "length": 0.657211,
+    "gain": -8.2,
+    "notes": {
+      "heard": "A soft rustle of cloth or foliage, followed by a single, dull, heavy thud.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": true
+  },
+  {
+    "id": "fall",
+    "variant": "v5",
+    "prompt": "A body slumping to the ground, a soft cloth rustle and one dull, heavy thud.",
+    "duration": 1,
+    "peak": -2.3,
+    "mean": -22,
+    "lead": 0,
+    "tail": 0.538118,
+    "start": 0,
+    "length": 0.541882,
+    "gain": -0.6000000000000014,
+    "notes": {
+      "heard": "A rustle of cloth or light debris, followed immediately by a single, heavy, dull thud on a hard surface.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": false
+  },
+  {
+    "id": "fall",
+    "variant": "v6",
+    "prompt": "A body slumping to the ground, a soft cloth rustle and one dull, heavy thud.",
+    "duration": 1,
+    "peak": -0.4,
+    "mean": -19.6,
+    "lead": 0,
+    "tail": 0.44941,
+    "start": 0,
+    "length": 0.63059,
+    "gain": -2.3999999999999986,
+    "notes": {
+      "heard": "A rustle of heavy cloth followed by a single, deep thud of a body hitting a soft or dirt floor.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": false
+  },
+  {
+    "id": "victory",
+    "variant": "v1",
+    "prompt": "Two quick taiko drum hits, then one bright ringing gong, short and triumphant.",
+    "duration": 2,
+    "peak": -0.1,
+    "mean": -17.8,
+    "lead": 0,
+    "tail": 0.7218819999999999,
+    "start": 0,
+    "length": 1.3581180000000002,
+    "gain": -3.8000000000000007,
+    "notes": {
+      "heard": "A bright gong or cymbal strike followed by a shimmering, synthesized reverse effect that rises in pitch, conveying a magical or positive event.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [
+      "peaked at 0 dB (limited)"
+    ],
+    "picked": false
+  },
+  {
+    "id": "victory",
+    "variant": "v2",
+    "prompt": "Two quick taiko drum hits, then one bright ringing gong, short and triumphant.",
+    "duration": 2,
+    "peak": -0.2,
+    "mean": -16,
+    "lead": 0,
+    "tail": 0.641497,
+    "start": 0,
+    "length": 1.438503,
+    "gain": -5.300000000000001,
+    "notes": {
+      "heard": "A bright, resonant gong strike followed immediately by a fast, synthesized rising arpeggio or shimmer.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": false
+  },
+  {
+    "id": "victory",
+    "variant": "v3",
+    "prompt": "Two quick taiko drum hits, then one bright ringing gong, short and triumphant.",
+    "duration": 2,
+    "peak": -0.4,
+    "mean": -17.7,
+    "lead": 0,
+    "tail": 0.5248980000000001,
+    "start": 0,
+    "length": 1.555102,
+    "gain": -3.3000000000000007,
+    "notes": {
+      "heard": "A bright, metallic gong strike followed by a fast-rising synthesized shimmer effect, creating a magical, triumphant feeling.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": false
+  },
+  {
+    "id": "victory",
+    "variant": "v4",
+    "prompt": "Two quick taiko drum hits, then one bright ringing gong, short and triumphant.",
+    "duration": 2,
+    "peak": -3.8,
+    "mean": -21.6,
+    "lead": 0,
+    "tail": 0.6407940000000001,
+    "start": 0,
+    "length": 1.439206,
+    "gain": 0.3000000000000007,
+    "notes": {
+      "heard": "Two low taiko drum hits are followed by a bright, medium-decay gong hit.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": true
+  },
+  {
+    "id": "victory",
+    "variant": "v5",
+    "prompt": "Two quick taiko drum hits, then one bright ringing gong, short and triumphant.",
+    "duration": 2,
+    "peak": -0.4,
+    "mean": -19.5,
+    "lead": 0,
+    "tail": 0.23823100000000008,
+    "start": 0,
+    "length": 1.841769,
+    "gain": -0.8000000000000007,
+    "notes": {
+      "heard": "Two quick, deep taiko drum hits, followed by a bright, resonant gong strike.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": false
+  },
+  {
+    "id": "victory",
+    "variant": "v6",
+    "prompt": "Two quick taiko drum hits, then one bright ringing gong, short and triumphant.",
+    "duration": 2,
+    "peak": -1.4,
+    "mean": -18.8,
+    "lead": 0,
+    "tail": 0.34274399999999994,
+    "start": 0,
+    "length": 1.7372560000000001,
+    "gain": -1.6999999999999993,
+    "notes": {
+      "heard": "Two deep, resonant drum hits followed immediately by a single, bright, ringing gong strike that fades out naturally.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": false
+  },
+  {
+    "id": "defeat",
+    "variant": "v1",
+    "prompt": "A single low, somber gong strike that fades slowly.",
+    "duration": 2,
+    "peak": -0.4,
+    "mean": -16.3,
+    "lead": 0,
+    "tail": 0.10566900000000001,
+    "start": 0,
+    "length": 1.974331,
+    "gain": -5.699999999999999,
+    "notes": {
+      "heard": "A single, deep, resonant gong strike with a very long, slow, and clean fade-out.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": false
+  },
+  {
+    "id": "defeat",
+    "variant": "v2",
+    "prompt": "A single low, somber gong strike that fades slowly.",
+    "duration": 2,
+    "peak": -19.2,
+    "mean": -36.6,
+    "lead": 0,
+    "tail": 0.9243539999999999,
+    "start": 0,
+    "length": 1.1556460000000002,
+    "gain": 12.299999999999997,
+    "notes": {
+      "heard": "A single, low-pitched gong strike with a long, slow decay and a somber, resonant character.",
+      "match": 5,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": true
+  },
+  {
+    "id": "defeat",
+    "variant": "v3",
+    "prompt": "A single low, somber gong strike that fades slowly.",
+    "duration": 2,
+    "peak": -0.4,
+    "mean": -14.4,
+    "lead": 0,
+    "tail": 0.17439899999999997,
+    "start": 0,
+    "length": 1.905601,
+    "gain": -7.800000000000001,
+    "notes": {
+      "heard": "A single, clear, medium-low bell strike with a very long, clean fade.",
+      "match": 3,
+      "problems": "none"
+    },
+    "warnings": [],
+    "picked": false
+  }
+]

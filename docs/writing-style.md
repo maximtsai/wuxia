@@ -51,6 +51,10 @@ class and technique names. A bottle is the reusable item; charges are its
 remaining uses. Avoid switching to mana or calling bottles disposable potions
 or kits. Match capitalization to the relevant UI label.
 
+Use the existing gold coin icon in place of the word "gold" in visible UI,
+including prices, rewards, prompts and system feedback. Keep amounts readable
+and retain "gold" in accessible labels. Character speech keeps the word "gold".
+
 Describe the mechanic as it currently works. Check numbers and conditions
 against the implementation when editing copy; these examples do not define
 balance or add mechanics.
@@ -78,6 +82,9 @@ balance or add mechanics.
   consequences behind hover.
 - Match control hints to the active input method. Touch instructions should not
   depend on hovering, and keyboard hints should use the actual key binding.
+- Use ALL CAPS for E-prompt actions, such as `E TALK` and `E REFILL POTIONS`.
+  Keep the refill prompt free of extra wording such as "free". Other buttons,
+  descriptions and help text keep their normal capitalization.
 
 ## Labels and separators
 

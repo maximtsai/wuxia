@@ -36,6 +36,8 @@ The canonical design is [../tdd.md](../tdd.md). The connected temple and campaig
   (room and battlefield drawing).
   Canvas resolution is 1600×900 with FIT/CENTER_BOTH; compact screens scroll.
 - `platform/save.ts`: explicit versioned validation with injected storage.
+- `game/sfx.ts`: recorded sound effects from `public/audio/`; which event plays
+  which sound is listed in [tools.md](tools.md#where-each-sound-plays).
 - `platform/preferences.ts`: independently stored validated audio, motion, and
   screen-shake preferences.
 
@@ -102,7 +104,16 @@ state, and empty resets cannot charge gold.
   including charges, without another fee. Rewards settle once.
 - Wards give 3/5/20 EXP per paid hit, doubled only when the shield was already empty
   before that hit. Shadow hits follow the same rules. Insufficient Energy stops
-  further hits. Training retains EXP and has no prepared rollback or bonus loot.
+  further hits. Training retains banked EXP and has no prepared rollback or bonus loot.
+- All encounter rewards stay in `battle.earned` until `returnToRoom`. Gold, item
+  ownership, win counts and stage clearance commit there alongside EXP. Returning
+  applies rewards once, clears the battle, and records a transient `levelUp`
+  summary when levels were gained. Training cannot level up or refill resources
+  during its hits. Exhaustion ends training when another hit is unaffordable.
+- Statuses, Guard, shields, summoned allies, enemy buffs and limited-use counters
+  are cleared on exit. Life, Qi, Energy and bottle charges remain persistent
+  except for the existing level-up recovery. Fresh encounters and prepared retries
+  rebuild their own temporary state. Combat effects never tick in the temple.
 - Two slots accept owned reusable bottles. Each drink costs one charge and turn.
   Varieties include hybrid recovery and Guard. The free tonic station refills all owned
   bottles; rest and battle entry do not refill them.
@@ -124,8 +135,8 @@ unequipped. Saves with a matching or missing hash keep the strict checks.
 v1 disposable stock beyond bottle capacity converts to gold. Invalid/unknown saves
 are preserved. Loading never writes, and battle saves are blocked. There are two
 slots: the manual save made at the monk (`rpg.phase1.save`) and one autosave
-(`rpg.phase1.autosave`), written when the player returns from a won, non-training
-encounter. Each save records `savedAt`; "Continue saved game" loads the newer slot
+(`rpg.phase1.autosave`), written after EXP is applied on return from a won encounter
+or any training exit with earned EXP. Each save records `savedAt`; "Continue saved game" loads the newer slot
 and offers the other beside it. No platform SDK is introduced.
 
 The build splits into a small entry, a Phaser chunk (about 1.37 MB, cached across
@@ -176,7 +187,11 @@ Weapon shops offer basic (25/65 gold), advanced (110/120 gold), and masterwork
 (250 gold) stock, with comparisons, ownership, and Strength checks. The first
 victory still awards the Balanced blade. Repeatable merchant-to-Library deliveries
 pay 35 gold once per parcel; portal rewards remain the primary income source.
-Free recovery at Entry or food at the potion stand prevents resource deadlocks.
+The Keeper at Entry offers unlimited full Life/Qi/Energy recovery for a flat
+5-gold fee. The full fee is waived if unaffordable, without taking the remaining
+gold; already-full or in-combat requests change nothing. The monk only saves.
+Old saves' lifetime restore counters are ignored and omitted from new saves.
+Food remains a separate partial-recovery option at the provision stand.
 The tonic station remains a separate free charge refill beside the seller.
 
 Save v4 supersedes v3. It stores validated room, sequential portal clearance counts,
@@ -297,8 +312,16 @@ and Retreat sit behind ☰ and the full log is collapsed. Hovering, focusing or
 long-pressing (touch) an action shows its details in place of the latest log line.
 Combat fits one screen: the battlefield takes the height the panel leaves, and its
 Life bars and labels are sized to stay legible when it shrinks. Victory and the end
-of training summarise what the encounter granted (gold, EXP, level-ups, a first
-clear). Enemies are typed (`content/enemies.ts`, design in `docs/enemy-design.md`): a
+of training summarise loot, pending EXP and a first clear. On return, EXP is
+applied and any level gains appear in one native modal dialog with Continue and
+Skill Tree buttons. The dialog shows gained points, stat increases and restored
+resources, reuses the UI atlas, and respects reduced motion. It blocks movement,
+supports keyboard focus and Escape, and opens the tree directly. Its summary is
+not saved; collected training EXP also triggers an autosave on exit. A transient
+`encounterResult` supplies collected gold, items and route unlocks inside that
+popup, or a dismissible overworld card when no level was gained. Both summaries
+are excluded from saves.
+Enemies are typed (`content/enemies.ts`, design in `docs/enemy-design.md`): a
 stat profile that tilts the level baseline, a short move list, a pattern, and a
 `look` for the rig (colours, held weapon, size, accessory, or a crawler or wisp
 body).
@@ -344,3 +367,14 @@ Phones place controls below the room to keep text and touch targets readable.
 
 Art generation prompts are recorded in `docs/market-art-prompts.md`; the approved
 concept is saved at `references/market-ui-concept.png`.
+
+Reusable room dressing uses `RoomProp.shared` to resolve files from
+`images/rooms/shared/`. The existing image depth order still applies. Optional
+`RoomArt.lanterns` positions locate small flickers inside painted lanterns.
+`RoomAtmosphere` owns two reusable graphics layers and the rift's small visual
+pulse; the scene stops their clock on pause, hides them during combat, and
+cleans them up on shutdown. Reduced motion leaves the original static art.
+
+Shop markup lives in `game/ui/shops.ts`. Purchases, food and bottle assignment
+still use the existing commands. Numbered equipped slots stay at the top of the
+potion shop; item rows keep stats, prices and actions in consistent columns.

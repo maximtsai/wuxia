@@ -28,6 +28,7 @@ import {
 } from './strikes';
 import { solveLeg, smooth } from './kinematics';
 import { approach, frameSeconds } from '../../core/time';
+import type { NpcProp } from './npcPresentation';
 
 type Point = { x: number; y: number };
 const end = (p: Point, angle: number, length: number): Point => ({
@@ -37,7 +38,8 @@ const end = (p: Point, angle: number, length: number): Point => ({
 /** A point as an x, y pair, for Phaser's triangle helpers. */
 const pair = (q: Point): [number, number] => [q.x, q.y];
 const reducedMotion = () =>
-  document.documentElement.classList.contains('reduced-motion');
+  document.documentElement.classList.contains('reduced-motion') ||
+  matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * Cycles per second each gait aims for. The stride lengthens with speed to
@@ -57,6 +59,14 @@ const RUN_ON = 215,
   RUN_OFF = 180;
 /** Cycles per second of a gait played in place (workshop, contact sheets). */
 export const IN_PLACE_CADENCE = { walk: 1.05, run: RUN_CADENCE };
+/**
+ * Shoulder-to-elbow and elbow-to-wrist lengths. Together about two thirds of
+ * the leg, so a hanging hand reaches mid-thigh. Poses are joint angles and
+ * scale with these; the few that put a hand on something (bottle to the lips,
+ * fist in palm, hands on the knees, arms on the floor) were solved for them.
+ */
+const UPPER_ARM = 38,
+  FOREARM = 36;
 /** Period of the idle breathing sine, used to keep the clock from growing. */
 const IDLE_PERIOD = (Math.PI * 2) / 1.8;
 /** Seconds to turn around; the figure narrows through side-on as it does. */
@@ -117,6 +127,7 @@ export class HumanoidRig {
   private weapon = 'starter';
   /** Enemy appearance; null draws the plain class-coloured figure. */
   private look: EnemyLook | null = null;
+  private npcProp: NpcProp | null = null;
   private base = { x: 0, y: 0, depth: 10 };
   private offset: Point = { x: 0, y: 0 };
   private lift = 0;
@@ -148,9 +159,27 @@ export class HumanoidRig {
   setLook(look: EnemyLook | null) {
     this.look = look;
   }
+  setNpcProp(prop: NpcProp | null) {
+    this.npcProp = prop;
+  }
   /** Fighters wait in the ready stance; everyone else stands at ease. */
   setAlert(alert: boolean) {
     this.alert = alert;
+  }
+  /** Cancel fight effects and lower the guard through the existing pose blend. */
+  leaveCombat() {
+    this.pending = [];
+    this.queue = [];
+    this.trail = [];
+    this.travel = undefined;
+    this.offset = { x: 0, y: 0 };
+    this.lift = 0;
+    this.dead = false;
+    this.alert = false;
+    this.motion = 'idle';
+    this.armed = false;
+    this.blend('idle');
+    this.blendTime = 0.35;
   }
   /** Where the character stands when not mid-action, in screen space. */
   get home(): Point {
@@ -431,7 +460,7 @@ export class HumanoidRig {
       motion,
       motion === 'walk' || motion === 'run'
         ? this.walkClock
-        : motion === 'idle' || motion === 'ready' || motion === 'meditate'
+        : durationOf(motion) === Infinity
           ? this.clock
           : this.elapsed,
       this.origin,
@@ -454,8 +483,7 @@ export class HumanoidRig {
       if (
         motion === 'walk' ||
         motion === 'run' ||
-        motion === 'idle' ||
-        motion === 'ready'
+        durationOf(motion) === Infinity
       )
         Object.assign(
           p,
@@ -542,26 +570,31 @@ export class HumanoidRig {
       );
     };
     const arm = (origin: Point, limb: Limb, width: number, color: number) => {
-      const elbow = end(origin, limb.upper + p.lean, 35);
-      const hand = end(elbow, limb.upper + limb.lower + p.lean, 33);
+      const elbow = end(origin, limb.upper + p.lean, UPPER_ARM);
+      const hand = end(elbow, limb.upper + limb.lower + p.lean, FOREARM);
       stroke(origin, elbow, width, color);
       stroke(elbow, hand, width, color);
       g.fillStyle(color, 1).fillCircle(hand.x, hand.y, width * 0.66);
       return hand;
     };
-    leg(farHip, p.feet.far, 11, rear, p.legs?.far);
-    const backHand = arm(farShoulder, p.arms.far, 10, rear);
+    leg(farHip, p.feet.far, 14, rear, p.legs?.far);
+    const backHand = arm(farShoulder, p.arms.far, 12, rear);
+    // The Keeper's near arm also sits behind the torso.
+    const restingHand =
+      this.motion === 'watch'
+        ? arm(nearShoulder, p.arms.near, 14, black)
+        : null;
     if (look?.accessory === 'shield') {
       g.fillStyle(accent, 1).fillCircle(backHand.x, backHand.y, 24);
       g.lineStyle(4, light, 1).strokeCircle(backHand.x, backHand.y, 24);
       g.fillStyle(light, 1).fillCircle(backHand.x, backHand.y, 6);
     }
-    stroke(farHip, nearHip, 13, body);
-    leg(nearHip, p.feet.near, 13, black, p.legs?.near);
-    stroke(hips, chest, 18, body);
-    stroke(chest, shoulder, 17, body);
-    stroke(shoulder, head, 9, body);
-    const hand = arm(nearShoulder, p.arms.near, 12, black);
+    stroke(farHip, nearHip, 16, body);
+    leg(nearHip, p.feet.near, 16, black, p.legs?.near);
+    stroke(hips, chest, 21, body);
+    stroke(chest, shoulder, 20, body);
+    stroke(shoulder, head, 11, body);
+    const hand = restingHand ?? arm(nearShoulder, p.arms.near, 14, black);
     g.fillStyle(black, 1).fillCircle(head.x, head.y, 21);
     // Small accessories carry class color without turning the silhouette into clothing.
     const headwear =
@@ -598,6 +631,7 @@ export class HumanoidRig {
     );
     stroke(hips, { x: hips.x - 25, y: hips.y + 16 + flutter }, 5, accent);
     if (this.back) g.fillStyle(accent).fillCircle(head.x - 15, head.y, 4);
+    this.drawNpcProp(g, hand, backHand);
     let tip: Point | undefined;
     if (p.bottle) {
       g.fillStyle(accent).fillRoundedRect(hand.x - 6, hand.y - 10, 12, 18, 3);
@@ -669,6 +703,69 @@ export class HumanoidRig {
       g.fillStyle(accent, p.glow * 0.3).fillCircle(hand.x, hand.y, 17);
     }
     this.drawShots(g, light);
+  }
+  /** One plain held object identifies a service without adding clothing detail. */
+  private drawNpcProp(
+    g: Phaser.GameObjects.Graphics,
+    hand: Point,
+    backHand: Point,
+  ) {
+    const { x, y } = hand;
+    if (this.npcProp === 'hammer') {
+      g.lineStyle(5, 0x8f6841).lineBetween(x, y + 8, x + 3, y - 28);
+      g.fillStyle(0x85857a).fillRoundedRect(x - 14, y - 43, 34, 18, 2);
+      g.lineStyle(3, 0x30251d).strokeRoundedRect(x - 14, y - 43, 34, 18, 2);
+    } else if (this.npcProp === 'scroll') {
+      const middle = { x: (x + backHand.x) / 2, y: (y + backHand.y) / 2 - 9 };
+      g.fillStyle(0xe4cfa0).fillRect(middle.x - 22, middle.y - 12, 44, 22);
+      g.lineStyle(3, 0x715033).strokeRect(middle.x - 22, middle.y - 12, 44, 22);
+      g.fillStyle(0xc2a572).fillRoundedRect(
+        middle.x - 25,
+        middle.y - 15,
+        7,
+        28,
+        3,
+      );
+      g.fillRoundedRect(middle.x + 18, middle.y - 15, 7, 28, 3);
+      g.lineStyle(1.5, 0x9d835d).lineBetween(
+        middle.x - 9,
+        middle.y - 4,
+        middle.x + 10,
+        middle.y - 4,
+      );
+    } else if (this.npcProp === 'bowl') {
+      g.fillStyle(0xcdb88a).fillTriangle(
+        x - 18,
+        y - 9,
+        x + 18,
+        y - 9,
+        x,
+        y + 8,
+      );
+      g.lineStyle(3, 0x493323).strokeTriangle(
+        x - 18,
+        y - 9,
+        x + 18,
+        y - 9,
+        x,
+        y + 8,
+      );
+      g.fillStyle(0x705035).fillEllipse(x, y - 9, 34, 9);
+    } else if (this.npcProp === 'bottle') {
+      g.fillStyle(0x8b9b72).fillRoundedRect(x - 8, y - 24, 17, 23, 5);
+      g.lineStyle(2.5, 0x303323).strokeRoundedRect(x - 8, y - 24, 17, 23, 5);
+      g.fillStyle(0xd5bc87).fillRect(x - 4, y - 32, 9, 10);
+    } else if (this.npcProp === 'staff') {
+      g.lineStyle(5, 0x77543a).lineBetween(x + 2, y - 76, x + 2, y + 126);
+      g.fillStyle(0xc9b88c).fillTriangle(
+        x - 4,
+        y - 75,
+        x + 8,
+        y - 75,
+        x + 2,
+        y - 94,
+      );
+    }
   }
   /** Masks, hats, hoods, topknots and horns, drawn over the head. */
   private drawAccessory(

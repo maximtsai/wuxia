@@ -322,10 +322,18 @@ describe('combat and Energy', () => {
     const gold = t.player.gold;
     expect(act(t, 'attack', t.battle!.token, noCrit)).toBe(true);
     expect(t.battle!.turn).toBe('victory');
+    expect(t.player.gold).toBe(gold);
+    expect(t.player.wins).toBe(0);
+    expect(t.player.inventory).not.toContain('earned');
+    const pending = copyPlayer(t.player);
+    expect(act(t, 'attack', t.battle!.token, noCrit)).toBe(false);
+    expect(t.player).toEqual(pending);
+    expect(returnToRoom(t)).toBe(true);
     expect(t.player.gold).toBe(gold + encounters.practice.gold);
     expect(t.player.wins).toBe(1);
+    expect(t.player.inventory.filter((id) => id === 'earned')).toHaveLength(1);
     const settled = copyPlayer(t.player);
-    expect(act(t, 'attack', t.battle!.token, noCrit)).toBe(false);
+    expect(returnToRoom(t)).toBe(false);
     expect(t.player).toEqual(settled);
   });
   it('enemy heal and guard intents execute the committed action', () => {
@@ -364,12 +372,17 @@ describe('Training Ward', () => {
       expect(s.player.energy).toBe(50);
       act(s, 'attack', s.battle!.token, noCrit);
       expect(s.player.energy).toBe(50 - cost);
-      expect(s.player.xp).toBe(xp);
+      expect(s.player.xp).toBe(0);
+      expect(s.battle!.earned.xp).toBe(xp);
       playerTurn(s);
       s.battle!.enemies[0].shield = 0;
       act(s, 'attack', s.battle!.token, noCrit);
-      expect(s.player.xp + (s.player.level > 1 ? 50 : 0)).toBe(xp * 3);
+      expect(s.player.xp).toBe(0);
+      expect(s.battle!.earned.xp).toBe(xp * 3);
       expect(s.player.gold).toBe(0);
+      playerTurn(s);
+      expect(returnToRoom(s)).toBe(true);
+      expect(s.player.xp + (s.player.level > 1 ? 50 : 0)).toBe(xp * 3);
     },
   );
   it('stops repeated hits at the Energy boundary and charges nothing for Charge', () => {
@@ -380,7 +393,8 @@ describe('Training Ward', () => {
     playerTurn(s);
     act(s, 'doubleStrike', s.battle!.token, noCrit);
     expect(s.player.energy).toBe(0);
-    expect(s.player.xp).toBe(3);
+    expect(s.player.xp).toBe(0);
+    expect(s.battle!.earned.xp).toBe(3);
     expect(s.battle!.turn).toBe('finished');
     expect(retryPrepared(s)).toBe(false);
     const t = ready('caster');
@@ -399,13 +413,141 @@ describe('Training Ward', () => {
     act(s, 'attack', 0, noCrit);
     enemyAct(s, noCrit);
     expect(s.battle!.turn).toBe('defeat');
-    expect(s.player.xp).toBe(3);
+    expect(s.player.xp).toBe(0);
+    expect(s.battle!.earned.xp).toBe(3);
     expect(retryPrepared(s)).toBe(false);
     returnToRoom(s);
     rest(s);
     expect(s.player.xp).toBe(3);
   });
 });
+describe('EXP collected on encounter exit', () => {
+  function victory() {
+    const s = ready();
+    s.world.room = 'human';
+    s.player.xp = 49;
+    beginBattle(s, 'human-1');
+    playerTurn(s);
+    s.player.life = 20;
+    s.player.mana = 1;
+    s.battle!.enemies[0].life = 1;
+    s.battle!.enemies[0].shield = 0;
+    act(s, 'attack', s.battle!.token, noCrit);
+    expect(s.battle!.turn).toBe('victory');
+    return s;
+  }
+
+  it('keeps victory EXP and level-up recovery pending until exit, then applies them once', () => {
+    const s = victory(),
+      xp = s.battle!.earned.xp;
+    expect(xp).toBeGreaterThan(0);
+    expect(s.player.xp).toBe(49);
+    expect(s.player.level).toBe(1);
+    expect(s.player.life).toBe(20);
+    expect(s.player.energy).toBe(40);
+    expect(s.levelUp).toBeNull();
+    expect(returnToRoom(s)).toBe(true);
+    expect(s.battle).toBeNull();
+    expect(s.player.level).toBe(2);
+    expect(s.player.life).toBe(s.player.maxLife);
+    expect(s.player.mana).toBe(s.player.maxMana);
+    expect(s.player.energy).toBe(s.player.maxEnergy);
+    expect(s.levelUp).toMatchObject({
+      previousLevel: 1,
+      level: 2,
+      xp,
+      skillPoints: 1,
+    });
+    expect(s.encounterResult).toMatchObject({
+      gold: encounters['human-1'].gold,
+      items: ['earned'],
+      cleared: true,
+    });
+    const collected = copyPlayer(s.player);
+    expect(returnToRoom(s)).toBe(false);
+    expect(s.player).toEqual(collected);
+  });
+
+  it('summarizes multiple levels including the extra fifth-level point', () => {
+    const s = victory();
+    s.player.xp = 0;
+    s.battle!.earned.xp = 500;
+    returnToRoom(s);
+    expect(s.levelUp).toMatchObject({
+      previousLevel: 1,
+      level: 5,
+      skillPoints: 5,
+    });
+    expect(s.levelUp!.gains.strength).toBeGreaterThan(0);
+    expect(s.levelUp!.gains.speed).toBeGreaterThan(0);
+  });
+
+  it('persists collected progression without replaying the celebration or EXP on load', () => {
+    const s = victory(),
+      storage = memory();
+    returnToRoom(s);
+    expect(save(storage, s, 'auto')).toBe('Autosaved.');
+    const result = load(storage, 'auto');
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.session.levelUp).toBeNull();
+    expect(result.session.encounterResult).toBeNull();
+    expect(result.session.player).toEqual(s.player);
+    expect(returnToRoom(result.session)).toBe(false);
+  });
+
+  it('leaves pending training EXP untouched when exit is rejected during an enemy turn', () => {
+    const s = ready();
+    beginBattle(s, 'basicWard');
+    const b = s.battle!;
+    b.earned.xp = 3;
+    b.turn = 'enemy';
+    expect(returnToRoom(s)).toBe(false);
+    expect(b.earned.xp).toBe(3);
+    expect(s.player.xp).toBe(0);
+    expect(s.levelUp).toBeNull();
+    b.turn = 'player';
+    expect(returnToRoom(s)).toBe(true);
+    expect(s.player.xp).toBe(3);
+    expect(s.levelUp).toBeNull();
+  });
+
+  it('discards all encounter effects on exit while preserving lasting resources and bottle charges', () => {
+    const s = ready();
+    s.player.shieldEquipped = true;
+    s.player.life -= 10;
+    s.player.mana -= 15;
+    s.player.bottles[0].charges = 1;
+    beginBattle(s);
+    playerTurn(s);
+    const b = s.battle!;
+    b.guard = 2;
+    b.playerShield = 7;
+    b.statuses = [{ kind: 'burn', turns: 2, power: 2 }];
+    b.usesSpent.avenger = 2;
+    b.enemies[0].statuses = [{ kind: 'weaken', turns: 2, power: 0 }];
+    b.enemies[0].stacks = { 'Iron shirt': 2 };
+    b.shadow = { ...b.enemies[0], id: 'shadow', behavior: 'shadow' };
+    const persistent = copyPlayer(s.player);
+    expect(returnToRoom(s)).toBe(true);
+    expect(s.player).toEqual(persistent);
+    expect(b.statuses).toEqual([]);
+    expect(b.playerShield).toBe(0);
+    expect(b.guard).toBe(0);
+    expect(b.shadow).toBeNull();
+    expect(b.usesSpent).toEqual({});
+    expect(b.intents).toEqual({});
+    expect(b.events).toEqual([]);
+    expect(b.enemies[0].stacks).toEqual({});
+    expect(b.enemies[0].statuses).toEqual([]);
+    expect(beginBattle(s)).toBe(true);
+    expect(s.battle!.statuses).toEqual([]);
+    expect(s.battle!.guard).toBe(0);
+    expect(s.battle!.usesSpent).toEqual({});
+    expect(s.battle!.playerShield).toBeGreaterThan(0);
+  });
+});
+
 describe('potions and saves', () => {
   it('preserves charges through swaps and recovery; refills all owned bottles at the well', () => {
     const s = ready();
@@ -549,7 +691,7 @@ describe('active skill resource invariants', () => {
   });
 });
 describe('training boundaries', () => {
-  it('the breaking hit is not doubled and a training level-up restores Energy', () => {
+  it('banks the breaking hit and restores level-up resources only after leaving', () => {
     const s = ready();
     s.player.speed = 100;
     s.player.xp = 49;
@@ -557,10 +699,21 @@ describe('training boundaries', () => {
     beginBattle(s, 'basicWard');
     s.battle!.enemies[0].shield = 1;
     act(s, 'attack', s.battle!.token, noCrit);
+    expect(s.player.level).toBe(1);
+    expect(s.player.xp).toBe(49);
+    expect(s.battle!.earned.xp).toBe(3);
+    expect(s.player.energy).toBe(0);
+    expect(s.battle!.turn).toBe('finished');
+    expect(s.levelUp).toBeNull();
+    expect(returnToRoom(s)).toBe(true);
     expect(s.player.level).toBe(2);
     expect(s.player.xp).toBe(2);
     expect(s.player.energy).toBe(s.player.maxEnergy);
-    expect(s.battle!.turn).not.toBe('finished');
+    expect(s.levelUp).toMatchObject({
+      previousLevel: 1,
+      level: 2,
+      skillPoints: 1,
+    });
   });
   it('a summoned shadow pays Training Energy per hit', () => {
     const s = skilled();

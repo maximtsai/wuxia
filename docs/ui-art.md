@@ -55,7 +55,51 @@ The class/level paper badge shares the energy row and wraps on narrower layouts.
 The portrait aligns beside the resource group, potions stay underneath, and a
 thin EXP track follows the panel's bottom edge without taking another row.
 
+Level-up celebrations reuse the panel, paper label, rank emblem and burst sprites.
+The native modal appears in the overworld after collecting encounter EXP, shows
+the level range, points and stat gains, and offers Continue and Skill Tree. A short
+stamp animation has no input delay and is disabled by reduced-motion preferences.
+No additional bitmap assets are needed for this screen.
+
+All rewards are displayed after returning to the overworld. Collected gold,
+weapons and route unlocks share the level-up popup, or use a dismissible summary
+card when no level was gained. The player lowers their guard and a short room
+reveal marks the transition. Reduced motion disables the reveal.
+
+`src/game/phaseAudio.ts` supplies quiet filtered-air room ambience, a restrained
+combat pulse, strike/impact cues and a short return cue through Web Audio. Audio
+starts only after a player gesture and is optional if the API is unavailable.
+The menu's Sound toggle persists via the existing music/sound-effect preferences.
+Pausing, hiding the tab, exiting combat, muting and scene teardown stop the
+relevant sounds. Impact cues follow the same landing times as the animation;
+returning clears queued cues and old effects. No third-party audio is loaded.
+
 Desktop docking follows the game viewport. Mobile keeps its inset layout,
 wraps long room names, and retains accessible touch controls. Bottle beads are
 the only visible charge indicator in the HUD; exact counts remain in the focus
 label and tooltip. Combat potion buttons retain their numeric counts.
+
+## Visual polish
+
+Combat selection uses the existing cinnabar brush sprite beneath the selected
+enemy and a small pointer above their head. Battlefield Life bars use the HUD's
+ink frame, inset red fill, bold centred numbers and Life icon. Encounter titles
+use the parchment label and Marcellus face. Intent cards use shared button frames
+and icons; on phones their readable text moves to the combat panel.
+
+Potion, food and equipment shops share item rows with an image, useful stats,
+coin price and action column. The potion shop keeps both equipped bottles at the
+top with numbered slots, exact charges and beads. Keyboard focus starts with an
+available purchase rather than a clear-slot control.
+
+Four small barracks props are hand-authored flat drawings: a kit bench, mess
+crate, travel bundle and scroll basket. Transparent PNGs live under
+`public/images/rooms/shared/`; editable SVG masters live in
+`references/room-details/`. Rebuild them with
+`node scripts/build-room-details.mjs`. They add no ground shadows, and the
+existing room backgrounds remain the source of the warm palette.
+
+`RoomAtmosphere` adds faint lantern flicker, small furnace flames and a slow rift
+pulse. Motion stops while paused, is disabled for reduced motion, and hides during
+combat. It uses the existing props plus a pair of reusable graphics objects.
+Screenshots from this pass are in `references/visual-pass/before/` and `after/`.

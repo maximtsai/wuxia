@@ -11,8 +11,10 @@ import type { ExitDirection, RoomId } from './world';
  * Rooms without an entry keep the plain placeholder floor.
  */
 export interface RoomProp {
-  /** File name without `.png`, inside the room's folder. */
+  /** File name without `.png`, inside the room's folder or rooms/shared. */
   file: string;
+  /** Reusable small props live in rooms/shared rather than the room's folder. */
+  shared?: boolean;
   /** Centre of the prop in scene coordinates. */
   x: number;
   y: number;
@@ -33,6 +35,8 @@ export interface RoomProp {
 }
 export interface RoomArt {
   props?: readonly RoomProp[];
+  /** Centres of painted lantern faces; only their paper receives a faint flicker. */
+  lanterns?: readonly { x: number; y: number }[];
   /**
    * Highest point the player can walk to, when the art's counters or back
    * wall sit lower than the default room boundary.
@@ -46,8 +50,27 @@ export const roomArt: Partial<Record<RoomId, RoomArt>> = {
   entry: {
     // The front exit's name sits on the steps.
     signs: { down: { x: 800, y: 730 } },
+    lanterns: [
+      { x: 200, y: 82 },
+      { x: 1400, y: 82 },
+    ],
+    props: [
+      {
+        file: 'kit-bench',
+        shared: true,
+        x: 385,
+        y: 350,
+        width: 270,
+        height: 143,
+      },
+    ],
   },
   potions: {
+    lanterns: [
+      { x: 200, y: 82 },
+      { x: 800, y: 82 },
+      { x: 1400, y: 82 },
+    ],
     // Just below the tables' front edge, so nobody walks into a counter.
     walkTop: 540,
     props: [
@@ -61,10 +84,30 @@ export const roomArt: Partial<Record<RoomId, RoomArt>> = {
         height: 215,
         depicts: 'well',
       },
+      {
+        file: 'mess-crate',
+        shared: true,
+        x: 1450,
+        y: 430,
+        width: 130,
+        height: 110,
+      },
     ],
   },
   human: {
+    lanterns: [
+      { x: 200, y: 82 },
+      { x: 1400, y: 82 },
+    ],
     props: [
+      {
+        file: 'travel-bundle',
+        shared: true,
+        x: 1250,
+        y: 354,
+        width: 160,
+        height: 105,
+      },
       {
         file: 'gateway',
         x: 800,
@@ -77,7 +120,19 @@ export const roomArt: Partial<Record<RoomId, RoomArt>> = {
     ],
   },
   merchant: {
+    lanterns: [
+      { x: 200, y: 82 },
+      { x: 1400, y: 82 },
+    ],
     props: [
+      {
+        file: 'kit-bench',
+        shared: true,
+        x: 1140,
+        y: 355,
+        width: 240,
+        height: 128,
+      },
       {
         file: 'sword-rack',
         x: 450,
@@ -105,7 +160,19 @@ export const roomArt: Partial<Record<RoomId, RoomArt>> = {
     ],
   },
   upstairs: {
+    lanterns: [
+      { x: 200, y: 82 },
+      { x: 1400, y: 82 },
+    ],
     props: [
+      {
+        file: 'travel-bundle',
+        shared: true,
+        x: 350,
+        y: 367,
+        width: 180,
+        height: 119,
+      },
       {
         file: 'lounge-table',
         x: 1160,
@@ -125,7 +192,19 @@ export const roomArt: Partial<Record<RoomId, RoomArt>> = {
     ],
   },
   advanced: {
+    lanterns: [
+      { x: 200, y: 82 },
+      { x: 1400, y: 82 },
+    ],
     props: [
+      {
+        file: 'kit-bench',
+        shared: true,
+        x: 365,
+        y: 350,
+        width: 230,
+        height: 122,
+      },
       {
         file: 'furnace',
         x: 1140,
@@ -152,7 +231,19 @@ export const roomArt: Partial<Record<RoomId, RoomArt>> = {
     ],
   },
   library: {
+    lanterns: [
+      { x: 200, y: 82 },
+      { x: 1400, y: 82 },
+    ],
     props: [
+      {
+        file: 'scroll-basket',
+        shared: true,
+        x: 365,
+        y: 375,
+        width: 115,
+        height: 119,
+      },
       {
         file: 'scroll-shelves',
         x: 800,
@@ -220,7 +311,10 @@ export function roomArtFiles(id: RoomId): [key: string, path: string][] {
     [`room-${id}-background`, `${id}/background.png`],
     ...(art.props ?? []).map(
       (p) =>
-        [`room-${id}-${p.file}`, `${id}/${p.file}.png`] as [string, string],
+        [
+          `room-${id}-${p.file}`,
+          `${p.shared ? 'shared' : id}/${p.file}.png`,
+        ] as [string, string],
     ),
   ];
 }

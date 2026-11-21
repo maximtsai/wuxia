@@ -1,5 +1,12 @@
 # Stick character animation
 
+Service NPCs use small role-specific poses from `npcPresentation.ts`: the Keeper
+stands with hands behind their back, the smith holds a hammer, the archivist
+reads a scroll, the Mentor gestures, sellers offer a bowl or bottle, and guards
+hold staves. The monk keeps the seated pose. Held objects are simple Phaser
+shapes, with the same thick limbs and round hands as the player. These looping
+poses breathe gently and become still under reduced motion.
+
 Open `/?rigPreview=1` to inspect all four palettes and the idle, ready, walk,
 run, attack, hit, guard, drink, qi, and defeat animations against colored
 backgrounds.
@@ -15,7 +22,7 @@ external rig editor are required. The old `wuxia-parts.png` is kept in
 `references/character-rig/` as a reference; it is not shipped or loaded.
 
 `poses.ts` owns animation and class palettes. `kinematics.ts` solves fixed-length
-legs against foot targets. There are two standing poses. `idle` stands at ease:
+legs against foot targets. There are two player standing poses. `idle` stands at ease:
 feet close, legs nearly straight (hips ride above `HIP_HEIGHT`), arms hanging.
 `ready` is the fighting stance every combat motion starts from and returns to:
 feet apart with the rear heel raised, knees bent ~30°, lead fist chest-high and
@@ -101,7 +108,7 @@ use, so a number and its blow stay together even when frames run long.
 
 Out of combat the scene triggers gestures: a baoquan `salute` when a
 conversation opens or a delivery completes, a hand-out `purchase` for shops,
-food and refills, and Recover or the monk's restore sits the player into
+food and refills, and the Keeper's recovery sits the player into
 `meditate` for a moment. Seated and standing poses blend through explicit leg
 angles so the knees fold instead of snapping. Moving cancels a gesture.
 

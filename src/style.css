@@ -1558,7 +1558,7 @@ kbd {
   }
 }
 @media (max-width: 760px) {
-  .overworld #interface > * {
+  .overworld #interface > :not(dialog) {
     position: static;
     transform: none;
     width: auto;

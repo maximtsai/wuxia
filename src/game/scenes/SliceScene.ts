@@ -1,13 +1,18 @@
 import { roomArt, roomArtFiles, type RoomArt } from '../../content/roomArt';
+import { currencyText } from '../ui/currency';
+import { RoomAtmosphere } from './RoomAtmosphere';
 import { showWalkMarker } from '../ui/walkMarker';
 import { combatArt } from '../../content/combatArt';
 import { loadPreferences, savePreferences } from '../../platform/preferences';
 import { classSelection, previewClassInPlace } from '../classSelection';
 import { CharacterStage } from '../characters/CharacterStage';
+import { PhaseAudio } from '../phaseAudio';
+import { preloadSfx, Sfx, type SoundName } from '../sfx';
 
 import {
   rooms,
   doorways,
+  doorwayInteractRadius,
   type ExitDirection,
   type RoomId,
   interactables,
@@ -15,10 +20,15 @@ import {
   serviceSpot,
   standSpot,
   type Interactable,
-  MONK_RESTORES,
   roomBounds,
 } from '../../content/world';
-import { travel, travelReason, delivery, buyWeapon } from '../../core/world';
+import {
+  travel,
+  travelReason,
+  nearbyDoorway,
+  delivery,
+  buyWeapon,
+} from '../../core/world';
 import Phaser from 'phaser';
 import {
   theme,
@@ -48,8 +58,7 @@ import {
   type Session,
   rest,
   eat,
-  meditate,
-  meditateReason,
+  restReason,
   returnToRoom,
 } from '../../core/session';
 import { dispatchCombatCommand } from '../../core/combat/commands';
@@ -73,10 +82,50 @@ import {
 } from '../../platform/save';
 import { frameSeconds } from '../../core/time';
 import { combatPanel } from '../ui/combatPanel';
+import { levelUpPopup } from '../ui/levelUpPopup';
 import { type Menu } from '../ui/menus';
 import { overworldHud, type OverworldView } from '../ui/overworldHud';
 import { doorwayHint, doorwaySigns, exitsFrom } from '../ui/doorwaySigns';
 import { drawCanvas, type CanvasDecoration } from './canvas';
+/** The state the sound cues compare between renders. */
+interface Heard {
+  session: Session;
+  room: RoomId;
+  battle: boolean;
+  level: number;
+  gold: number;
+  charges: number;
+  points: number;
+  menu: Menu | null;
+  card: Interactable | null;
+  options: boolean;
+}
+/** Game units walked per footstep (walking covers 270 a second). */
+const STRIDE = 95;
+const SAVED = 'Progress saved on this browser.';
+/** Commands that never click: combat, and ones whose result has its own sound. */
+const QUIET = new Set([
+  'use',
+  'target',
+  'return',
+  'retry',
+  'interact',
+  'options',
+  'close-card',
+]);
+/** Commands that do something; one that made no sound was refused. */
+const ACTIONS = new Set([
+  'buy',
+  'buy-weapon',
+  'eat',
+  'refill',
+  'rest',
+  'learn',
+  'tree-allocate',
+  'stat',
+  'fight',
+]);
+
 /** True while a dev jump link is in use: saves are not written. */
 let sandboxed = false;
 const storage: StoragePort = {
@@ -113,6 +162,16 @@ export class SliceScene extends Phaser.Scene {
   private respecOpen = false;
   private treeSelected: string | null = null;
   private characters!: CharacterStage;
+  private audio = new PhaseAudio(loadPreferences(localStorage));
+  private sfx!: Sfx;
+  /** What the last render showed, for the sounds of what changed since. */
+  private heard: Heard | null = null;
+  /** A sound already played for the current command. */
+  private soundPlayed = false;
+  private commandDepth = 0;
+  /** Distance walked since the last footstep. */
+  private stride = 0;
+  private returnTimer = 0;
   private previewClass: ClassId | null = null;
   /** True while blows are still landing on screen; actions wait for them. */
   private settling = false;
@@ -134,11 +193,13 @@ export class SliceScene extends Phaser.Scene {
   /** Background and prop images per painted room (see content/roomArt.ts). */
   private roomImages: Partial<Record<RoomId, Phaser.GameObjects.Image[]>> = {};
   private battleBackground!: Phaser.GameObjects.Image;
+  private atmosphere!: RoomAtmosphere;
   constructor() {
     super('Slice');
   }
 
   preload() {
+    preloadSfx(this);
     const ui = `${import.meta.env.BASE_URL}images/ui/`;
     this.load.atlas('ink-ui', `${ui}ink-ui.png`, `${ui}ink-ui.json`);
     for (const [id, path] of Object.entries(combatArt))
@@ -175,14 +236,28 @@ export class SliceScene extends Phaser.Scene {
       .setDisplaySize(1600, 900)
       .setDepth(-2)
       .setVisible(false);
-    this.characters = new CharacterStage(this);
+    // Combat sounds are timed by the animation, so each lands with its blow.
+    this.characters = new CharacterStage(this, (cue) => this.sfx.play(cue));
     this.events.once('shutdown', () => this.characters.destroy());
+    this.atmosphere = new RoomAtmosphere(this, this.roomImages);
+    this.events.once('shutdown', () => this.atmosphere.destroy());
     this.panel = document.querySelector<HTMLElement>('#interface')!;
+    this.sfx = new Sfx(this, loadPreferences(storage).soundEffects);
     document.title = theme.title;
     this.graphics = this.add.graphics();
     this.scale.on('resize', () => this.draw());
     const abort = new AbortController(),
       options = { signal: abort.signal };
+    const unlockAudio = () => this.audio.unlock();
+    window.addEventListener('pointerdown', unlockAudio, options);
+    window.addEventListener('keydown', unlockAudio, options);
+    const stopAudio = () => {
+      this.audio.destroy();
+      window.clearTimeout(this.returnTimer);
+      this.panel.parentElement?.classList.remove('returning-to-room');
+    };
+    this.events.once('shutdown', stopAudio);
+    this.events.once('destroy', stopAudio);
     this.exitOverlay = document.createElement('div');
     this.exitOverlay.className = 'doorway-signs';
     this.game.canvas.parentElement!.append(this.exitOverlay);
@@ -201,6 +276,7 @@ export class SliceScene extends Phaser.Scene {
         this.stopMovement();
         if (travelReason(this.session, destination)) {
           this.notice = doorwayHint(this.session, direction);
+          this.play('ui-denied');
           this.render();
           return;
         }
@@ -213,6 +289,13 @@ export class SliceScene extends Phaser.Scene {
       'keydown',
       (e) => {
         if (!this.session.player.classId) return;
+        if (this.session.levelUp) {
+          if (e.key === 'Escape' && !e.repeat) {
+            e.preventDefault();
+            this.command('level-up-continue');
+          }
+          return;
+        }
         const shortcut = (
           {
             m: 'map',
@@ -257,6 +340,7 @@ export class SliceScene extends Phaser.Scene {
           !e.repeat &&
           !this.paused &&
           !this.menu &&
+          !this.optionsOpen &&
           !this.session.battle &&
           this.nearby
         ) {
@@ -267,6 +351,25 @@ export class SliceScene extends Phaser.Scene {
           else if ((e.key === 'e' || e.key === 'E') && this.nearby.actions[0])
             this.command(this.nearby.actions[0]);
           return;
+        }
+        if (
+          e.key.toLowerCase() === 'e' &&
+          !e.repeat &&
+          !this.paused &&
+          !this.menu &&
+          !this.optionsOpen &&
+          !this.session.battle
+        ) {
+          const door = nearbyDoorway(this.session);
+          if (door) {
+            e.preventDefault();
+            this.stopMovement();
+            if (travelReason(this.session, door.destination)) {
+              this.notice = doorwayHint(this.session, door.direction);
+              this.render();
+            } else this.command('travel', door.destination);
+            return;
+          }
         }
         if (this.session.battle && !e.repeat && /^[1-9]$/.test(e.key)) {
           const learned = activeSkills.filter(
@@ -326,7 +429,7 @@ export class SliceScene extends Phaser.Scene {
       // The line keeps its one-line height; a longer detail grows upward over
       // the content above, so the buttons under the pointer never move.
       const text = document.createElement('span');
-      text.textContent = detail ?? line.dataset.log ?? '';
+      text.innerHTML = currencyText(detail ?? line.dataset.log ?? '');
       line.replaceChildren(text);
       line.classList.toggle('showing-detail', !!detail);
     };
@@ -411,6 +514,7 @@ export class SliceScene extends Phaser.Scene {
         !this.paused &&
         !this.menu &&
         !this.session.battle &&
+        !this.session.levelUp &&
         this.session.player.classId
       ) {
         // Clicking an object walks to where it is used, not onto it.
@@ -446,13 +550,80 @@ export class SliceScene extends Phaser.Scene {
     this.pending = null;
     this.keys.clear();
   }
+  private play(
+    name: SoundName,
+    options?: { volume?: number; detune?: number },
+  ) {
+    this.soundPlayed = true;
+    this.sfx.play(name, options);
+  }
+  /**
+   * Runs a command. Outside combat, a button that made no other sound
+   * clicks, and an action that did not happen sounds refused.
+   */
   private command(command: string, value?: string, token?: number) {
+    const outer = this.commandDepth++ === 0;
+    if (outer) this.soundPlayed = false;
+    const inBattle = !!this.session.battle;
+    try {
+      this.handleCommand(command, value, token);
+    } finally {
+      this.commandDepth--;
+    }
+    if (!outer) return;
+    // Walking over to a service first: a click now, its own sound on arrival.
+    const walking = !!this.pending;
+    if (
+      !this.soundPlayed &&
+      !inBattle &&
+      !this.session.battle &&
+      !QUIET.has(command)
+    )
+      this.play(ACTIONS.has(command) && !walking ? 'ui-denied' : 'ui-click');
+    this.soundPlayed = false;
+  }
+  private handleCommand(command: string, value?: string, token?: number) {
+    if (this.session.levelUp) {
+      if (!['level-up-continue', 'level-up-skills'].includes(command)) return;
+      this.session.levelUp = null;
+      this.session.encounterResult = null;
+      this.paused = false;
+      this.stopMovement();
+      this.menu = command === 'level-up-skills' ? 'skills' : null;
+      this.focusMenu = !!this.menu;
+      this.render();
+      if (!this.menu)
+        this.panel
+          .querySelector<HTMLButtonElement>('.options-toggle')
+          ?.focus({ preventScroll: true });
+      return;
+    }
     if (command === 'options') {
       this.optionsOpen = !this.optionsOpen;
       this.render();
       return;
     }
     this.optionsOpen = false;
+    if (command === 'audio-toggle') {
+      const preferences = loadPreferences(storage);
+      const volume = this.audio.enabled ? 0 : 0.8;
+      const next = { ...preferences, music: volume, soundEffects: volume };
+      try {
+        savePreferences(storage, next);
+      } catch {
+        /* Keep the current session usable. */
+      }
+      this.audio.setPreferences(next);
+      this.sfx.volume = next.soundEffects;
+      this.audio.unlock();
+      this.render();
+      return;
+    }
+    if (command === 'dismiss-rewards') {
+      this.session.encounterResult = null;
+      this.render();
+      return;
+    }
     if (command === 'fast-combat') {
       this.combatSpeed = this.combatSpeed === 2 ? 1 : 2;
       try {
@@ -517,8 +688,12 @@ export class SliceScene extends Phaser.Scene {
       const reason = travelReason(s, 'rift');
       if (reason) {
         this.notice = reason;
+        this.play('ui-denied');
         this.render();
-      } else this.target = doorways.up;
+      } else {
+        this.target = doorways.up;
+        this.play('ui-click');
+      }
       return;
     }
     if (
@@ -576,24 +751,43 @@ export class SliceScene extends Phaser.Scene {
       )
     )
       this.enemyWait = 800;
-    // A won encounter (not training) writes the single autosave slot.
+    // Collect all pending rewards before saving; training progress is saved too.
     const won =
       command === 'return' &&
       s.battle?.turn === 'victory' &&
       !encounters[s.battle.encounterId].training;
+    const earnedXP = s.battle?.earned.xp ?? 0;
+    if (command === 'return' && this.characters.settling()) return;
     if (command === 'return' && returnToRoom(s)) {
       this.enemyWait = 800;
-      if (won && save(storage, s, 'auto') === 'Autosaved.')
+      this.menu = null;
+      this.interacting = null;
+      this.characters.sync(s);
+      this.audio.setPhase('peace');
+      this.audio.returnCue(won);
+      const main = this.panel.parentElement!;
+      main.classList.remove('returning-to-room');
+      // Restart the short reveal without holding up input or the reward popup.
+      void main.offsetWidth;
+      main.classList.add('returning-to-room');
+      window.clearTimeout(this.returnTimer);
+      this.returnTimer = window.setTimeout(
+        () => main.classList.remove('returning-to-room'),
+        450,
+      );
+      if ((won || earnedXP > 0) && save(storage, s, 'auto') === 'Autosaved.')
         this.notice = 'Autosaved.';
     }
     if (!s.battle) {
       if (command === 'travel' && travel(s, value as RoomId)) {
+        s.encounterResult = null;
         this.menu = null;
         this.notice = rooms[s.world.room].landmark;
       }
       if (command === 'delivery') {
         const done = delivery(s);
         if (done) this.characters.gesture('salute');
+        else this.play('ui-denied');
         this.notice = done
           ? s.world.delivery
             ? 'Parcel taken. The Library pays 35 gold for it.'
@@ -607,17 +801,22 @@ export class SliceScene extends Phaser.Scene {
           ? 'Bought. Equip it from the menu.'
           : 'You can’t buy that.';
       }
-      if (command === 'rest' && rest(s)) {
-        this.characters.gesture('rest');
-        this.notice =
-          'Life, Qi and Energy restored. Bottles refill at the well.';
+      if (command === 'rest') {
+        const restored = rest(s);
+        if (restored) {
+          this.characters.gesture('rest');
+          this.play('recover');
+        }
+        this.notice = restored ? s.log.at(-1)! : (restReason(s) ?? '');
       }
       if (command === 'eat' && value && eat(s, value as FoodId)) {
         this.characters.gesture('purchase');
+        this.play('eat');
         this.notice = `${foods[value as FoodId].name}: Energy ${Math.floor(p.energy)}/${p.maxEnergy}, Life ${p.life}/${p.maxLife}, Qi ${p.mana}/${p.maxMana}.`;
       }
       if (command === 'refill' && refill(s)) {
         this.characters.gesture('purchase');
+        this.play('refill');
         this.notice = 'All owned bottles refilled for free.';
       }
       if (
@@ -680,16 +879,11 @@ export class SliceScene extends Phaser.Scene {
         const [slot, id] = value!.split(':');
         slotPotion(s, Number(slot), id === 'empty' ? null : id);
       }
-      if (command === 'save')
+      if (command === 'save') {
         this.notice = sandboxed
           ? 'Saving is off while a jump link is in use.'
           : save(storage, s);
-      if (command === 'meditate') {
-        const restored = meditate(s);
-        if (restored) this.characters.gesture('rest');
-        this.notice = restored
-          ? `Life, Qi and Energy fully restored. ${MONK_RESTORES - s.world.restoresUsed} of ${MONK_RESTORES} restores remain.`
-          : (meditateReason(s) ?? '');
+        this.play(this.notice === SAVED ? 'save' : 'ui-denied');
       }
       if (command === 'load') {
         const slot: SaveSlot = value === 'auto' ? 'auto' : 'manual';
@@ -705,6 +899,7 @@ export class SliceScene extends Phaser.Scene {
   }
   update(_time: number, delta: number) {
     if (this.paused) return;
+    this.atmosphere.update(this.session, delta);
     this.characters.sync(this.session);
     for (let i = 0; i < this.combatSpeed; i++) this.characters.tick(delta);
     // Readouts follow the animation, so a landing blow refreshes the panel.
@@ -729,7 +924,12 @@ export class SliceScene extends Phaser.Scene {
       }
       return;
     }
-    if (this.session.battle || this.menu || !this.session.player.classId)
+    if (
+      this.session.battle ||
+      this.session.levelUp ||
+      this.menu ||
+      !this.session.player.classId
+    )
       return;
     const x =
         Number(this.keys.has('d') || this.keys.has('ArrowRight')) -
@@ -740,8 +940,19 @@ export class SliceScene extends Phaser.Scene {
       p = this.session.position,
       t = x || y ? { x: p.x + x * 100, y: p.y + y * 100 } : this.target;
     if (t) {
-      const room = this.session.world.room;
+      const room = this.session.world.room,
+        from = { x: p.x, y: p.y };
       move(this.session, t.x, t.y, delta / 1000);
+      // A soft step every stride, varied in pitch so it never sounds looped.
+      const to = this.session.position;
+      this.stride += Math.hypot(to.x - from.x, to.y - from.y);
+      if (this.stride >= STRIDE) {
+        this.stride %= STRIDE;
+        this.play('step-wood', {
+          volume: 0.35,
+          detune: Phaser.Math.Between(-150, 150),
+        });
+      }
       if (this.session.world.room !== room) {
         this.stopMovement();
         this.notice = rooms[this.session.world.room].landmark;
@@ -777,7 +988,14 @@ export class SliceScene extends Phaser.Scene {
   }
   /** Opens the nearby object's card and focuses its first action. */
   private interact() {
-    if (!this.nearby || this.paused || this.menu || this.session.battle) return;
+    if (
+      !this.nearby ||
+      this.paused ||
+      this.menu ||
+      this.session.battle ||
+      this.session.levelUp
+    )
+      return;
     // A single-action object just does it; the card is for choices.
     if (this.nearby.actions.length === 1) {
       this.stopMovement();
@@ -793,7 +1011,72 @@ export class SliceScene extends Phaser.Scene {
       )
       ?.focus({ preventScroll: true });
   }
+  /** Sounds for what changed since the last render. */
+  private listen() {
+    const s = this.session,
+      p = s.player;
+    const now: Heard = {
+      session: s,
+      room: s.world.room,
+      battle: !!s.battle,
+      level: p.level,
+      gold: p.gold,
+      charges: p.bottles.reduce((n, b) => n + b.charges, 0),
+      points:
+        Object.values(p.ranks).reduce((n, r) => n + (r ?? 0), 0) +
+        (p.tree?.allocated?.length ?? 0) +
+        p.choices.length,
+      menu: this.menu,
+      card: this.interacting,
+      options: this.optionsOpen,
+    };
+    const was = this.heard;
+    this.heard = now;
+    // Nothing on the first render, a loaded save, or the class screen.
+    if (!was || was.session !== s || !p.classId) return;
+    if (now.battle && !was.battle) this.play('portal');
+    else if (now.room !== was.room) this.play('door-slide');
+    if (now.level > was.level) this.play('level-up', { volume: 0.8 });
+    else if (now.points > was.points) this.play('skill-learn');
+    if (now.charges < was.charges) this.play('potion-drink');
+    // Gold spent or earned in the rooms; a paid service plays its own sound.
+    if (
+      now.gold !== was.gold &&
+      !now.battle &&
+      !was.battle &&
+      !this.soundPlayed
+    )
+      this.play('coins');
+    if (now.options && !was.options) this.play('ui-open-menu');
+    else if (
+      (now.menu && now.menu !== was.menu) ||
+      (now.card && now.card !== was.card)
+    )
+      this.play('ui-open-popup');
+    else if (
+      (was.menu && !now.menu) ||
+      (was.card && !now.card) ||
+      (was.options && !now.options)
+    )
+      this.play('ui-close');
+  }
   private render() {
+    this.listen();
+    this.audio.setPhase(
+      this.paused || !this.session.player.classId
+        ? 'quiet'
+        : this.session.battle
+          ? 'combat'
+          : 'peace',
+    );
+    // Keep the native modal and its focus intact during notice/animation updates.
+    if (
+      this.session.levelUp &&
+      this.panel.querySelector<HTMLDialogElement>('.level-up-dialog')?.open
+    ) {
+      this.draw();
+      return;
+    }
     const s = this.session,
       p = s.player,
       b = s.battle;
@@ -802,6 +1085,7 @@ export class SliceScene extends Phaser.Scene {
       ? { command: focus.dataset.command, value: focus.dataset.value }
       : null;
     const wasSelecting = document.body.classList.contains('choosing-class');
+    const wasInCombat = document.body.classList.contains('in-combat');
     const selecting = !p.classId;
     document.body.classList.toggle('in-overworld', !b && !selecting);
     document.body.classList.toggle('in-combat', !!b);
@@ -821,7 +1105,12 @@ export class SliceScene extends Phaser.Scene {
       .querySelector('main')!
       .classList.toggle('overworld', !b && !selecting);
     const exitMarkup =
-      !b && !selecting && !this.paused && !this.menu && !this.optionsOpen
+      !b &&
+      !selecting &&
+      !this.paused &&
+      !this.menu &&
+      !this.optionsOpen &&
+      !s.levelUp
         ? doorwaySigns(s)
         : '';
     if (exitMarkup !== this.exitMarkup) {
@@ -836,7 +1125,10 @@ export class SliceScene extends Phaser.Scene {
         savedSlots(),
         !wasSelecting,
       );
-    else if (!b) this.panel.innerHTML = overworldHud(this.overworldView());
+    else if (!b)
+      this.panel.innerHTML =
+        overworldHud(this.overworldView()) +
+        (s.levelUp ? levelUpPopup(s.levelUp, s.encounterResult) : '');
     else
       this.panel.innerHTML = combatPanel({
         session: s,
@@ -844,9 +1136,42 @@ export class SliceScene extends Phaser.Scene {
         settling: this.settling,
         optionsOpen: this.optionsOpen,
         combatSpeed: this.combatSpeed,
+        audioEnabled: this.audio.enabled,
         notice: this.notice,
         pendingLife: (id) => this.characters.pendingLife(id),
       });
+    const celebration =
+      this.panel.querySelector<HTMLDialogElement>('.level-up-dialog');
+    if (celebration) {
+      celebration.addEventListener('keydown', (event) => {
+        if (
+          event.key !== 'Tab' ||
+          event.ctrlKey ||
+          event.altKey ||
+          event.metaKey
+        )
+          return;
+        const buttons = Array.from(
+          celebration.querySelectorAll<HTMLButtonElement>(
+            'button:not([disabled])',
+          ),
+        );
+        const first = buttons[0],
+          last = buttons.at(-1);
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        }
+      });
+      celebration.addEventListener('cancel', (event) => {
+        event.preventDefault();
+        this.command('level-up-continue');
+      });
+      celebration.showModal();
+    }
     if (focused) {
       const candidate = Array.from(
         this.panel.querySelectorAll<HTMLButtonElement>('button'),
@@ -864,16 +1189,25 @@ export class SliceScene extends Phaser.Scene {
       (
         modal?.querySelector<HTMLButtonElement>(
           'button[data-command="fight"]:not([disabled])',
-        ) ?? modal?.querySelector<HTMLButtonElement>('button:not([disabled])')
+        ) ??
+        modal?.querySelector<HTMLButtonElement>(
+          '.shop-actions button:not([disabled])',
+        ) ??
+        modal?.querySelector<HTMLButtonElement>('button:not([disabled])')
       )?.focus({ preventScroll: true });
     }
     if (wasSelecting && !selecting) {
       this.scale.setGameSize(1600, 900);
       this.scale.refresh();
     }
+    if (wasInCombat !== !!b) {
+      this.scale.getParentBounds();
+      this.scale.refresh();
+    }
     this.draw();
   }
   private draw() {
+    this.atmosphere.update(this.session, 0);
     drawCanvas({
       scene: this,
       graphics: this.graphics,
@@ -893,7 +1227,7 @@ export class SliceScene extends Phaser.Scene {
         distance = Math.hypot(position.x - x, position.y - y);
       // Close: the arrow brightens. Near: the hint (if any) appears.
       sign.classList.toggle('doorway-close', distance < 280);
-      sign.classList.toggle('doorway-near', distance < 150);
+      sign.classList.toggle('doorway-near', distance < doorwayInteractRadius);
     }
   }
   /** Works out which room object is in reach, then describes the HUD. */
@@ -912,6 +1246,7 @@ export class SliceScene extends Phaser.Scene {
       paused: this.paused,
       optionsOpen: this.optionsOpen,
       combatSpeed: this.combatSpeed,
+      audioEnabled: this.audio.enabled,
       walkHint: this.walkHint,
       notice: this.notice,
       near,

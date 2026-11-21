@@ -1,10 +1,4 @@
-import {
-  MONK_RESTORES,
-  rooms,
-  portals,
-  newWorld,
-  type WorldState,
-} from '../content/world';
+import { rooms, portals, newWorld, type WorldState } from '../content/world';
 import {
   newSession,
   copyPlayer,
@@ -31,7 +25,7 @@ import {
 import { treeData } from '../content/tree';
 import { contentHash } from '../content/schema';
 export const SAVE_KEY = 'rpg.phase1.save';
-/** The one autosave slot, written after each won encounter. */
+/** One autosave slot, written after wins or collecting training EXP on exit. */
 export const AUTOSAVE_KEY = 'rpg.phase1.autosave';
 /** `manual` is saved at the monk; `auto` is the single autosave slot. */
 export type SaveSlot = 'manual' | 'auto';
@@ -309,12 +303,7 @@ export function decodeSave(raw: string): Session {
     world.delivery = w.delivery;
     world.deliveries = w.deliveries;
     world.endingSeen = w.endingSeen;
-    // Saves from before the monk simply have every restore left.
-    if (w.restoresUsed !== undefined) {
-      if (!integer(w.restoresUsed, MONK_RESTORES))
-        throw new Error('Invalid restores');
-      world.restoresUsed = w.restoresUsed;
-    }
+    // Old saves may contain restoresUsed. The retired lifetime limit is ignored.
   }
   return {
     ...newSession(),

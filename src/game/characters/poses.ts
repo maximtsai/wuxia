@@ -12,7 +12,14 @@ type PosedMotion =
   | 'drink'
   | 'qi'
   | 'defeat'
-  | 'meditate';
+  | 'meditate'
+  | 'watch'
+  | 'read'
+  | 'work'
+  | 'instruct'
+  | 'serve'
+  | 'sentry'
+  | 'attend';
 export type Motion = PosedMotion | KeyedMotion;
 const motionDuration: Record<PosedMotion, number> = {
   idle: Infinity,
@@ -25,6 +32,13 @@ const motionDuration: Record<PosedMotion, number> = {
   qi: 1.25,
   defeat: 1.1,
   meditate: Infinity,
+  watch: Infinity,
+  read: Infinity,
+  work: Infinity,
+  instruct: Infinity,
+  serve: Infinity,
+  sentry: Infinity,
+  attend: Infinity,
 };
 /** How long `motion` runs; keyed strikes lengthen with each extra blow. */
 export const durationOf = (motion: Motion, hits = 1) =>
@@ -249,6 +263,43 @@ export function samplePose(
     relax();
     p.breath = breathe * 1.3;
     p.spine += breathe * 0.8;
+  } else if (
+    ['watch', 'read', 'work', 'instruct', 'serve', 'sentry', 'attend'].includes(
+      motion,
+    )
+  ) {
+    relax();
+    p.breath = breathe * 0.65;
+    p.cloth *= 0.5;
+    if (motion === 'watch') {
+      p.arms.near = { upper: 32, lower: 30 };
+      p.arms.far = { upper: 20, lower: 45 };
+      p.head = 0;
+    } else if (motion === 'read') {
+      p.head = 13;
+      p.lean = 3;
+      p.arms.near = { upper: -18, lower: -100 };
+      p.arms.far = { upper: -12, lower: -96 };
+    } else if (motion === 'work') {
+      p.head = 7;
+      p.lean = 5;
+      p.arms.near = { upper: -50, lower: -45 };
+      p.arms.far = { upper: 15, lower: 50 };
+    } else if (motion === 'instruct') {
+      p.arms.near = { upper: -38, lower: -65 };
+      p.arms.far = { upper: 9, lower: -75 };
+    } else if (motion === 'serve') {
+      p.arms.near = { upper: -25, lower: -70 };
+      p.arms.far = { upper: 3, lower: -48 };
+    } else if (motion === 'sentry') {
+      p.feet.near.x = 17;
+      p.feet.far.x = -17;
+      p.arms.near = { upper: -15, lower: -78 };
+      p.head = -3;
+    } else {
+      p.arms.near = { upper: -25, lower: -115 };
+      p.arms.far = { upper: 30, lower: -140 };
+    }
   } else if (motion === 'ready') {
     // A fighter waiting their turn keeps the guard up and stays light on
     // their feet; the second harmonic keeps the loop seamless.
@@ -380,8 +431,8 @@ export function samplePose(
     p.wrist += hold * 18;
   } else if (motion === 'drink') {
     // Bottle to the lips, head tipped back.
-    p.arms.near.upper += (-69 - p.arms.near.upper) * hold;
-    p.arms.near.lower += (-134 - p.arms.near.lower) * hold;
+    p.arms.near.upper += (-67 - p.arms.near.upper) * hold;
+    p.arms.near.lower += (-138 - p.arms.near.lower) * hold;
     p.head -= hold * 9;
     p.spine -= hold * 3;
     p.bottle = true;
@@ -415,8 +466,8 @@ export function samplePose(
     };
     p.feet.near.toe = p.feet.far.toe = 20;
     // Hands rest on the thighs, just short of the knees.
-    p.arms.near = { upper: -12, lower: -30 };
-    p.arms.far = { upper: -6, lower: -34 };
+    p.arms.near = { upper: -13, lower: -38 };
+    p.arms.far = { upper: -2, lower: -56 };
     p.cloth = breathe * 0.8;
   } else if (motion === 'defeat') {
     // Staggers back off the blow, the knees give, and the body drops onto its
@@ -435,12 +486,12 @@ export function samplePose(
     p.spine = via(0, -9, -2);
     p.head = via(p.head, -12, 8) - settle * 5;
     p.arms.near = {
-      upper: via(p.arms.near.upper, -50, 6),
-      lower: via(p.arms.near.lower, -40, 2),
+      upper: via(p.arms.near.upper, -50, 3),
+      lower: via(p.arms.near.lower, -40, 1),
     };
     p.arms.far = {
-      upper: via(p.arms.far.upper, 40, 164),
-      lower: via(p.arms.far.lower, -50, -2),
+      upper: via(p.arms.far.upper, 40, 166),
+      lower: via(p.arms.far.lower, -50, -1),
     };
     p.feet.near = {
       x: via(p.feet.near.x, p.feet.near.x, 42),

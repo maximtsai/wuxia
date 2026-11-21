@@ -1,6 +1,7 @@
 import { sprite } from './ui/atlas';
 import type { SkillId } from '../content/phase2';
 import type { WeaponId } from '../content/catalog';
+import type { Intent } from '../core/types';
 
 export type IconKind =
   | 'life'
@@ -66,7 +67,19 @@ export function icon(kind: IconKind, label?: string) {
   return `${sprite(`icon-${kind}`, `ico ico-${kind}`)}${label ? `<span class="visually-hidden">${label}</span>` : ''}`;
 }
 
+export const intentIcons: Record<Intent['kind'], IconKind> = {
+  physical: 'blade',
+  magic: 'orb',
+  heal: 'mend',
+  guard: 'ward',
+  buff: 'rank',
+  drain: 'qi',
+  rest: 'meditate',
+};
+
 const commandIcons: Record<string, IconKind> = {
+  'level-up-continue': 'check',
+  'level-up-skills': 'tree',
   map: 'map',
   journal: 'journal',
   progression: 'character',
@@ -85,7 +98,6 @@ const commandIcons: Record<string, IconKind> = {
   food: 'food',
   eat: 'food',
   dialogue: 'talk',
-  meditate: 'meditate',
   rest: 'mend',
   encounters: 'orb',
   fight: 'blade',

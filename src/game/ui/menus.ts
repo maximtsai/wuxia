@@ -5,7 +5,8 @@ import {
   weaponFrames,
   type IconKind,
 } from '../icons';
-import { sprite } from './atlas';
+import { goldAmount } from './currency';
+import { equipmentShop, foodShop, potionShop } from './shops';
 import { gatePreview, type Danger, type FoeStyle } from '../../core/preview';
 import type { EncounterDefinition } from '../../content/phase2';
 
@@ -15,15 +16,8 @@ import {
   type RoomId,
   type PortalId,
 } from '../../content/world';
-import { travelReason, shopStock } from '../../core/world';
-import {
-  theme,
-  weapons,
-  potions,
-  type PotionId,
-  foods,
-  type FoodId,
-} from '../../content/catalog';
+import { travelReason } from '../../core/world';
+import { theme, weapons } from '../../content/catalog';
 import {
   classes,
   skills,
@@ -33,13 +27,7 @@ import {
   encounters,
   type StatChoice,
 } from '../../content/phase2';
-import {
-  actionInfo,
-  entryReason,
-  slottedBottle,
-  potionDescription,
-  eatReason,
-} from '../../core/session';
+import { actionInfo, entryReason } from '../../core/session';
 import {
   learnReason,
   freeSkillPoints,
@@ -120,8 +108,8 @@ function gateOffer(view: MenuView, id: string, d: EncounterDefinition) {
 export function menuMarkup(view: MenuView): string {
   const p = view.session.player,
     w = view.session.world;
-  if (view.menu === 'vendor')
-    return `<h2>Equipment shop</h2>${(shopStock[w.room] ?? []).map((id) => `<div class="potion-offer"><strong class="offer-heading">${weaponIcon(id)}${theme.weapons[id]}</strong><p>+${weapons[id].damage} damage · Requires ${weapons[id].strength} Strength · ${weapons[id].price} gold<br>Equipped: +${weapons[p.weapon].damage} damage</p>${button(p.inventory.includes(id) ? 'Owned' : 'Buy ' + theme.weapons[id], 'buy-weapon', id, p.inventory.includes(id) || p.gold < weapons[id].price, weaponFrames[id])}</div>`).join('')}${button('Close shop', 'vendor')}`;
+  if (view.menu === 'vendor') return equipmentShop(view.session);
+  if (view.menu === 'food') return foodShop(view.session);
   if (view.menu === 'library')
     return `<h2>Library</h2><p>Break all twenty Human Gateway seals to open the way out of the temple.</p><p>Faster fighters act first and land more critical hits. Shields soak up damage until they break.</p>${button(w.delivery ? 'Deliver parcel · 35 gold' : 'No parcel to deliver', 'delivery', '', !w.delivery)}${button('Close library', 'library')}`;
   if (view.menu === 'dialogue')
@@ -213,7 +201,7 @@ export function menuMarkup(view: MenuView): string {
         : `<p class="stat-list">${stats.map(([, name, current]) => `<span>${name} ${current}</span>`).join('')}</p>`
     }${upstairs ? `<hr><h3>Mentor: respec</h3>${button('Preview respec', 'respec-preview')}` : ''}${
       upstairs && view.respecOpen
-        ? `<p>Cost ${v.price} gold (you have ${p.gold}). Class and level stay unchanged.<br>Strength ${p.strength} → ${v.strength}<br>Speed ${p.speed} → ${v.speed}<br>Max Life ${p.maxLife} → ${v.maxLife}<br>Max Qi ${p.maxMana} → ${v.maxMana}<br>Refund ${v.statPoints} stat choices and ${v.skillPoints} Skill Points. All skills reset to the class starter at rank 1, and ${v.treeNodes} tree node${v.treeNodes === 1 ? '' : 's'} are refunded. Current Life/Qi are clamped, not refilled.${v.unequip ? ' Weapon will be unequipped.' : ''}${p.shieldEquipped && v.strength < 15 ? ' Buckler will be unequipped.' : ''}</p><ul>${skillIds
+        ? `<p>Cost ${goldAmount(v.price)} (you have ${goldAmount(p.gold)}). Class and level stay unchanged.<br>Strength ${p.strength} → ${v.strength}<br>Speed ${p.speed} → ${v.speed}<br>Max Life ${p.maxLife} → ${v.maxLife}<br>Max Qi ${p.maxMana} → ${v.maxMana}<br>Refund ${v.statPoints} stat choices and ${v.skillPoints} Skill Points. All skills reset to the class starter at rank 1, and ${v.treeNodes} tree node${v.treeNodes === 1 ? '' : 's'} are refunded. Current Life/Qi are clamped, not refilled.${v.unequip ? ' Weapon will be unequipped.' : ''}${p.shieldEquipped && v.strength < 15 ? ' Buckler will be unequipped.' : ''}</p><ul>${skillIds
             .filter((id) => p.ranks[id])
             .map(
               (id) =>
@@ -249,37 +237,5 @@ export function menuMarkup(view: MenuView): string {
       .map(([id, d]) => gateOffer(view, id, d))
       .join('')}${button('Close encounters', 'encounters')}`;
   }
-  if (view.menu === 'food')
-    return `<h2>Food seller</h2><p>Eaten on the spot. Mostly restores Energy, with a little Life and Qi. You have ${p.gold} gold.</p>${(
-      Object.entries(foods) as [FoodId, (typeof foods)[FoodId]][]
-    )
-      .map(([id, f]) => {
-        const why = eatReason(view.session, id);
-        return `<div class="potion-offer food-offer"><strong class="offer-heading">${icon('food')}${f.name} · ${f.price} gold</strong><p>+${f.energy} Energy · +${f.life} Life · +${f.mana} Qi</p>${button('Eat ' + f.name, 'eat', id, !!why)}<small>${why ?? ''}</small></div>`;
-      })
-      .join('')}${button('Close food seller', 'food')}`;
-  return `<h2>Potion seller</h2><p>You can carry two bottles. Refill them at the tonic station.</p><p>${[
-    0, 1,
-  ]
-    .map((i) => {
-      const b = slottedBottle(p, i);
-      return `Slot ${i + 1}: ${b ? potions[b.type].name + ' ' + b.charges + '/' + potions[b.type].charges : 'Empty'}`;
-    })
-    .join('<br>')}</p>${(Object.keys(potions) as PotionId[])
-    .map((type) => {
-      const d = potions[type],
-        b = p.bottles.find((v) => v.type === type);
-      const art =
-        type === 'mana'
-          ? 'qi'
-          : type === 'hybrid'
-            ? 'hybrid'
-            : type === 'fortify'
-              ? 'fortify'
-              : 'life';
-      return `<div class="potion-offer"><strong class="offer-heading">${sprite(`potion-${art}`)}${d.name}</strong><p>${potionDescription(type)}<br>${d.charges} max charges · ${d.price} gold${b ? ' · Owned: ' + b.charges + ' remaining' : ''}</p>${b ? [0, 1].map((i) => button('Slot ' + (i + 1), 'slot', i + ':' + b.id, p.potionSlots.includes(b.id))).join('') : button('Buy ' + d.name, 'buy', type, p.gold < d.price)}</div>`;
-    })
-    .join(
-      '',
-    )}<div class="controls">${button('Clear slot 1', 'slot', '0:empty')}${button('Clear slot 2', 'slot', '1:empty')}${button('Close seller', 'shop')}</div>`;
+  return potionShop(view.session);
 }

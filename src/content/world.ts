@@ -121,18 +121,17 @@ const prop = (
 ): Interactable => ({ id, name, blurb, x, y, actions });
 export const interactables: Record<RoomId, readonly Interactable[]> = {
   entry: [
-    npc('keeper', 'Keeper', 'Looks after tired travelers.', 800, [
-      'rest',
-      'dialogue',
-    ]),
+    npc(
+      'keeper',
+      'Keeper',
+      'Recover here before your next fight. The fee is waived if you cannot afford it.',
+      800,
+      ['rest', 'dialogue'],
+    ),
     {
-      ...npc(
-        'monk',
-        'Meditating monk',
-        'Saves your game, and can fully restore you a few times.',
-        1130,
-        ['save', 'meditate'],
-      ),
+      ...npc('monk', 'Meditating monk', 'Save your progress here.', 1130, [
+        'save',
+      ]),
       pose: 'meditate',
     },
   ],
@@ -279,6 +278,7 @@ export const standSpot = (o: Interactable) =>
       : o.figures
         ? { x: o.x, y: o.y + 30 }
         : { x: o.x, y: o.y + 180 });
+/** Informational scenery never claims the interaction key or shows a prompt. */
 export function nearestInteractable(
   room: RoomId,
   at: { x: number; y: number },
@@ -286,6 +286,7 @@ export function nearestInteractable(
   let best: Interactable | null = null,
     bestDistance = interactRadius;
   for (const o of interactables[room]) {
+    if (!o.actions.length) continue;
     const d = Math.hypot(at.x - o.x, at.y - o.y);
     if (d <= bestDistance) {
       best = o;
@@ -302,6 +303,8 @@ export function serviceSpot(room: RoomId, command: string) {
   return standSpot(o);
 }
 export const doorwayRadius = 55;
+/** Approach range shared by doorway hints and the E-key shortcut. */
+export const doorwayInteractRadius = 150;
 export type PortalId = 'human' | 'monster' | 'rift';
 export const portals = {
   human: { name: 'Human Gateway', count: 20 },
@@ -314,18 +317,15 @@ export interface WorldState {
   delivery: boolean;
   deliveries: number;
   endingSeen: boolean;
-  /** Full restores already taken from the meditating monk, out of `MONK_RESTORES`. */
-  restoresUsed: number;
 }
-/** Lifetime full restores (Life, Qi and Energy) the meditating monk offers. */
-export const MONK_RESTORES = 10;
+/** Flat fee for full Life/Qi/Energy recovery; waived when unaffordable. Balance data. */
+export const FULL_RECOVERY_PRICE = 5;
 export const newWorld = (): WorldState => ({
   room: 'entry',
   cleared: { human: 0, monster: 0, rift: 0 },
   delivery: false,
   deliveries: 0,
   endingSeen: false,
-  restoresUsed: 0,
 });
 export function portalStage(
   id: string,

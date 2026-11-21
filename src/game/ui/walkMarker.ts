@@ -14,7 +14,9 @@ export function showWalkMarker(scene: Phaser.Scene, x: number, y: number) {
     scene.tweens.killTweensOf(old);
     old.destroy();
   }
-  const reduced = document.documentElement.classList.contains('reduced-motion');
+  const reduced =
+    document.documentElement.classList.contains('reduced-motion') ||
+    matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // On the floor: above the room art, below every character (depth 10+).
   const oval = scene.add.graphics({ x, y }).setDepth(0);

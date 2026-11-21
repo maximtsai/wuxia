@@ -97,13 +97,40 @@ export interface Battle {
   events: CombatEvent[];
   /** Uses spent this encounter by limited-use techniques. */
   usesSpent: Partial<Record<SkillId, number>>;
-  /** What this encounter has granted so far, for the end-of-fight summary. */
-  earned: { gold: number; xp: number; levels: number; cleared: boolean };
+  /** All rewards and clearance remain pending until returning to the room. */
+  earned: { gold: number; xp: number; items: WeaponId[]; cleared: boolean };
+}
+export interface EncounterResult {
+  encounterId: string;
+  outcome: 'victory' | 'defeat' | 'finished' | 'retreat';
+  xp: number;
+  gold: number;
+  items: WeaponId[];
+  cleared: boolean;
+  nextStage: string | null;
+  templeUnlocked: boolean;
+}
+export interface LevelUpSummary {
+  previousLevel: number;
+  level: number;
+  xp: number;
+  skillPoints: number;
+  gains: {
+    life: number;
+    qi: number;
+    energy: number;
+    strength: number;
+    speed: number;
+  };
 }
 export interface Session {
   world: WorldState;
   player: Player;
   battle: Battle | null;
+  /** Transient celebration after EXP is applied; never included in a save. */
+  levelUp: LevelUpSummary | null;
+  /** Collected rewards for presentation only; never included in a save. */
+  encounterResult: EncounterResult | null;
   position: { x: number; y: number };
   log: string[];
 }

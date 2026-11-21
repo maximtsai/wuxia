@@ -1,5 +1,6 @@
 import { commandIcon, icon } from '../icons';
 import { sprite } from './atlas';
+import { currencyText } from './currency';
 
 /** One option row: label, scene command, key hint, and whether it is disabled. */
 export type OptionItem = [
@@ -28,6 +29,7 @@ export function button(
   value = '',
   disabled = false,
   art?: string,
+  accessibleLabel = label,
 ) {
-  return `<button aria-label="${label}" data-command="${command}" data-value="${value}" ${disabled ? 'disabled' : ''}>${art ? sprite(art, 'item-icon') : commandIcon(command) ? icon(commandIcon(command)!) : ''}${label}</button>`;
+  return `<button aria-label="${accessibleLabel}" data-command="${command}" data-value="${value}" ${disabled ? 'disabled' : ''}>${art ? sprite(art, 'item-icon') : commandIcon(command) ? icon(commandIcon(command)!) : ''}${currencyText(label)}</button>`;
 }
