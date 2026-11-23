@@ -9,9 +9,16 @@ export type OptionItem = [
   key: string,
   disabled?: boolean,
 ];
-/** The ☰ Menu toggle plus, when open, its list of commands. */
-export function optionsMenu(open: boolean, items: OptionItem[]) {
-  return `<div class="options"><button class="options-toggle" data-command="options" data-value="" aria-label="Options" aria-expanded="${open}" title="Options (O)"><span aria-hidden="true">☰</span> Menu</button>${
+/**
+ * The ☰ Menu toggle plus, when open, its list of commands. `labelled` adds
+ * the word; a fight leaves it off.
+ */
+export function optionsMenu(
+  open: boolean,
+  items: OptionItem[],
+  labelled = true,
+) {
+  return `<div class="options"><button class="options-toggle" data-command="options" data-value="" aria-label="Options" aria-expanded="${open}" title="Options (O)"><span aria-hidden="true">☰</span>${labelled ? ' Menu' : ''}</button>${
     open
       ? `<nav class="options-menu glass" aria-label="Options">${items
           .map(
@@ -21,6 +28,19 @@ export function optionsMenu(open: boolean, items: OptionItem[]) {
           .join('')}</nav>`
       : ''
   }</div>`;
+}
+/**
+ * The options as a drawer that slides in from the right edge of the stage.
+ * It sits outside the top-right tools so it can span the stage's height;
+ * wrapped in `.options` so clicks inside it do not close it.
+ */
+export function optionsDrawer(items: OptionItem[], entering = false) {
+  return `<div class="options options-drawer-wrap"><nav class="options-menu options-drawer${entering ? ' fx-enter-side' : ''}" aria-label="Options">${items
+    .map(
+      ([label, command, key, disabled]) =>
+        `<button data-command="${command}" data-value="" aria-label="${label}" ${disabled ? 'disabled' : ''}><span class="option-label">${commandIcon(command) ? icon(commandIcon(command)!) : ''}${label}</span>${key ? `<kbd class="kbd-only">${key}</kbd>` : ''}</button>`,
+    )
+    .join('')}</nav></div>`;
 }
 /** A plain command button; the scene's click handler reads the data attributes. */
 export function button(

@@ -1,4 +1,6 @@
 import { classes, skills, type ClassId } from '../content/phase2';
+import { sprite } from './ui/atlas';
+import { theme } from '../content/catalog';
 const portraits: Record<
   ClassId,
   { file: string; accent: string; role: string; description: string }
@@ -49,6 +51,10 @@ function traits(id: ClassId) {
     ...(up.length || down.length
       ? [
           ...up.map(([, n]) => `<span class="trait up">+${n}</span>`),
+          // Strengths and weaknesses each get their own line.
+          ...(up.length && down.length
+            ? ['<span class="trait-break" aria-hidden="true"></span>']
+            : []),
           ...down.map(([, n]) => `<span class="trait down">−${n}</span>`),
         ]
       : ['<span class="trait even">Balanced in every stat</span>']),
@@ -77,7 +83,7 @@ export function classSelection(
   enter = false,
 ) {
   const art = selected ? portraits[selected] : null;
-  return `<div class="class-screen${enter ? ' entering' : ''}"><div class="class-heading"><h1>Choose your path</h1>${continueButtons(saves)}</div><div class="class-columns" role="group" aria-label="Choose a class">${(
+  return `<div class="class-screen${enter ? ' entering' : ''}"><div class="class-heading"><div class="game-brand">${sprite('title-emblem')}<div><p>${theme.title}</p><h1>Choose your path</h1></div></div>${continueButtons(saves)}</div><div class="class-columns" role="group" aria-label="Choose a class">${(
     ['warrior', 'caster', 'shadow', 'balanced'] as ClassId[]
   )
     .map((id) => {

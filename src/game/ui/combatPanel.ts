@@ -1,5 +1,12 @@
-import { icon, skillIcons, intentIcons } from '../icons';
+import { icon, skillIcons, potionFrames } from '../icons';
+import {
+  actionDetail,
+  detailAttributes,
+  escapeText,
+  intentDetail,
+} from './combatDetails';
 import { sprite } from './atlas';
+import { enemyX } from '../battleLayout';
 import { currencyText, goldAmount } from './currency';
 
 import { potions } from '../../content/catalog';
@@ -17,6 +24,9 @@ import {
   statusBadges,
   shieldBadge,
   guardBadge,
+  viciousBadge,
+  cleanseBadge,
+  accelerateBadge,
   buffBadges,
 } from './combatEffects';
 
@@ -31,7 +41,11 @@ export interface CombatView {
   notice: string;
   /** Life a blow has already taken but not yet shown, per fighter. */
   pendingLife(id: string): number;
+  touchHint?: boolean;
 }
+/** Reasons a button is disabled only while waiting; never written on it. */
+const WAITING_TURN = 'Wait for your turn',
+  WAITING_EXCHANGE = 'Wait for the exchange to finish';
 /** The panel under the battlefield: turn, resources, targets, actions, log. */
 export function combatPanel(view: CombatView): string {
   const s = view.session,
@@ -39,20 +53,14 @@ export function combatPanel(view: CombatView): string {
     b = s.battle!;
   const done = ['victory', 'defeat', 'finished'].includes(b.turn),
     training = encounters[b.encounterId].training;
-  // Only actions the player actually has: learned skills and filled slots.
-  // Owned actions: Attack, both potion slots, and learned active skills.
-  // Checked directly, since "Wait for your turn" would mask "Not learned".
+  // Keep Attack and both bottle slots in place. Offer only learned techniques;
+  // checking their ranks directly also works while the enemy is acting.
   const owned = (id: CombatAction) =>
     id === 'attack' ||
     id === 'potion0' ||
     id === 'potion1' ||
     (activeSkills.includes(id as SkillId) && skillRank(p, id as SkillId) > 0);
   const learnedOrder = activeSkills.filter((id) => skillRank(p, id) > 0);
-  const living = b.enemies.filter((e) => e.life > 0),
-    // Targeting only matters when there is a choice to make.
-    choosing = living.length > 1,
-    targetName =
-      b.enemies.find((e) => e.id === b.selectedTarget)?.name ?? 'target';
   // Keys 1–9 use learned skills in this order; the badge shows which key.
   const hotkey = (id: CombatAction) => {
     const n = learnedOrder.indexOf(id as SkillId) + 1;
@@ -64,35 +72,44 @@ export function combatPanel(view: CombatView): string {
     const a = actionInfo(s, id),
       why =
         unavailable(s, id, b.selectedTarget) ??
-        (view.settling ? 'Wait for the exchange to finish' : null);
+        (view.settling ? WAITING_EXCHANGE : null),
+      // Waiting is plain from the turn title and greyed buttons; only real
+      // reasons (Qi, uses, targets) are spelled out.
+      shownWhy = why === WAITING_TURN || why === WAITING_EXCHANGE ? null : why;
     const bottle =
       id === 'potion0' || id === 'potion1'
         ? slottedBottle(p, id === 'potion0' ? 0 : 1)
         : undefined;
-    const cost = [
-      bottle ? `${bottle.charges}/${potions[bottle.type].charges} left` : '',
-      a.cost ? `${icon('qi', 'Qi cost ')}${a.cost}` : '',
-      a.uses ? `${a.uses.left}/${a.uses.max} uses` : '',
+    // A button is its icon, its Qi cost and pips for charges or uses left.
+    // Its name, what it does and, when it cannot be used, why, show in the
+    // detail line on hover, focus or long-press.
+    const pips = (left: number, max: number) =>
+      `<span class="pips${bottle ? ` potion-pips potion-${bottle.type}` : ''}" aria-hidden="true">${'<i class="on"></i>'.repeat(left)}${'<i></i>'.repeat(Math.max(0, max - left))}</span>`;
+    const cost = id === 'manaBomb' ? p.mana : a.cost;
+    // The Qi cost sits as a tag on the button's top-right corner.
+    const costTag = cost
+      ? `<span class="action-cost${why === 'Not enough Qi' ? ' short' : ''}">${icon('qi', 'Qi cost ')}${cost}</span>`
+      : '';
+    const meta = [
+      bottle ? pips(bottle.charges, potions[bottle.type].charges) : '',
+      a.uses ? pips(a.uses.left, a.uses.max) : '',
+    ].join('');
+    const counted = [
+      bottle
+        ? `${bottle.charges} of ${potions[bottle.type].charges} charges left.`
+        : '',
+      a.uses ? `${a.uses.left} of ${a.uses.max} uses left.` : '',
     ]
       .filter(Boolean)
-      .join(' · ');
-    const aim =
-      why ??
-      (!choosing || a.target === 'self'
-        ? ''
-        : a.target === 'all'
-          ? 'All enemies'
-          : '→ ' + targetName);
+      .join(' ');
+    const detail = actionDetail(s, id, shownWhy);
     const art = bottle
-      ? sprite(
-          `potion-${bottle.type === 'mana' ? 'qi' : bottle.type === 'hybrid' ? 'hybrid' : bottle.type === 'fortify' ? 'fortify' : 'life'}`,
-          'action-icon',
-        )
+      ? sprite(potionFrames[bottle.type], 'action-icon')
       : sprite(
           `icon-${id === 'attack' ? 'fist' : (skillIcons[id as SkillId] ?? 'refill')}`,
           'action-icon',
         );
-    return `<button class="skill-button" data-command="use" data-value="${id}" data-token="${b.token}" ${why ? 'disabled' : ''} aria-label="${a.name}" aria-description="${a.detail}" data-detail="${a.detail}">${hotkey(id)}${art}<strong>${a.name}</strong>${cost ? `<small>${cost}</small>` : ''}${aim ? `<small class="${why ? 'action-reason' : 'action-target'}">${aim}</small>` : ''}</button>`;
+    return `<button class="skill-button" data-command="use" data-value="${id}" data-token="${b.token}" aria-disabled="${!!why}" aria-label="${escapeText(a.name)}" aria-description="${escapeText(`${a.detail}${counted ? ` ${counted}` : ''}${shownWhy ? ` ${shownWhy}.` : ''}`)}" ${detailAttributes(detail)}>${hotkey(id)}${costTag}${art}${meta ? `<span class="action-meta">${meta}</span>` : ''}</button>`;
   };
   const learned = activeSkills.filter(owned);
   // Life a blow has already taken shows only once that blow lands.
@@ -111,54 +128,28 @@ export function combatPanel(view: CombatView): string {
         : b.turn === 'shadow'
           ? 'Shadow’s turn'
           : 'Enemy turn';
-  // Who acts next matters once there are three or more fighters.
-  const cycle = b.openingOrder.filter((id) =>
-      id === 'player'
-        ? true
-        : id === 'shadow'
-          ? (b.shadow?.life ?? 0) > 0
-          : (b.enemies.find((e) => e.id === id)?.life ?? 0) > 0,
-    ),
-    upcoming = [...b.queue, ...cycle].slice(0, cycle.length),
-    actorName = (id: string) =>
-      id === 'player'
-        ? 'You'
-        : id === 'shadow'
-          ? 'Shadow'
-          : (b.enemies.find((e) => e.id === id)?.name ?? id),
-    turnOrder =
-      cycle.length >= 3 && !done
-        ? `<p class="turn-order" aria-label="Turn order">${upcoming
-            .map((id, i) =>
-              i === 0 ? `<strong>${actorName(id)}</strong>` : actorName(id),
-            )
-            .join(' → ')}</p>`
-        : '';
-  // Only what this turn needs: resources, shields and effects in play.
+  // Only what this turn needs: the player's resources. Each is marked so
+  // the desktop layout can leave those the field already draws to the field.
   const strip = [
-    `${icon('life', 'Life ')}${shownLife('player', p.life, p.maxLife)}/${p.maxLife}`,
-    `${icon('qi', 'Qi ')}${p.mana}/${p.maxMana}`,
+    `<span class="strip-life">${icon('life', 'Life ')}${shownLife('player', p.life, p.maxLife)}/${p.maxLife}</span>`,
+    `<span class="strip-qi">${icon('qi', 'Qi ')}${p.mana}/${p.maxMana}</span>`,
     training
-      ? `${icon('energy', 'Energy ')}${Math.floor(p.energy)}/${p.maxEnergy}`
+      ? `<span class="strip-energy">${icon('energy', 'Energy ')}${Math.floor(p.energy)}/${p.maxEnergy}</span>`
       : '',
     b.shadow?.life
-      ? `Shadow ${shownLife('shadow', b.shadow.life, b.shadow.maxLife)}/${b.shadow.maxLife}`
+      ? `<span class="strip-shadow">${icon('clone', 'Shadow ')}${shownLife('shadow', b.shadow.life, b.shadow.maxLife)}/${b.shadow.maxLife}</span>`
       : '',
-  ]
-    .filter(Boolean)
-    .map((v) => `<span>${v}</span>`)
-    .join('');
+  ].join('');
   const effectGroups = [
     [
       'You',
       shieldBadge(b.playerShield) +
-        guardBadge(b.guard) +
+        guardBadge(b.ward) +
+        viciousBadge(b.vicious) +
+        cleanseBadge(b.cleansed) +
+        accelerateBadge(b.extraTurns) +
         statusBadges(b.statuses),
     ],
-    ...living.map((e) => [
-      e.name,
-      shieldBadge(e.shield) + statusBadges(e.statuses) + buffBadges(e),
-    ]),
   ]
     .filter(([, badges]) => badges)
     .map(
@@ -170,26 +161,18 @@ export function combatPanel(view: CombatView): string {
     !done && effectGroups
       ? `<div class="combat-effects" role="group" aria-label="Active effects">${effectGroups}</div>`
       : '';
-  const intentions = !done
-    ? `<div class="intent-strip" role="group" aria-label="Enemy intentions">${living
-        .map((enemy) => {
-          const intent = b.intents[enemy.id];
-          const target =
-            intent.target === 'player'
-              ? 'you'
-              : intent.target === 'shadow'
-                ? 'Shadow'
-                : (b.enemies.find((e) => e.id === intent.target)?.name ??
-                  'self');
-          return `<div><strong>${enemy.name}</strong><span>${icon(intentIcons[intent.kind])}${intent.name}${intent.hits && intent.hits > 1 ? ` ×${intent.hits}` : ''}</span><small>${intent.target === enemy.id ? 'Self' : `→ ${target}`}</small></div>`;
-        })
-        .join('')}</div>`
-    : '';
-  const targets = choosing
-    ? `<div class="target-row" role="group" aria-label="Target">${b.enemies
-        .map((e) => {
-          const selected = b.selectedTarget === e.id;
-          return `<button class="target-button ${selected ? 'selected' : ''}" data-command="target" data-value="${e.id}" aria-pressed="${selected}" aria-label="${e.name}" ${!e.life || b.turn !== 'player' ? 'disabled' : ''}>${e.life ? e.name : `${e.name} · defeated`}</button>`;
+  const targets = !done
+    ? `<div class="target-row" role="group" aria-label="Enemies">${b.enemies
+        .map((e, i) => {
+          const selected = b.selectedTarget === e.id,
+            position = `--enemy-x:${enemyX(i, b.enemies.length) / 16}%`,
+            life = shownLife(e.id, e.life, e.maxLife),
+            detail = e.life
+              ? intentDetail(s, e, b.intents[e.id])
+              : { name: e.name, effect: 'Defeated.' },
+            marks =
+              shieldBadge(e.shield) + statusBadges(e.statuses) + buffBadges(e);
+          return `<button class="target-button ${selected ? 'selected' : ''}${!e.life ? ' defeated' : ''}" style="${position}" data-command="target" data-value="${e.id}" aria-pressed="${selected}" aria-label="${escapeText(e.name)}" aria-description="${life} of ${e.maxLife} Life. ${escapeText(`${detail.name}. ${detail.effect}`)}" aria-disabled="${!e.life || b.turn !== 'player' || view.settling}" ${detailAttributes(detail)}><span class="target-life" aria-hidden="true"><span style="width:${Math.max(0, Math.min(100, (life / e.maxLife) * 100))}%"></span><strong>${life}/${e.maxLife}</strong></span>${e.life ? '' : '<span class="target-fallen">Defeated</span>'}${e.life && marks ? `<span class="target-effects">${marks.replaceAll(' tabindex="0"', '')}</span>` : ''}</button>`;
         })
         .join('')}</div>`
     : '';
@@ -212,29 +195,35 @@ export function combatPanel(view: CombatView): string {
   const summary = [gains && `<strong>${gains}</strong>`, settled]
     .filter(Boolean)
     .join('<br>');
-  return `<div class="combat-head"><h2>${title}</h2>${
+  // While the fight is on, whose turn it is shows on the field (a ring
+  // under the player when they can act) and in the greyed buttons; the
+  // title stays for screen readers and for Paused, Victory and Defeat.
+  const fighting = !view.paused && !done;
+  const turn = view.settling && b.turn === 'player' ? 'Resolving' : title;
+  return `<div class="combat-head"><h2${fighting ? ' class="visually-hidden"' : ''}>${title}</h2>${
     done
       ? ''
-      : optionsMenu(view.optionsOpen, [
-          [view.paused ? 'Resume' : 'Pause', 'pause', 'Esc'],
-          [view.audioEnabled ? 'Sound: on' : 'Sound: off', 'audio-toggle', ''],
+      : optionsMenu(
+          view.optionsOpen,
           [
-            `Fast combat: ${view.combatSpeed === 2 ? 'on' : 'off'}`,
-            'fast-combat',
-            '',
+            view.paused
+              ? ['Resume', 'resume', 'Esc']
+              : ['Pause', 'pause', 'Esc'],
+            ['Settings', 'settings', ''],
+            [
+              training ? 'End training' : 'Retreat',
+              'return',
+              '',
+              ['enemy', 'shadow'].includes(b.turn) || view.settling,
+            ],
           ],
-          [
-            training ? 'End training' : 'Retreat',
-            'return',
-            '',
-            ['enemy', 'shadow'].includes(b.turn) || view.settling,
-          ],
-        ])
-  }</div><div class="stats combat-stats">${strip}</div>${intentions}${effects}${pendingXP}${turnOrder}${
+          false,
+        )
+  }</div>${fighting ? `<div class="combat-turn${turn === 'Your turn' ? ' turn-ready' : ''}" role="status" aria-live="polite">${turn}</div>` : ''}<div class="stats combat-stats">${strip}</div>${effects}${pendingXP}${
     view.paused
-      ? button('Resume', 'pause')
+      ? button('Resume', 'resume')
       : done
-        ? `${summary ? `<p class="fight-summary">${summary}</p>` : ''}<div class="controls">${b.turn === 'defeat' && !training ? button('Retry prepared', 'retry', '', view.settling) : ''}${button(training ? 'Return' : 'Return to room', 'return', '', view.settling)}</div>`
-        : `${targets}<p class="last-log" data-log="${s.log.at(-1) ?? ''}"><span>${currencyText(s.log.at(-1) ?? '')}</span></p><div class="basic-actions">${(['attack', 'potion0', 'potion1'] as CombatAction[]).filter(owned).map(actionButton).join('')}</div>${learned.length ? `<div class="skill-grid" aria-label="Learned skills">${learned.map(actionButton).join('')}</div>` : ''}`
-  }<details><summary>Combat log</summary><ol class="combat-log" aria-label="Combat log">${s.log.map((l) => `<li>${currencyText(l)}</li>`).join('')}</ol></details><p id="notice" role="status">${currencyText(view.notice)}</p>`;
+        ? `${summary ? `<p class="fight-summary">${summary}</p>` : ''}<div class="controls">${button(training ? 'Return' : 'Return to room', 'return', '', view.settling)}</div>`
+        : `${targets}<div class="last-log" id="combat-inspection" role="tooltip" data-log="${escapeText(s.log.at(-1) ?? '')}"></div><div class="combat-dock" role="group" aria-label="Combat actions"><div class="offensive-actions" role="group" aria-label="Attacks and techniques"><div class="basic-actions">${actionButton('attack')}</div>${learned.length ? `<div class="skill-grid" style="--skill-columns:${Math.min(8, learned.length)}" aria-label="Learned skills">${learned.map(actionButton).join('')}</div>` : ''}</div><div class="potion-actions" role="group" aria-label="Potions">${actionButton('potion0')}${actionButton('potion1')}</div></div>${view.touchHint ? '<p class="combat-touch-hint">Hold an action or enemy for details.<button data-command="dismiss-combat-help" aria-label="Dismiss combat tip">×</button></p>' : ''}`
+  }<details><summary aria-label="Combat log" title="Combat log">${icon('journal')}</summary><ol class="combat-log" aria-label="Combat log">${s.log.map((l) => `<li>${currencyText(l)}</li>`).join('')}</ol></details><p id="notice" role="status">${currencyText(view.notice)}</p>`;
 }

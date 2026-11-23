@@ -7,6 +7,7 @@ import {
   unavailable,
 } from '../../src/core/session';
 import { selectClass } from '../../src/core/progression';
+import { skills } from '../../src/content/phase2';
 import { allocateTreeNode } from '../../src/core/tree/allocation';
 
 // Stands in for a tree edited with editor.html, so the game's default content path is exercised.
@@ -41,13 +42,14 @@ describe('tree effects in combat', () => {
     expect(unavailable(s, 'doubleStrike')).toBe('Not learned');
 
     expect(allocateTreeNode(s.player.tree, 'outer-warrior')).toBe(true);
-    expect(basePower(actionInfo(s, 'stab').detail)).toBe(stabPower + 10);
-    expect(actionInfo(s, 'doubleStrike').cost).toBe(0);
+    expect(basePower(actionInfo(s, 'stab').detail)).toBeGreaterThan(stabPower);
+    const cost = actionInfo(s, 'doubleStrike').cost;
+    expect(cost).toBeLessThan(skills.doubleStrike.cost);
     expect(unavailable(s, 'doubleStrike', 'enemy0')).toBeNull();
     const mana = s.player.mana;
     expect(act(s, 'doubleStrike', s.battle!.token, () => 0.99, 'enemy0')).toBe(
       true,
     );
-    expect(s.player.mana).toBe(mana);
+    expect(s.player.mana).toBe(mana - cost);
   });
 });

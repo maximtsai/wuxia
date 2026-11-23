@@ -6,6 +6,8 @@ import {
   effectiveSkill,
   selectClass,
   skillRank,
+  techniqueNode,
+  xpToNext,
 } from '../../src/core/progression';
 import {
   act,
@@ -21,7 +23,7 @@ import {
 function avengerBattle() {
   const s = newSession();
   selectClass(s.player, 'warrior');
-  s.player.ranks.avenger = 1;
+  s.player.tree.allocated.push(techniqueNode('avenger')!);
   s.player.speed = 100;
   expect(beginBattle(s)).toBe(true);
   for (const enemy of s.battle!.enemies) {
@@ -67,7 +69,9 @@ describe('limited-use techniques', () => {
   it('the Avenger tree node grants the skill and its child node adds a use', () => {
     const s = newSession();
     selectClass(s.player, 'warrior');
-    addExperience(s.player, 50 + 100 + 150);
+    // The Avenger node opens at Avenger's level.
+    while (s.player.level < skills.avenger.level)
+      addExperience(s.player, xpToNext(s.player.level));
     expect(skillRank(s.player, 'avenger')).toBe(0);
     expect(allocateNode(s.player, 'avenger-third-use')).toBe(false);
     expect(allocateNode(s.player, 'outer-warrior')).toBe(true);

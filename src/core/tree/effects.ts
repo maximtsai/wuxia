@@ -37,7 +37,10 @@ export function treeModifiers(
     flags: new Set(),
   };
   if (!tree || !Array.isArray(tree.allocated)) return mods;
-  for (const id of tree.allocated) {
+  // Your class origin is always yours (it grants the class starter); then
+  // every node you have allocated.
+  const origin = tree.origin ? index.originByClass[tree.origin] : undefined;
+  for (const id of origin ? [origin, ...tree.allocated] : tree.allocated) {
     const node: TreeNodeDefinition | undefined = index.byId[id];
     if (!node) continue;
     for (const effect of node.effects)

@@ -5,17 +5,34 @@
       "name": "Wanderer origin",
       "kind": "origin",
       "region": "center",
-      "position": { "x": 0, "y": 0 },
-      "connections": ["inner-warrior", "inner-qi", "inner-swiftblade"],
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "connections": [
+        "inner-warrior",
+        "inner-qi",
+        "inner-swiftblade",
+        "shuriken-ii"
+      ],
       "origin": "balanced",
-      "effects": []
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "shuriken",
+          "rank": 1
+        }
+      ]
     },
     {
       "id": "inner-warrior",
       "name": "Warrior approach",
       "kind": "passive",
       "region": "warrior",
-      "position": { "x": -1, "y": 1 },
+      "position": {
+        "x": -1,
+        "y": 1
+      },
       "connections": ["origin-wanderer", "origin-warrior"],
       "placeholder": true,
       "effects": []
@@ -25,7 +42,10 @@
       "name": "Qi approach",
       "kind": "passive",
       "region": "qi",
-      "position": { "x": 0, "y": -1 },
+      "position": {
+        "x": 0,
+        "y": -1
+      },
       "connections": ["origin-wanderer", "origin-qi"],
       "placeholder": true,
       "effects": []
@@ -35,7 +55,10 @@
       "name": "Windstep approach",
       "kind": "passive",
       "region": "swiftblade",
-      "position": { "x": 1, "y": 1 },
+      "position": {
+        "x": 1,
+        "y": 1
+      },
       "connections": ["origin-wanderer", "origin-swiftblade"],
       "placeholder": true,
       "effects": []
@@ -45,57 +68,96 @@
       "name": "Warrior origin",
       "kind": "origin",
       "region": "warrior",
-      "position": { "x": -2, "y": 2 },
+      "position": {
+        "x": -2,
+        "y": 2
+      },
       "connections": [
         "inner-warrior",
         "outer-warrior",
         "bridge-iron-body",
-        "bridge-weapon-tempo"
+        "bridge-weapon-tempo",
+        "stab-ii",
+        "technique-doubleStrike",
+        "technique-verticalStrike"
       ],
       "origin": "warrior",
-      "effects": []
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "stab",
+          "rank": 1
+        }
+      ]
     },
     {
       "id": "origin-qi",
       "name": "Cultivator origin",
       "kind": "origin",
       "region": "qi",
-      "position": { "x": 0, "y": -2 },
+      "position": {
+        "x": 0,
+        "y": -2
+      },
       "connections": [
         "inner-qi",
         "outer-qi",
         "bridge-iron-body",
-        "bridge-shadow-arts"
+        "bridge-shadow-arts",
+        "charge-ii",
+        "technique-energyShot",
+        "technique-energyField"
       ],
       "origin": "caster",
-      "effects": []
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "charge",
+          "rank": 1
+        }
+      ]
     },
     {
       "id": "origin-swiftblade",
       "name": "Windstep origin",
       "kind": "origin",
       "region": "swiftblade",
-      "position": { "x": 2, "y": 2 },
+      "position": {
+        "x": 2,
+        "y": 2
+      },
       "connections": [
         "inner-swiftblade",
         "outer-swiftblade",
         "bridge-shadow-arts",
-        "bridge-weapon-tempo"
+        "bridge-weapon-tempo",
+        "shadowBlend-ii",
+        "technique-speedStrike"
       ],
       "origin": "shadow",
-      "effects": []
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "shadowBlend",
+          "rank": 1
+        }
+      ]
     },
     {
       "id": "outer-warrior",
       "name": "Advanced Warrior path",
       "kind": "passive",
       "region": "warrior",
-      "position": { "x": -3, "y": 3 },
+      "position": {
+        "x": -3,
+        "y": 3
+      },
       "connections": [
         "origin-warrior",
         "capstone-warrior",
         "technique-avenger",
-        "technique-cut-down"
+        "technique-cut-down",
+        "technique-innerStrength"
       ],
       "placeholder": true,
       "effects": []
@@ -105,8 +167,16 @@
       "name": "Advanced Qi path",
       "kind": "passive",
       "region": "qi",
-      "position": { "x": 0, "y": -3 },
-      "connections": ["origin-qi", "capstone-qi"],
+      "position": {
+        "x": 0,
+        "y": -3
+      },
+      "connections": [
+        "origin-qi",
+        "capstone-qi",
+        "technique-blastFire",
+        "technique-heal"
+      ],
       "placeholder": true,
       "effects": []
     },
@@ -115,8 +185,16 @@
       "name": "Advanced Windstep path",
       "kind": "passive",
       "region": "swiftblade",
-      "position": { "x": 3, "y": 3 },
-      "connections": ["origin-swiftblade", "capstone-swiftblade"],
+      "position": {
+        "x": 3,
+        "y": 3
+      },
+      "connections": [
+        "origin-swiftblade",
+        "capstone-swiftblade",
+        "technique-shadowStrike",
+        "technique-shadowReplicate"
+      ],
       "placeholder": true,
       "effects": []
     },
@@ -125,7 +203,10 @@
       "name": "Warrior capstone placeholder",
       "kind": "vow",
       "region": "warrior",
-      "position": { "x": -4, "y": 4 },
+      "position": {
+        "x": -4,
+        "y": 4
+      },
       "connections": ["outer-warrior"],
       "placeholder": true,
       "effects": []
@@ -135,8 +216,11 @@
       "name": "Qi capstone placeholder",
       "kind": "vow",
       "region": "qi",
-      "position": { "x": 0, "y": -4 },
-      "connections": ["outer-qi"],
+      "position": {
+        "x": 0,
+        "y": -4
+      },
+      "connections": ["outer-qi", "technique-annihilate"],
       "placeholder": true,
       "effects": []
     },
@@ -145,7 +229,10 @@
       "name": "Windstep capstone placeholder",
       "kind": "vow",
       "region": "swiftblade",
-      "position": { "x": 4, "y": 4 },
+      "position": {
+        "x": 4,
+        "y": 4
+      },
       "connections": ["outer-swiftblade"],
       "placeholder": true,
       "effects": []
@@ -155,7 +242,10 @@
       "name": "Iron-body bridge",
       "kind": "passive",
       "region": "iron-body",
-      "position": { "x": -2, "y": 0 },
+      "position": {
+        "x": -2,
+        "y": 0
+      },
       "connections": ["origin-warrior", "origin-qi"],
       "placeholder": true,
       "effects": []
@@ -165,7 +255,10 @@
       "name": "Shadow-arts bridge",
       "kind": "passive",
       "region": "shadow-arts",
-      "position": { "x": 2, "y": 0 },
+      "position": {
+        "x": 2,
+        "y": 0
+      },
       "connections": ["origin-qi", "origin-swiftblade"],
       "placeholder": true,
       "effects": []
@@ -175,7 +268,10 @@
       "name": "Weapon-tempo bridge",
       "kind": "passive",
       "region": "weapon-tempo",
-      "position": { "x": 0, "y": 3 },
+      "position": {
+        "x": 0,
+        "y": 3
+      },
       "connections": ["origin-swiftblade", "origin-warrior"],
       "placeholder": true,
       "effects": []
@@ -186,9 +282,18 @@
       "description": "Unlocks Avenger: deal 250% of your missing Life to one enemy.",
       "kind": "technique",
       "region": "warrior",
-      "position": { "x": -4, "y": 2.5 },
+      "position": {
+        "x": -4,
+        "y": 2.5
+      },
       "connections": ["outer-warrior", "avenger-third-use"],
-      "effects": [{ "type": "grantSkill", "skill": "avenger", "rank": 1 }]
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "avenger",
+          "rank": 1
+        }
+      ]
     },
     {
       "id": "avenger-third-use",
@@ -196,7 +301,10 @@
       "description": "Avenger gains a third use per encounter.",
       "kind": "mastery",
       "region": "warrior",
-      "position": { "x": -5, "y": 2 },
+      "position": {
+        "x": -5,
+        "y": 2
+      },
       "connections": ["technique-avenger"],
       "effects": [
         {
@@ -213,9 +321,22 @@
       "description": "Unlocks Cut Down: strike one enemy for 20% of its current Life.",
       "kind": "technique",
       "region": "warrior",
-      "position": { "x": -2, "y": 4 },
-      "connections": ["outer-warrior", "cut-down-deeper"],
-      "effects": [{ "type": "grantSkill", "skill": "split", "rank": 1 }]
+      "position": {
+        "x": -2,
+        "y": 4
+      },
+      "connections": [
+        "outer-warrior",
+        "cut-down-deeper",
+        "technique-execution"
+      ],
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "split",
+          "rank": 1
+        }
+      ]
     },
     {
       "id": "cut-down-deeper",
@@ -223,7 +344,10 @@
       "description": "Cut Down deals 25% of the target's current Life instead of 20%.",
       "kind": "mastery",
       "region": "warrior",
-      "position": { "x": -1.5, "y": 5 },
+      "position": {
+        "x": -1.5,
+        "y": 5
+      },
       "connections": ["technique-cut-down"],
       "effects": [
         {
@@ -233,6 +357,462 @@
           "amount": 5
         }
       ]
+    },
+    {
+      "id": "shuriken-ii",
+      "name": "Flying Blades II",
+      "description": "Flying Blades rises to rank 2. Other paths learn Flying Blades here.",
+      "kind": "mastery",
+      "region": "center",
+      "position": {
+        "x": 0.95,
+        "y": -0.45
+      },
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "shuriken",
+          "rank": 2
+        }
+      ],
+      "connections": ["origin-wanderer"]
+    },
+    {
+      "id": "stab-ii",
+      "name": "Stab II",
+      "description": "Stab rises to rank 2. Other paths learn Stab here.",
+      "kind": "mastery",
+      "region": "warrior",
+      "position": {
+        "x": -3.5,
+        "y": 0.55
+      },
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "stab",
+          "rank": 2
+        }
+      ],
+      "connections": ["origin-warrior"]
+    },
+    {
+      "id": "charge-ii",
+      "name": "Gather Qi II",
+      "description": "Gather Qi rises to rank 2. Other paths learn Gather Qi here.",
+      "kind": "mastery",
+      "region": "qi",
+      "position": {
+        "x": 1.1,
+        "y": -1.5
+      },
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "charge",
+          "rank": 2
+        }
+      ],
+      "connections": ["origin-qi"]
+    },
+    {
+      "id": "shadowBlend-ii",
+      "name": "Lightfoot Steps II",
+      "description": "Lightfoot Steps rises to rank 2. Other paths learn Lightfoot Steps here.",
+      "kind": "mastery",
+      "region": "swiftblade",
+      "position": {
+        "x": 2.7,
+        "y": 0.8
+      },
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "shadowBlend",
+          "rank": 2
+        }
+      ],
+      "connections": ["origin-swiftblade"]
+    },
+    {
+      "id": "technique-doubleStrike",
+      "name": "Double Strike",
+      "description": "Unlocks Double Strike. Strike one enemy twice.",
+      "kind": "technique",
+      "region": "warrior",
+      "position": {
+        "x": -3.3,
+        "y": 1.7
+      },
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "doubleStrike",
+          "rank": 1
+        }
+      ],
+      "connections": ["origin-warrior", "doubleStrike-ii"]
+    },
+    {
+      "id": "doubleStrike-ii",
+      "name": "Double Strike II",
+      "description": "Double Strike rises to rank 2.",
+      "kind": "mastery",
+      "region": "warrior",
+      "position": {
+        "x": -4.4,
+        "y": 1.1
+      },
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "doubleStrike",
+          "rank": 2
+        }
+      ],
+      "connections": ["technique-doubleStrike"]
+    },
+    {
+      "id": "technique-verticalStrike",
+      "name": "Vertical Strike",
+      "description": "Unlocks Vertical Strike. Extra damage against shields.",
+      "kind": "technique",
+      "region": "warrior",
+      "position": {
+        "x": -0.9,
+        "y": 2.5
+      },
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "verticalStrike",
+          "rank": 1
+        }
+      ],
+      "connections": ["origin-warrior", "verticalStrike-ii"]
+    },
+    {
+      "id": "verticalStrike-ii",
+      "name": "Vertical Strike II",
+      "description": "Vertical Strike rises to rank 2.",
+      "kind": "mastery",
+      "region": "warrior",
+      "position": {
+        "x": -0.6,
+        "y": 3.7
+      },
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "verticalStrike",
+          "rank": 2
+        }
+      ],
+      "connections": ["technique-verticalStrike"]
+    },
+    {
+      "id": "technique-innerStrength",
+      "name": "Inner Strength",
+      "description": "Unlocks Inner Strength. +5 physical damage scaling per rank.",
+      "kind": "technique",
+      "region": "warrior",
+      "position": {
+        "x": -5.1,
+        "y": 3.5
+      },
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "innerStrength",
+          "rank": 1
+        }
+      ],
+      "connections": ["outer-warrior"]
+    },
+    {
+      "id": "technique-execution",
+      "name": "Execution",
+      "description": "Unlocks Execution. Four physical hits against a single enemy.",
+      "kind": "technique",
+      "region": "warrior",
+      "position": {
+        "x": -3,
+        "y": 5.2
+      },
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "execution",
+          "rank": 1
+        }
+      ],
+      "connections": ["technique-cut-down"]
+    },
+    {
+      "id": "technique-energyShot",
+      "name": "Qi Strike",
+      "description": "Unlocks Qi Strike. Qi damage, reduced by Qi Resistance.",
+      "kind": "technique",
+      "region": "qi",
+      "position": {
+        "x": -1.2,
+        "y": -2.5
+      },
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "energyShot",
+          "rank": 1
+        }
+      ],
+      "connections": ["origin-qi", "energyShot-ii"]
+    },
+    {
+      "id": "energyShot-ii",
+      "name": "Qi Strike II",
+      "description": "Qi Strike rises to rank 2.",
+      "kind": "mastery",
+      "region": "qi",
+      "position": {
+        "x": -2.3,
+        "y": -2.9
+      },
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "energyShot",
+          "rank": 2
+        }
+      ],
+      "connections": ["technique-energyShot"]
+    },
+    {
+      "id": "technique-energyField",
+      "name": "Energy Field",
+      "description": "Unlocks Energy Field. +7 qi damage scaling per rank.",
+      "kind": "technique",
+      "region": "qi",
+      "position": {
+        "x": 1.2,
+        "y": -2.6
+      },
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "energyField",
+          "rank": 1
+        }
+      ],
+      "connections": ["origin-qi", "technique-manaBomb"]
+    },
+    {
+      "id": "technique-manaBomb",
+      "name": "Qi Burst",
+      "description": "Unlocks Qi Burst. Spend all remaining Qi to damage every enemy.",
+      "kind": "technique",
+      "region": "qi",
+      "position": {
+        "x": 2.4,
+        "y": -3.1
+      },
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "manaBomb",
+          "rank": 1
+        }
+      ],
+      "connections": ["technique-energyField"]
+    },
+    {
+      "id": "technique-blastFire",
+      "name": "Blast Fire",
+      "description": "Unlocks Blast Fire. Hit all enemies twice and Burn for two of their turns.",
+      "kind": "technique",
+      "region": "qi",
+      "position": {
+        "x": -1.2,
+        "y": -3.7
+      },
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "blastFire",
+          "rank": 1
+        }
+      ],
+      "connections": ["outer-qi", "blastFire-ii", "technique-annihilate"]
+    },
+    {
+      "id": "blastFire-ii",
+      "name": "Blast Fire II",
+      "description": "Blast Fire rises to rank 2.",
+      "kind": "mastery",
+      "region": "qi",
+      "position": {
+        "x": -2.3,
+        "y": -4.1
+      },
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "blastFire",
+          "rank": 2
+        }
+      ],
+      "connections": ["technique-blastFire"]
+    },
+    {
+      "id": "technique-heal",
+      "name": "Heal",
+      "description": "Unlocks Heal. Restore Life. Heals more with each rank.",
+      "kind": "technique",
+      "region": "qi",
+      "position": {
+        "x": 1.2,
+        "y": -3.8
+      },
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "heal",
+          "rank": 1
+        }
+      ],
+      "connections": ["outer-qi", "heal-ii"]
+    },
+    {
+      "id": "heal-ii",
+      "name": "Heal II",
+      "description": "Heal rises to rank 2.",
+      "kind": "mastery",
+      "region": "qi",
+      "position": {
+        "x": 2.2,
+        "y": -4.5
+      },
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "heal",
+          "rank": 2
+        }
+      ],
+      "connections": ["technique-heal"]
+    },
+    {
+      "id": "technique-annihilate",
+      "name": "Annihilate",
+      "description": "Unlocks Annihilate. Three qi hits against a single enemy.",
+      "kind": "technique",
+      "region": "qi",
+      "position": {
+        "x": -0.8,
+        "y": -5
+      },
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "annihilate",
+          "rank": 1
+        }
+      ],
+      "connections": ["technique-blastFire", "capstone-qi"]
+    },
+    {
+      "id": "technique-speedStrike",
+      "name": "Speed Strike",
+      "description": "Unlocks Speed Strike. Damage scales with Speed instead of Strength.",
+      "kind": "technique",
+      "region": "swiftblade",
+      "position": {
+        "x": 3.3,
+        "y": 1.6
+      },
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "speedStrike",
+          "rank": 1
+        }
+      ],
+      "connections": ["origin-swiftblade", "speedStrike-ii"]
+    },
+    {
+      "id": "speedStrike-ii",
+      "name": "Speed Strike II",
+      "description": "Speed Strike rises to rank 2.",
+      "kind": "mastery",
+      "region": "swiftblade",
+      "position": {
+        "x": 4.4,
+        "y": 1.1
+      },
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "speedStrike",
+          "rank": 2
+        }
+      ],
+      "connections": ["technique-speedStrike"]
+    },
+    {
+      "id": "technique-shadowStrike",
+      "name": "Shadow Strike",
+      "description": "Unlocks Shadow Strike. Damage and Weaken: target deals 25% less damage for two turns.",
+      "kind": "technique",
+      "region": "swiftblade",
+      "position": {
+        "x": 4.3,
+        "y": 2.8
+      },
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "shadowStrike",
+          "rank": 1
+        }
+      ],
+      "connections": ["outer-swiftblade", "shadowStrike-ii"]
+    },
+    {
+      "id": "shadowStrike-ii",
+      "name": "Shadow Strike II",
+      "description": "Shadow Strike rises to rank 2.",
+      "kind": "mastery",
+      "region": "swiftblade",
+      "position": {
+        "x": 5.4,
+        "y": 2.4
+      },
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "shadowStrike",
+          "rank": 2
+        }
+      ],
+      "connections": ["technique-shadowStrike"]
+    },
+    {
+      "id": "technique-shadowReplicate",
+      "name": "Shadow Replicate",
+      "description": "Unlocks Shadow Replicate. Summon a shadow ally. It joins the fight next round, and enemies can attack it.",
+      "kind": "technique",
+      "region": "swiftblade",
+      "position": {
+        "x": 3,
+        "y": 4.7
+      },
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "shadowReplicate",
+          "rank": 1
+        }
+      ],
+      "connections": ["outer-swiftblade"]
     }
   ]
 }

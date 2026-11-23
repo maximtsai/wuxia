@@ -1,20 +1,104 @@
 import { describe, expect, it } from 'vitest';
+import { bar, capsule, disc, sides } from '../../src/game/characters/inkShapes';
 import { solveLeg } from '../../src/game/characters/kinematics';
-import {
-  cycleDistance,
-  FOOT,
-  footRange,
-  HIP_HEIGHT,
-  hipOffset,
-  samplePose,
-  type Foot,
-} from '../../src/game/characters/poses';
+import { npcPresentation } from '../../src/game/characters/npcPresentation';
+import { ladleArm } from '../../src/game/characters/outfitMotion';
 
-const REACH = 54 + 54;
-const walk = (cycle: number, stride = 1) =>
-  samplePose('walk', cycle, 'balanced', { stride });
-const span = (p: ReturnType<typeof walk>, foot: Foot, near: boolean) =>
-  Math.hypot(foot.x - hipOffset(p.twist, near), foot.y - (HIP_HEIGHT + p.y));
+describe('cheap ink shapes', () => {
+  const collect = () => {
+    const triangles: number[][] = [];
+    return {
+      triangles,
+      fillTriangle: (...t: number[]) => void triangles.push(t),
+    };
+  };
+  const area = (t: number[]) =>
+    Math.abs((t[2] - t[0]) * (t[5] - t[1]) - (t[4] - t[0]) * (t[3] - t[1])) / 2;
+  it('draw a circle as a fan of triangles that fills it', () => {
+    for (const radius of [3, 7, 9.6, 21, 40]) {
+      const g = collect();
+      disc(g, 10, -20, radius);
+      const n = sides(radius);
+      expect(g.triangles).toHaveLength(n - 2);
+      // Every corner lies on the circle, and little of its area is lost.
+      for (const t of g.triangles)
+        for (let i = 0; i < 6; i += 2)
+          expect(Math.hypot(t[i] - 10, t[i + 1] + 20)).toBeCloseTo(radius, 4);
+      const filled = g.triangles.reduce((sum, t) => sum + area(t), 0);
+      expect(filled / (Math.PI * radius * radius)).toBeGreaterThan(0.9);
+      // The flat edges stay within a quarter pixel of the curve.
+      expect(radius * (1 - Math.cos(Math.PI / n))).toBeLessThan(0.25);
+    }
+  });
+  it('draw a limb as one round-ended shape, in far fewer triangles', () => {
+    for (const width of [5, 14, 16, 21]) {
+      const g = collect(),
+        apart = collect();
+      capsule(g, 10, 20, 70, -60, width);
+      bar(apart, 10, 20, 70, -60, width);
+      disc(apart, 10, 20, width / 2);
+      disc(apart, 70, -60, width / 2);
+      // At least three in ten fewer than a bar and two circles.
+      expect(g.triangles.length).toBeLessThanOrEqual(
+        apart.triangles.length * 0.7,
+      );
+      // It covers the bar and both half circles, and nothing beyond them.
+      const r = width / 2,
+        length = Math.hypot(60, 80),
+        whole = length * width + Math.PI * r * r,
+        filled = g.triangles.reduce((sum, t) => sum + area(t), 0);
+      expect(filled / whole).toBeGreaterThan(0.97);
+      expect(filled / whole).toBeLessThanOrEqual(1.0001);
+      for (const t of g.triangles)
+        for (let i = 0; i < 6; i += 2) {
+          // Distance from the corner to the limb's centre line.
+          const along = Math.max(
+              0,
+              Math.min(
+                1,
+                ((t[i] - 10) * 60 + (t[i + 1] - 20) * -80) / length ** 2,
+              ),
+            ),
+            away = Math.hypot(
+              t[i] - (10 + 60 * along),
+              t[i + 1] - (20 - 80 * along),
+            );
+          expect(away).toBeCloseTo(r, 4);
+        }
+    }
+  });
+});
+
+describe('how dressed characters move', () => {
+  it('hangs the cook’s ladle at his side, then swings it up and out', () => {
+    const down = ladleArm(0),
+      up = ladleArm(1);
+    // Down: the hand is below the elbow and the ladle below the hand.
+    expect(down.hand.y).toBeGreaterThan(down.elbow.y);
+    expect(down.bowl.y).toBeGreaterThan(down.hand.y + 30);
+    // Up: the hand is back at shoulder height with the ladle above it.
+    expect(Math.abs(up.hand.y)).toBeLessThan(3);
+    expect(up.bowl.y).toBeLessThan(up.hand.y - 30);
+    // It swings round the outside, never across his body.
+    for (let a = 0; a <= 1; a += 0.1) {
+      const arm = ladleArm(a);
+      expect(arm.hand.x, `hand at ${a}`).toBeGreaterThan(10);
+      expect(arm.bowl.x, `ladle at ${a}`).toBeGreaterThan(10);
+    }
+  });
+});
+
+describe('outfits', () => {
+  it('are worn only by characters who face the viewer', () => {
+    const dressed = Object.entries(npcPresentation).filter(([, p]) => p.outfit);
+    expect(dressed.length).toBeGreaterThan(0);
+    for (const [id, p] of dressed) {
+      // An outfit is drawn only facing the viewer, all but the smith's,
+      // which is worn side-on at his anvil.
+      expect(p.front ?? false, id).toBe(p.outfit!.kind !== 'smith');
+    }
+  });
+});
 
 describe('rig leg placement', () => {
   it('reaches supported foot targets without reversing the knee', () => {
@@ -42,113 +126,5 @@ describe('rig leg placement', () => {
       expect(Number.isFinite(angles.thigh)).toBe(true);
       expect(Number.isFinite(angles.shin)).toBe(true);
     }
-  });
-});
-
-describe('walk cycle', () => {
-  it('sweeps a planted foot at exactly the distance the cycle covers', () => {
-    // Driving the cycle with any other divisor is what made the feet skate.
-    for (const stride of [0, 0.5, 1]) {
-      const step = 1e-4;
-      for (const cycle of [0.1, 0.3, 0.5]) {
-        const moved =
-          walk(cycle + step, stride).feet.near.x -
-          walk(cycle, stride).feet.near.x;
-        expect(-moved / step).toBeCloseTo(cycleDistance(stride), 3);
-      }
-    }
-  });
-  it('keeps a foot in contact without ever sinking through the floor', () => {
-    // Once the foot rolls over the ball, the toe tip is the contact point, not
-    // the ankle -- that is what the ankle lift in `step` pays for.
-    const contact = (f: Foot) =>
-      f.y + (f.toe > 0 ? Math.sin((f.toe * Math.PI) / 180) * FOOT : 0);
-    for (let i = 0; i < 200; i++) {
-      const p = walk(i / 200);
-      // Negative y is up, so the planted foot is the lower-lying of the two.
-      const points = [contact(p.feet.near), contact(p.feet.far)];
-      expect(Math.max(...points)).toBeCloseTo(-7, 9);
-      expect(Math.min(...points)).toBeLessThanOrEqual(-7 + 1e-9);
-    }
-  });
-  it('never asks a leg to stretch past its reach', () => {
-    for (const stride of [0, 0.5, 1])
-      for (let i = 0; i < 100; i++) {
-        const p = walk(i / 100, stride);
-        expect(span(p, p.feet.near, true)).toBeLessThan(REACH);
-        expect(span(p, p.feet.far, false)).toBeLessThan(REACH);
-      }
-  });
-  it('lands the leading leg almost straight, softer through stance', () => {
-    const knee = (c: number) => {
-      const p = walk(c),
-        f = p.feet.near;
-      return solveLeg(
-        f.x - hipOffset(p.twist, true),
-        f.y - (HIP_HEIGHT + p.y),
-        54,
-        54,
-      ).shin;
-    };
-    expect(knee(0)).toBeLessThan(9); // heel strike at full extension
-    expect(knee(0.25)).toBeGreaterThan(knee(0)); // mid-stance keeps a soft knee
-    expect(knee(0.25)).toBeLessThan(15); // but not a crouch
-  });
-  it('keeps a standing knee only softly bent', () => {
-    const p = samplePose('idle', 0, 'balanced'),
-      f = p.feet.near;
-    const { shin } = solveLeg(
-      f.x - hipOffset(0, true),
-      f.y - (HIP_HEIGHT + p.y),
-      54,
-      54,
-    );
-    expect(shin).toBeLessThan(22);
-  });
-  it('bends the lifted knee well before the foot swings through', () => {
-    const knee = (c: number) => {
-      const p = walk(c),
-        f = p.feet.near;
-      return solveLeg(
-        f.x - hipOffset(p.twist, true),
-        f.y - (HIP_HEIGHT + p.y),
-        54,
-        54,
-      ).shin;
-    };
-    // The near foot lifts at 0.6; a third of the way through its swing the
-    // heel is up behind and the knee is folded far more than at landing.
-    expect(knee(0.72)).toBeGreaterThan(45);
-    expect(knee(0.72)).toBeGreaterThan(knee(0.95) + 25);
-  });
-  it('lifts the pelvis over mid-stance and drops it through double support', () => {
-    // Negative y is higher. Double support sits at cycle 0 and 0.5; each leg's
-    // single-support midpoint is a quarter cycle later.
-    expect(walk(0.3).y).toBeLessThan(walk(0).y);
-    expect(walk(0.8).y).toBeLessThan(walk(0.5).y);
-    expect(Math.abs(walk(0.3).y)).toBeGreaterThan(1);
-  });
-  it('rolls the foot continuously from toe-off round to heel strike', () => {
-    const near = (c: number) => walk(c).feet.near;
-    expect(near(0).toe).toBeLessThan(-15); // heel strike, toe up
-    expect(Math.abs(near(0.25).toe)).toBeLessThan(1e-9); // flat through mid-stance
-    expect(near(0.599).toe).toBeGreaterThan(30); // toe-off over the ball
-    for (let i = 1; i < 400; i++)
-      expect(
-        Math.abs(near(i / 400).toe - near((i - 1) / 400).toe),
-      ).toBeLessThan(6);
-  });
-  it('swings each arm opposite its own leg', () => {
-    // Near foot leads at cycle 0, so the near arm must be furthest back there.
-    expect(walk(0).arms.near.upper).toBeGreaterThan(walk(0.5).arms.near.upper);
-    expect(walk(0).arms.far.upper).toBeLessThan(walk(0.5).arms.far.upper);
-    expect(walk(0).feet.near.x).toBeGreaterThan(walk(0.5).feet.near.x);
-    // Shoulders counter-rotate against the pelvis rather than tracking it.
-    expect(Math.sign(walk(0).twist)).toBe(-Math.sign(walk(0.5).twist));
-  });
-  it('scales the step with the stride so slow travel takes small steps', () => {
-    expect(footRange(0)).toBeLessThan(footRange(1));
-    expect(cycleDistance(0)).toBeLessThan(cycleDistance(1));
-    expect(cycleDistance(2)).toBe(cycleDistance(1));
   });
 });

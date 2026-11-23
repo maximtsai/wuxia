@@ -1,0 +1,37 @@
+{
+  "atlasFrames": 101,
+  "metadataUnchanged": true,
+  "generatedDishFrames": [
+    "dish-rice-ball",
+    "dish-dumplings",
+    "dish-noodles",
+    "dish-fish",
+    "dish-feast"
+  ],
+  "unchangedVectorDefinitions": 96,
+  "rasterNote": "Re-exporting SVG in the browser introduces small antialiasing differences. All 96 non-food vector definitions and every frame rectangle are unchanged.",
+  "captures": [
+    {
+      "phase": "before",
+      "width": 1600,
+      "height": 900,
+      "errors": [],
+      "overflow": false
+    },
+    {
+      "phase": "after",
+      "width": 1600,
+      "height": 900,
+      "errors": [],
+      "overflow": false
+    },
+    {
+      "phase": "phone",
+      "width": 844,
+      "height": 390,
+      "errors": [],
+      "overflow": false
+    }
+  ],
+  "selection": "All five dishes inspected successfully on desktop and landscape phone."
+}

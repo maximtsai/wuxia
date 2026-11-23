@@ -1,13 +1,32 @@
 import { roomArt, roomArtFiles, type RoomArt } from '../../content/roomArt';
-import { currencyText } from '../ui/currency';
 import { RoomAtmosphere } from './RoomAtmosphere';
 import { showWalkMarker } from '../ui/walkMarker';
 import { combatArt } from '../../content/combatArt';
-import { loadPreferences, savePreferences } from '../../platform/preferences';
+import {
+  applyPreferences,
+  loadPreferences,
+  savePreferences,
+  UI_SIZES,
+  type Preferences,
+} from '../../platform/preferences';
+import { SettingsPanel } from '../ui/settingsPanel';
 import { classSelection, previewClassInPlace } from '../classSelection';
-import { CharacterStage } from '../characters/CharacterStage';
+import {
+  CharacterStage,
+  HEAVY_HIT,
+  type Landed,
+} from '../characters/CharacterStage';
+import { buzz } from '../../platform/device';
+import { reducedMotion } from '../characters/HumanoidRig';
+import { typedLine } from '../ui/dialogueBox';
 import { PhaseAudio } from '../phaseAudio';
+import { Music } from '../music';
+import { GamepadInput } from '../gamepad';
+import { Hints } from '../ui/hints';
 import { preloadSfx, Sfx, type SoundName } from '../sfx';
+import { Feedback, visible, type Tone } from '../ui/feedback';
+import { icon, potionFrames } from '../icons';
+import { sprite } from '../ui/atlas';
 
 import {
   rooms,
@@ -15,27 +34,39 @@ import {
   doorwayInteractRadius,
   type ExitDirection,
   type RoomId,
-  interactables,
   nearestInteractable,
+  roomObjects,
   serviceSpot,
   standSpot,
   type Interactable,
   roomBounds,
+  ERRAND_REWARD,
+  TEA_BONUS,
+  SWORDSMAN_GIFT,
 } from '../../content/world';
 import {
   travel,
   travelReason,
   nearbyDoorway,
   delivery,
-  buyWeapon,
+  errand,
+  tea,
+  swordGift,
+  buyItem,
+  buyReason,
+  sellerHere,
 } from '../../core/world';
 import Phaser from 'phaser';
 import {
   theme,
-  type WeaponId,
   type PotionId,
   foods,
+  potions,
+  isItem,
+  itemKind,
   type FoodId,
+  type ItemId,
+  type ItemKind,
 } from '../../content/catalog';
 import {
   classes,
@@ -48,10 +79,10 @@ import {
 } from '../../content/phase2';
 import {
   beginBattle,
-  retryPrepared,
-  refill,
   buyPotion,
-  slotPotion,
+  equipPotion,
+  unequipPotion,
+  swapPotionSlots,
   equip,
   move,
   newSession,
@@ -63,14 +94,20 @@ import {
 } from '../../core/session';
 import { dispatchCombatCommand } from '../../core/combat/commands';
 import {
+  freeSkillPoints,
   selectClass,
   chooseStat,
-  learn,
   respec,
   skillRank,
   allocateNode,
   treeNodeReason,
+  takeOff,
+  sellItem,
+  sellReason,
+  bagFull,
+  wearReason,
 } from '../../core/progression';
+import { gearDrag } from '../ui/gearDrag';
 import {
   AUTOSAVE_KEY,
   load,
@@ -81,10 +118,32 @@ import {
   type StoragePort,
 } from '../../platform/save';
 import { frameSeconds } from '../../core/time';
+import {
+  enemyReach,
+  enemyX,
+  floatingUi,
+  INTENT_Y,
+  NAME_Y,
+} from '../battleLayout';
 import { combatPanel } from '../ui/combatPanel';
+import {
+  detailMarkup,
+  intentDetail,
+  type CombatDetail,
+} from '../ui/combatDetails';
 import { levelUpPopup } from '../ui/levelUpPopup';
 import { type Menu } from '../ui/menus';
+import type { ShopPrompt } from '../ui/shops';
+import { bottleDrag } from '../ui/bottleDrag';
 import { overworldHud, type OverworldView } from '../ui/overworldHud';
+import { talks } from '../../content/dialogue';
+import {
+  advanceTalk,
+  beginTalk,
+  chooseTalk,
+  talkChoices,
+  type TalkState,
+} from '../../core/dialogue';
 import { doorwayHint, doorwaySigns, exitsFrom } from '../ui/doorwaySigns';
 import { drawCanvas, type CanvasDecoration } from './canvas';
 /** The state the sound cues compare between renders. */
@@ -96,19 +155,32 @@ interface Heard {
   gold: number;
   charges: number;
   points: number;
+  life: number;
+  mana: number;
+  energy: number;
   menu: Menu | null;
   card: Interactable | null;
   options: boolean;
 }
-/** Game units walked per footstep (walking covers 270 a second). */
-const STRIDE = 95;
+/**
+ * Game units per footstep: one jog step at full stride (the overworld covers
+ * 378 a second, about 3.3 steps), so each sound lands with a foot.
+ */
+const STRIDE = 113;
 const SAVED = 'Progress saved on this browser.';
+const COMBAT_HELP_KEY = 'wandering-path.combat-touch-help';
+function needsCombatHelp() {
+  try {
+    return localStorage.getItem(COMBAT_HELP_KEY) !== 'seen';
+  } catch {
+    return true;
+  }
+}
 /** Commands that never click: combat, and ones whose result has its own sound. */
 const QUIET = new Set([
   'use',
   'target',
   'return',
-  'retry',
   'interact',
   'options',
   'close-card',
@@ -116,15 +188,23 @@ const QUIET = new Set([
 /** Commands that do something; one that made no sound was refused. */
 const ACTIONS = new Set([
   'buy',
-  'buy-weapon',
+  'swap',
+  'buy-item',
+  'gear-sell-confirm',
   'eat',
-  'refill',
   'rest',
-  'learn',
   'tree-allocate',
   'stat',
   'fight',
 ]);
+
+/** Each class card answers a click with its own sound. */
+const CLASS_SOUNDS: Record<ClassId, SoundName> = {
+  warrior: 'hit-heavy', // a heavy strike
+  caster: 'qi-cast', // something magical
+  shadow: 'dodge', // a quick dodge
+  balanced: 'swing', // a weapon swish
+};
 
 /** True while a dev jump link is in use: saves are not written. */
 let sandboxed = false;
@@ -147,7 +227,11 @@ export class SliceScene extends Phaser.Scene {
   private session = newSession();
   private graphics!: Phaser.GameObjects.Graphics;
   private labels: CanvasDecoration[] = [];
-  private pending: { command: string; value?: string } | null = null;
+  private pending: {
+    command: string;
+    value?: string;
+    spot: { x: number; y: number };
+  } | null = null;
   private target: { x: number; y: number } | null = null;
   private keys = new Set<string>();
   private paused = false;
@@ -161,11 +245,26 @@ export class SliceScene extends Phaser.Scene {
   private optionsOpen = false;
   private respecOpen = false;
   private treeSelected: string | null = null;
+  private foodSelected: FoodId = 'riceBall';
+  /** The seller's open question: buy a draught, or pick a bottle to replace. */
+  private shopPrompt: ShopPrompt | null = null;
+  /** Equipment shop: the sell slot is armed, or an item awaits a sell answer. */
+  private sellMode = false;
+  /** Which equipment seller the shop is open with (two share the Master Forge). */
+  private seller: string | null = null;
+  private selling: ItemId | null = null;
   private characters!: CharacterStage;
   private audio = new PhaseAudio(loadPreferences(localStorage));
   private sfx!: Sfx;
+  private music!: Music;
   /** What the last render showed, for the sounds of what changed since. */
   private heard: Heard | null = null;
+  /** Glows, shakes and flying rewards over the interface. */
+  private fx!: Feedback;
+  /** What opened since the last render, so the HUD animates it in once. */
+  private fresh = { menu: false, options: false, card: false, notice: false };
+  /** Effects found by `listen()`, played once the new panel is on screen. */
+  private effects: (() => void)[] = [];
   /** A sound already played for the current command. */
   private soundPlayed = false;
   private commandDepth = 0;
@@ -175,14 +274,48 @@ export class SliceScene extends Phaser.Scene {
   private previewClass: ClassId | null = null;
   /** True while blows are still landing on screen; actions wait for them. */
   private settling = false;
+  /** Enemy under the pointer in a fight, whose name and move are shown. */
+  private hovered: string | null = null;
+  /** Milliseconds this fight has been on screen, for the stage plaque. */
+  private fightAge = 0;
   /** A long press on a touch action shows its details instead of using it. */
   private suppressClick = false;
+  private touchHint = needsCombatHelp();
   /** Shown on a new game until the player first moves. */
   private walkHint = false;
   /** Set when a menu opens so its main action takes focus. */
   private focusMenu = false;
+  /** The conversation on screen while the `dialogue` menu is open. */
+  private talk: TalkState | null = null;
+  /** How often each character has been talked to, per game in progress: a
+   * new game or a loaded save is a new session, and starts the count over. */
+  private talkedTo = new WeakMap<object, Map<string, number>>();
+  /** The line last drawn, so each line writes itself out only once. */
+  private talkDrawn: TalkState | null = null;
+  /** When the line on show began typing, and for how long it types (ms). */
+  private talkTyping = { from: 0, ms: 0 };
   /** 2 when Fast combat is on: animations and enemy turns run twice as fast. */
   private combatSpeed = loadPreferences(localStorage).fastCombat ? 2 : 1;
+  /** Sliders and switches; a dialog beside the panel. */
+  private settings!: SettingsPanel;
+  /** Multiplies --ui-scale and --panel-scale (the Interface size setting). */
+  private uiSize = UI_SIZES[loadPreferences(localStorage).uiSize];
+  private resizeUi = () => {};
+  private gamepad = new GamepadInput(
+    () =>
+      !this.paused &&
+      !this.menu &&
+      !this.interacting &&
+      !this.optionsOpen &&
+      !this.settings.isOpen &&
+      !this.session.battle &&
+      !this.session.levelUp &&
+      !!this.session.player.classId,
+  );
+  /** First-time pointers (see ui/hints.ts). */
+  private hints!: Hints;
+  /** Milliseconds of slow motion left after a fight's final blow. */
+  private slowMotion = 0;
   /** Notices fade after a few seconds. */
   private shownNotice = '';
   private noticeTimer = 0;
@@ -227,7 +360,9 @@ export class SliceScene extends Phaser.Scene {
           this.add
             .image(p.x, p.y, `room-${id}-${p.file}`)
             .setDisplaySize(p.width, p.height)
-            .setDepth(p.behind ? -1 : 10 + (p.y + p.height / 2) / 1000)
+            .setDepth(
+              p.behind ? -1 : 10 + (p.sortY ?? p.y + p.height / 2) / 1000,
+            )
             .setVisible(false),
         ),
       ];
@@ -237,15 +372,27 @@ export class SliceScene extends Phaser.Scene {
       .setDepth(-2)
       .setVisible(false);
     // Combat sounds are timed by the animation, so each lands with its blow.
-    this.characters = new CharacterStage(this, (cue) => this.sfx.play(cue));
+    this.characters = new CharacterStage(
+      this,
+      (cue) => this.sfx.play(cue),
+      (landed) => this.landed(landed),
+    );
     this.events.once('shutdown', () => this.characters.destroy());
     this.atmosphere = new RoomAtmosphere(this, this.roomImages);
     this.events.once('shutdown', () => this.atmosphere.destroy());
     this.panel = document.querySelector<HTMLElement>('#interface')!;
     this.sfx = new Sfx(this, loadPreferences(storage).soundEffects);
+    this.music = new Music(this, loadPreferences(storage).music);
+    this.events.once('shutdown', () => this.music.destroy());
     document.title = theme.title;
     this.graphics = this.add.graphics();
-    this.scale.on('resize', () => this.draw());
+    this.scale.on('resize', () => {
+      this.hovered = null;
+      const detail = this.panel.querySelector('.last-log');
+      detail?.classList.remove('showing-detail');
+      detail?.replaceChildren();
+      this.draw();
+    });
     const abort = new AbortController(),
       options = { signal: abort.signal };
     const unlockAudio = () => this.audio.unlock();
@@ -257,6 +404,39 @@ export class SliceScene extends Phaser.Scene {
       this.panel.parentElement?.classList.remove('returning-to-room');
     };
     this.events.once('shutdown', stopAudio);
+    this.fx = new Feedback();
+    this.events.once('shutdown', () => this.fx.destroy());
+    // HUD sizes follow the stage, not the window. --ui-scale grows with the
+    // square root of the stage's width over the 1600 it is designed at, so a
+    // phone's small stage keeps readable controls (about 0.66 at 693 wide).
+    const stageBox = this.panel.parentElement!;
+    this.resizeUi = () => {
+      const width = stageBox.getBoundingClientRect().width;
+      stageBox.style.setProperty(
+        '--ui-scale',
+        String(
+          Math.max(0.6, Math.min(1.25, Math.sqrt(width / 1600))) * this.uiSize,
+        ),
+      );
+      // Shops and menus are laid out for a stage at least 1280 wide; on a
+      // smaller one (a phone in landscape) they shrink to fit it whole.
+      stageBox.style.setProperty(
+        '--panel-scale',
+        String(Math.max(0.45, Math.min(1, width / 1280)) * this.uiSize),
+      );
+    };
+    const resized = new ResizeObserver(() => this.resizeUi());
+    resized.observe(stageBox);
+    this.settings = new SettingsPanel(stageBox, {
+      read: () => loadPreferences(storage),
+      change: (next) => this.applySettings(next),
+      preview: () => this.play('ui-click'),
+      closed: () => this.render(),
+    });
+    this.events.once('shutdown', () => this.settings.destroy());
+    this.hints = new Hints();
+    this.events.once('shutdown', () => this.hints.destroy());
+    this.events.once('shutdown', () => resized.disconnect());
     this.events.once('destroy', stopAudio);
     this.exitOverlay = document.createElement('div');
     this.exitOverlay.className = 'doorway-signs';
@@ -289,6 +469,10 @@ export class SliceScene extends Phaser.Scene {
       'keydown',
       (e) => {
         if (!this.session.player.classId) return;
+        if (this.settings.isOpen) {
+          if (e.key === 'Escape' && !e.repeat) this.settings.close();
+          return;
+        }
         if (this.session.levelUp) {
           if (e.key === 'Escape' && !e.repeat) {
             e.preventDefault();
@@ -327,6 +511,9 @@ export class SliceScene extends Phaser.Scene {
         }
         if (e.key === 'Escape' && !e.repeat) {
           if (this.optionsOpen) this.optionsOpen = false;
+          else if (this.shopPrompt) this.shopPrompt = null;
+          else if (this.selling) this.selling = null;
+          else if (this.sellMode) this.sellMode = false;
           else if (this.menu) this.menu = null;
           else if (this.interacting) this.interacting = null;
           else this.paused = !this.paused;
@@ -335,6 +522,31 @@ export class SliceScene extends Phaser.Scene {
           return;
         }
         const onButton = (e.target as HTMLElement | null)?.closest?.('button');
+        // In a conversation E, Space and Enter bring the next line, and the
+        // number keys pick a choice.
+        if (
+          this.menu === 'dialogue' &&
+          this.talk &&
+          !e.repeat &&
+          !this.paused &&
+          !this.optionsOpen
+        ) {
+          const pick = Number(e.key) - 1;
+          if (pick >= 0 && pick < talkChoices(this.talk).length) {
+            e.preventDefault();
+            this.command('dialogue-choose', String(pick));
+            return;
+          }
+          if (
+            ['e', 'E', ' ', 'Enter'].includes(e.key) &&
+            // Enter / Space on a focused button keep their native click.
+            !(onButton && e.key !== 'e' && e.key !== 'E')
+          ) {
+            e.preventDefault();
+            this.command('dialogue-next');
+            return;
+          }
+        }
         if (
           ['e', 'E', ' ', 'Enter'].includes(e.key) &&
           !e.repeat &&
@@ -370,6 +582,23 @@ export class SliceScene extends Phaser.Scene {
             } else this.command('travel', door.destination);
             return;
           }
+        }
+        // Left and right step the target through the living enemies.
+        if (
+          this.session.battle?.turn === 'player' &&
+          (e.key === 'ArrowLeft' || e.key === 'ArrowRight')
+        ) {
+          const b = this.session.battle,
+            living = b.enemies.filter((v) => v.life > 0),
+            at = living.findIndex((v) => v.id === b.selectedTarget),
+            next =
+              living[
+                (at + (e.key === 'ArrowRight' ? 1 : living.length - 1)) %
+                  living.length
+              ];
+          if (next) this.command('target', next.id);
+          e.preventDefault();
+          return;
         }
         if (this.session.battle && !e.repeat && /^[1-9]$/.test(e.key)) {
           const learned = activeSkills.filter(
@@ -420,23 +649,50 @@ export class SliceScene extends Phaser.Scene {
       },
       options,
     );
-    // Action details replace the latest log line while an action is hovered,
-    // focused, or long-pressed on touch.
+    // Inspection never queues an action. Touch details stay after releasing
+    // a long press, until the next touch or a new combat state.
+    let pinnedDetail = false;
     const showDetail = (el: HTMLElement | null) => {
-      const line = this.panel.querySelector<HTMLElement>('.last-log');
+      // Shop tiles in a scrolling panel use a box on the page itself.
+      const float = el?.closest<HTMLElement>('[data-float-detail]') ?? null;
+      this.floatDetail(float);
+      if (float) return;
+      // The potion seller has its own info box; elsewhere it is the log line.
+      const line =
+        this.panel.querySelector<HTMLElement>('.shop-info') ??
+        this.panel.querySelector<HTMLElement>('.last-log');
       if (!line) return;
       const detail = el?.closest<HTMLElement>('[data-detail]')?.dataset.detail;
-      // The line keeps its one-line height; a longer detail grows upward over
-      // the content above, so the buttons under the pointer never move.
-      const text = document.createElement('span');
-      text.innerHTML = currencyText(detail ?? line.dataset.log ?? '');
-      line.replaceChildren(text);
+      line.innerHTML = detail
+        ? detailMarkup(JSON.parse(detail) as CombatDetail)
+        : '';
       line.classList.toggle('showing-detail', !!detail);
+      const tile = el?.closest<HTMLElement>('[data-detail]');
+      if (detail && tile) {
+        const at = tile.getBoundingClientRect(),
+          box = this.panel.getBoundingClientRect(),
+          shop = line.classList.contains('shop-info');
+        // Your slots sit at the top, so their box hangs below them.
+        const below = tile.classList.contains('carried-slot');
+        this.placeTag(
+          line,
+          at.left + at.width / 2 - box.left,
+          below ? at.bottom - box.top + 10 : at.top - box.top - 10,
+          shop,
+          below,
+        );
+      }
     };
     let press = 0;
+    let pressStart = { x: 0, y: 0 };
     this.panel.addEventListener(
       'pointerover',
-      (e) => showDetail(e.target as HTMLElement),
+      (e) => {
+        if (e.pointerType !== 'touch') {
+          pinnedDetail = false;
+          showDetail(e.target as HTMLElement);
+        }
+      },
       options,
     );
     this.panel.addEventListener(
@@ -447,6 +703,7 @@ export class SliceScene extends Phaser.Scene {
     this.panel.addEventListener(
       'pointerout',
       (e) => {
+        if (e.pointerType === 'touch' || pinnedDetail) return;
         if (
           !(e.relatedTarget as HTMLElement | null)?.closest?.('[data-detail]')
         )
@@ -457,14 +714,33 @@ export class SliceScene extends Phaser.Scene {
     this.panel.addEventListener(
       'pointerdown',
       (e) => {
+        if (e.pointerType === 'touch') {
+          this.suppressClick = false;
+          pinnedDetail = false;
+          showDetail(null);
+        }
         const el = (e.target as HTMLElement).closest<HTMLElement>(
           '[data-detail]',
         );
         if (e.pointerType !== 'touch' || !el) return;
+        pressStart = { x: e.clientX, y: e.clientY };
         press = window.setTimeout(() => {
           showDetail(el);
+          pinnedDetail = true;
           this.suppressClick = true;
+          this.dismissCombatHelp();
         }, 450);
+      },
+      options,
+    );
+    this.panel.addEventListener(
+      'pointermove',
+      (e) => {
+        if (
+          e.pointerType === 'touch' &&
+          Math.hypot(e.clientX - pressStart.x, e.clientY - pressStart.y) > 10
+        )
+          window.clearTimeout(press);
       },
       options,
     );
@@ -494,7 +770,7 @@ export class SliceScene extends Phaser.Scene {
           this.render();
           return;
         }
-        if (b && !b.disabled)
+        if (b && !b.disabled && b.getAttribute('aria-disabled') !== 'true')
           this.command(
             b.dataset.command!,
             b.dataset.value,
@@ -503,11 +779,72 @@ export class SliceScene extends Phaser.Scene {
       },
       options,
     );
+    // Pointing at an enemy, on the field or at its card, shows its name
+    // over its head and names its next move in the detail line: the words
+    // the badges leave out, on demand.
+    const point = (id: string | null) => {
+      if (id === this.hovered) return;
+      this.hovered = id;
+      this.game.canvas.style.cursor = id ? 'pointer' : '';
+      this.draw();
+      this.describeHovered();
+    };
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) =>
+      point(this.enemyAt(p.x, p.y)?.id ?? null),
+    );
+    this.panel.addEventListener(
+      'pointerover',
+      (event) => {
+        const card = (event.target as Element).closest<HTMLElement>(
+          '.target-button',
+        );
+        if (card && event.pointerType !== 'touch')
+          point(card.dataset.value ?? null);
+      },
+      options,
+    );
+    this.panel.addEventListener(
+      'pointerout',
+      (event) => {
+        const card = (event.target as Element).closest('.target-button');
+        if (card && !card.contains(event.relatedTarget as Node)) point(null);
+      },
+      options,
+    );
+    gearDrag(
+      this.panel,
+      (from, to) => {
+        if (to === 'sell') this.command('gear-sell', from.id);
+        else if (to === 'bag') this.command('gear-off', itemKind(from.id));
+        else this.command('gear-wear', from.id);
+      },
+      abort.signal,
+    );
+    bottleDrag(
+      this.panel,
+      (from, to) => {
+        if ('type' in from) {
+          if (to !== 'table')
+            this.command('carry-potion', `${from.type}:${to}`);
+        } else if (to === 'table')
+          this.command('uncarry-potion', String(from.slot));
+        else this.command('swap-slots');
+      },
+      abort.signal,
+    );
     this.input.on('pointerdown', (p: Phaser.Input.Pointer, over: unknown[]) => {
       if (over.length) return; // tapped the interact button, not the floor
       if (this.optionsOpen) {
         this.optionsOpen = false;
         this.render();
+        return;
+      }
+      // In a fight, clicking an enemy (anywhere from its badge to its Life
+      // bar) makes it the target.
+      const fight = this.session.battle;
+      if (fight && !this.paused && fight.turn === 'player') {
+        const aimed = this.enemyAt(p.x, p.y);
+        if (aimed) this.command('target', aimed.id);
         return;
       }
       if (
@@ -518,7 +855,7 @@ export class SliceScene extends Phaser.Scene {
         this.session.player.classId
       ) {
         // Clicking an object walks to where it is used, not onto it.
-        const o = interactables[this.session.world.room].find(
+        const o = roomObjects(this.session.world.room, this.session.world).find(
           (i) => Math.hypot(p.x - i.x, p.y - i.y) < 90,
         );
         this.target = o ? standSpot(o) : { x: p.x, y: p.y };
@@ -562,6 +899,10 @@ export class SliceScene extends Phaser.Scene {
    * clicks, and an action that did not happen sounds refused.
    */
   private command(command: string, value?: string, token?: number) {
+    if (command === 'dismiss-combat-help') {
+      this.dismissCombatHelp();
+      return;
+    }
     const outer = this.commandDepth++ === 0;
     if (outer) this.soundPlayed = false;
     const inBattle = !!this.session.battle;
@@ -573,16 +914,84 @@ export class SliceScene extends Phaser.Scene {
     if (!outer) return;
     // Walking over to a service first: a click now, its own sound on arrival.
     const walking = !!this.pending;
+    const refused =
+      !this.soundPlayed &&
+      !inBattle &&
+      !this.session.battle &&
+      ACTIONS.has(command) &&
+      !walking;
     if (
       !this.soundPlayed &&
       !inBattle &&
       !this.session.battle &&
       !QUIET.has(command)
     )
-      this.play(ACTIONS.has(command) && !walking ? 'ui-denied' : 'ui-click');
+      this.play(refused ? 'ui-denied' : 'ui-click');
+    // The control that was used shakes when refused and glows when it worked.
+    const control = visible(
+      value === undefined
+        ? `[data-command="${command}"]`
+        : `[data-command="${command}"][data-value="${value}"]`,
+    );
+    if (refused) {
+      this.fx.shake(control);
+      if (/gold/i.test(this.notice))
+        this.fx.glow(visible('.gold-counter', '.service-wallet'), 'deny');
+    } else if (ACTIONS.has(command) && !walking && !inBattle)
+      this.fx.glow(control, 'gain');
     this.soundPlayed = false;
   }
+  /**
+   * A blow landing on screen: a buzz when the player is hit, a quick push in
+   * toward a critical hit, slow motion on the blow that wins the fight.
+   */
+  private landed(landed: Landed) {
+    if (landed.targetId === 'player' && landed.amount > 0)
+      buzz(landed.amount >= HEAVY_HIT ? 70 : 35);
+    if (landed.final) {
+      buzz([30, 50, 90]);
+      if (!reducedMotion()) this.slowMotion = 600;
+    }
+    const still =
+      reducedMotion() ||
+      document.documentElement.dataset.screenShake === 'false';
+    const at = this.characters.where(landed.targetId);
+    if (!landed.crit || landed.amount <= 0 || still || !at) return;
+    buzz(25);
+    // The whole stage, HUD included, so markers over fighters stay on them.
+    const stage = this.panel.parentElement!;
+    stage.animate(
+      [
+        { scale: '1', offset: 0 },
+        { scale: '1.035', offset: 0.25, easing: 'ease-in-out' },
+        { scale: '1' },
+      ],
+      { duration: 380, easing: 'ease-out' },
+    );
+    stage.style.transformOrigin = `${(at.x / 16).toFixed(1)}% ${(at.y / 9).toFixed(1)}%`;
+  }
+  /** Saves the settings and applies them at once. */
+  private applySettings(next: Preferences) {
+    try {
+      savePreferences(storage, next);
+    } catch {
+      /* Settings still apply for this session. */
+    }
+    applyPreferences(next);
+    this.audio.setPreferences(next);
+    this.sfx.volume = next.soundEffects;
+    this.music.setVolume(next.music);
+    this.combatSpeed = next.fastCombat ? 2 : 1;
+    this.uiSize = UI_SIZES[next.uiSize];
+    this.resizeUi();
+    this.audio.unlock();
+  }
   private handleCommand(command: string, value?: string, token?: number) {
+    if (command === 'use' && value === 'attack')
+      this.hints?.done('first-fight');
+    if (command === 'use' && value?.startsWith('potion'))
+      this.hints?.done('potion');
+    if (command === 'skills') this.hints?.done('skill-point');
     if (this.session.levelUp) {
       if (!['level-up-continue', 'level-up-skills'].includes(command)) return;
       this.session.levelUp = null;
@@ -604,6 +1013,12 @@ export class SliceScene extends Phaser.Scene {
       return;
     }
     this.optionsOpen = false;
+    if (command === 'settings') {
+      this.stopMovement();
+      this.settings.open();
+      this.render();
+      return;
+    }
     if (command === 'audio-toggle') {
       const preferences = loadPreferences(storage);
       const volume = this.audio.enabled ? 0 : 0.8;
@@ -615,6 +1030,7 @@ export class SliceScene extends Phaser.Scene {
       }
       this.audio.setPreferences(next);
       this.sfx.volume = next.soundEffects;
+      this.music.setVolume(next.music);
       this.audio.unlock();
       this.render();
       return;
@@ -642,16 +1058,31 @@ export class SliceScene extends Phaser.Scene {
       this.render();
       return;
     }
-    if (command === 'pause') {
+    // Resume is the same toggle, shown with a play icon.
+    if (command === 'pause' || command === 'resume') {
       this.paused = !this.paused;
       this.stopMovement();
       this.render();
       return;
     }
     if (this.paused) return;
+    if (
+      command === 'inspect-food' &&
+      this.menu === 'food' &&
+      value &&
+      Object.hasOwn(foods, value)
+    ) {
+      this.foodSelected = value as FoodId;
+      this.render();
+      return;
+    }
+    if (this.menu === 'shop' && this.shopCommand(command, value)) {
+      this.render();
+      this.flyBottle();
+      return;
+    }
     const services = [
       'rest',
-      'refill',
       'shop',
       'food',
       'vendor',
@@ -661,7 +1092,14 @@ export class SliceScene extends Phaser.Scene {
       'encounters',
       'respec-preview',
     ];
-    const spot = serviceSpot(this.session.world.room, command);
+    // Whoever the player stands beside serves them; with nobody in reach
+    // who offers this, the first in the room who does.
+    const beside = [this.interacting, this.nearby].find((o) =>
+        o?.actions.includes(command),
+      ),
+      spot = beside
+        ? standSpot(beside)
+        : serviceSpot(this.session.world.room, command, this.session.world);
     if (
       !this.session.battle &&
       !this.menu &&
@@ -671,7 +1109,7 @@ export class SliceScene extends Phaser.Scene {
         this.session.position.y - spot.y,
       ) > 150
     ) {
-      this.pending = { command, value };
+      this.pending = { command, value, spot };
       this.target = spot;
       this.render();
       return;
@@ -703,6 +1141,7 @@ export class SliceScene extends Phaser.Scene {
       value in classes
     ) {
       this.previewClass = value as ClassId;
+      this.play(CLASS_SOUNDS[this.previewClass]);
       if (!previewClassInPlace(this.panel, this.previewClass)) this.render();
       this.panel
         .querySelector<HTMLButtonElement>(
@@ -725,9 +1164,6 @@ export class SliceScene extends Phaser.Scene {
       this.menu = null;
       this.enemyWait = 800;
       this.notice = '';
-    }
-    if (command === 'retry' && retryPrepared(s)) {
-      this.enemyWait = 800;
     }
     if (
       command === 'target' &&
@@ -794,12 +1230,11 @@ export class SliceScene extends Phaser.Scene {
             : 'Parcel delivered. +35 gold.'
           : 'Nothing to deliver here.';
       }
-      if (command === 'buy-weapon') {
-        const bought = buyWeapon(s, value as WeaponId);
-        if (bought) this.characters.gesture('purchase');
-        this.notice = bought
-          ? 'Bought. Equip it from the menu.'
-          : 'You can’t buy that.';
+      if (command === 'buy-item' && value && isItem(value)) {
+        // A buy lands in the bag beside the stock; the slot says enough.
+        const why = buyReason(s, this.seller, value);
+        if (buyItem(s, this.seller, value)) this.characters.gesture('purchase');
+        this.notice = why && why !== 'Owned' ? why : '';
       }
       if (command === 'rest') {
         const restored = rest(s);
@@ -812,12 +1247,8 @@ export class SliceScene extends Phaser.Scene {
       if (command === 'eat' && value && eat(s, value as FoodId)) {
         this.characters.gesture('purchase');
         this.play('eat');
-        this.notice = `${foods[value as FoodId].name}: Energy ${Math.floor(p.energy)}/${p.maxEnergy}, Life ${p.life}/${p.maxLife}, Qi ${p.mana}/${p.maxMana}.`;
-      }
-      if (command === 'refill' && refill(s)) {
-        this.characters.gesture('purchase');
-        this.play('refill');
-        this.notice = 'All owned bottles refilled for free.';
+        // The bars that rose glow; their numbers need no repeating here.
+        this.notice = '';
       }
       if (
         [
@@ -832,16 +1263,94 @@ export class SliceScene extends Phaser.Scene {
           'map',
           'journal',
           'dialogue',
-          'ranks',
         ].includes(command)
       ) {
         const menu = command as Menu;
         this.menu = this.menu === menu ? null : menu;
+        // The seller the player stands by, else the room's first.
+        if (command === 'vendor')
+          this.seller =
+            sellerHere(
+              s,
+              [this.interacting, this.nearby].find((o) =>
+                o?.actions.includes('vendor'),
+              )?.id,
+            )?.id ?? null;
         this.focusMenu = !!this.menu;
         this.respecOpen = false;
         this.notice = '';
         // Greeting whoever tends this room as the conversation opens.
         if (this.menu === 'dialogue') this.characters.gesture('salute');
+        // Whoever the player stands beside speaks; with nobody who has
+        // anything to say, no conversation opens.
+        if (command === 'dialogue') {
+          const here = roomObjects(s.world.room, s.world),
+            who =
+              [this.interacting, this.nearby].find((o) => o && talks[o.id]) ??
+              here.find((o) => o.actions.includes('dialogue') && talks[o.id]);
+          this.talk = null;
+          if (this.menu && who) {
+            // Some speakers say something else once they have been heard.
+            const counts = this.talkedTo.get(s) ?? new Map<string, number>(),
+              times = counts.get(who.id) ?? 0;
+            this.talkedTo.set(s, counts.set(who.id, times + 1));
+            this.talk = beginTalk(
+              who.id,
+              talks[who.id](s.world, {
+                level: s.player.level,
+                potions: s.player.potionSlots.filter(Boolean).length,
+                heard: times,
+                gold: s.player.gold,
+              }),
+            );
+          }
+          if (!this.talk) this.menu = null;
+        }
+      }
+      // A click anywhere brings the next line; the last one ends the talk.
+      if (
+        command === 'dialogue-next' &&
+        this.menu === 'dialogue' &&
+        this.talk
+      ) {
+        const said = this.talk.talk,
+          typing = this.talkTyping;
+        if (performance.now() < typing.from + typing.ms) {
+          // Still typing: this click shows the rest of the line at once, and
+          // the next one moves on.
+          typing.ms = 0;
+        } else {
+          this.talk = advanceTalk(this.talk);
+          if (!this.talk) this.menu = null;
+          this.focusMenu = !!this.talk;
+          // What the speaker did as they finished (took a letter, paid).
+          if (!this.talk && said.effect === 'errand') this.runErrand();
+          else if (!this.talk && said.effect === 'gift') this.runGift();
+          else if (!this.talk && said.effect) {
+            this.command(said.effect);
+            return;
+          }
+        }
+      }
+      // A choice may lead to an answer and may run a command of its own.
+      if (
+        command === 'dialogue-choose' &&
+        this.menu === 'dialogue' &&
+        this.talk
+      ) {
+        const { next, effect } = chooseTalk(this.talk, Number(value));
+        this.talk = next;
+        if (!next) this.menu = null;
+        this.focusMenu = !!next;
+        // An errand changes hands while the speaker goes on talking; any
+        // other effect opens a screen in place of the conversation.
+        if (effect === 'errand') this.runErrand();
+        else if (effect === 'tea') this.runTea();
+        else if (effect) {
+          this.menu = null;
+          this.command(effect);
+          return;
+        }
       }
       if (command === 'tree-select') this.treeSelected = value ?? null;
       if (command === 'tree-allocate' && value) {
@@ -851,11 +1360,34 @@ export class SliceScene extends Phaser.Scene {
           ? 'Tree node allocated.'
           : (reason ?? 'Cannot allocate this node.');
       }
-      if (command === 'equip') equip(s, value as WeaponId);
-      if (command === 'shield' && p.strength >= 15)
-        p.shieldEquipped = !p.shieldEquipped;
-      if (command === 'learn' && learn(p, value as SkillId))
-        this.notice = 'Skill rank learned.';
+      if (command === 'gear-wear' && value && isItem(value)) {
+        const why = wearReason(p, value);
+        if (!equip(s, value)) this.play('ui-denied');
+        this.notice = why ?? '';
+      }
+      if (command === 'gear-off' && value) {
+        const full = bagFull(p);
+        if (!takeOff(p, value as ItemKind)) this.play('ui-denied');
+        this.notice = full ? 'Your bag is full' : '';
+      }
+      if (command === 'gear-sell-mode') {
+        this.sellMode = !this.sellMode;
+        this.selling = null;
+      }
+      if (command === 'gear-sell' && value && isItem(value)) {
+        const why = sellReason(p, value);
+        if (why) {
+          this.play('ui-denied');
+          this.notice = why;
+        } else this.selling = value;
+      }
+      if (command === 'gear-sell-cancel') this.selling = null;
+      if (command === 'gear-sell-confirm' && value && isItem(value)) {
+        if (sellItem(p, value)) this.characters.gesture('purchase');
+        this.selling = null;
+        this.sellMode = false;
+        this.notice = '';
+      }
       if (command === 'stat' && chooseStat(p, value as StatChoice))
         this.notice = 'Stat choice applied.';
       if (command === 'respec-preview' && s.world.room === 'upstairs')
@@ -867,17 +1399,6 @@ export class SliceScene extends Phaser.Scene {
       ) {
         this.notice = 'Your points are back to spend.';
         this.respecOpen = false;
-      }
-      if (command === 'buy') {
-        const bought = buyPotion(s, value as PotionId);
-        if (bought) this.characters.gesture('purchase');
-        this.notice = bought
-          ? 'Bottle bought. Pick a slot for it.'
-          : 'Cannot buy this potion.';
-      }
-      if (command === 'slot') {
-        const [slot, id] = value!.split(':');
-        slotPotion(s, Number(slot), id === 'empty' ? null : id);
       }
       if (command === 'save') {
         this.notice = sandboxed
@@ -897,11 +1418,31 @@ export class SliceScene extends Phaser.Scene {
     }
     this.render();
   }
-  update(_time: number, delta: number) {
+  update(time: number, delta: number) {
+    this.music.update(delta);
+    this.gamepad.poll(time);
+    this.hints.follow();
+    if (this.music.ready) this.audio.rest();
     if (this.paused) return;
+    // Only the plaque's fade needs the field redrawn between events.
+    if (this.session.battle) {
+      const before = this.titleAlpha();
+      this.fightAge += delta;
+      if (this.titleAlpha() !== before) this.draw();
+    } else if (this.fightAge) {
+      this.fightAge = 0;
+      this.hovered = null;
+      this.game.canvas.style.cursor = '';
+    }
     this.atmosphere.update(this.session, delta);
     this.characters.sync(this.session);
-    for (let i = 0; i < this.combatSpeed; i++) this.characters.tick(delta);
+    // The final blow of a fight plays at a third of the speed for a moment.
+    let step = delta;
+    if (this.slowMotion > 0) {
+      this.slowMotion -= delta;
+      step = delta / 3;
+    }
+    for (let i = 0; i < this.combatSpeed; i++) this.characters.tick(step);
     // Readouts follow the animation, so a landing blow refreshes the panel.
     const settling = !!this.session.battle && this.characters.settling();
     if (settling !== this.settling) {
@@ -913,8 +1454,9 @@ export class SliceScene extends Phaser.Scene {
       ['enemy', 'shadow'].includes(this.session.battle.turn)
     ) {
       this.enemyWait -= frameSeconds(delta) * 1000 * this.combatSpeed;
-      // Let the last exchange finish on screen before the next one starts.
-      if (this.enemyWait <= 0 && !this.characters.busy()) {
+      // Let the last blow land before the next fighter starts; it need not
+      // wait for the one before to recover and walk home.
+      if (this.enemyWait <= 0 && !this.characters.engaged()) {
         dispatchCombatCommand(this.session, {
           type: 'resolve-npc-turn',
           token: this.session.battle.token,
@@ -928,6 +1470,7 @@ export class SliceScene extends Phaser.Scene {
       this.session.battle ||
       this.session.levelUp ||
       this.menu ||
+      this.settings.isOpen ||
       !this.session.player.classId
     )
       return;
@@ -952,6 +1495,7 @@ export class SliceScene extends Phaser.Scene {
           volume: 0.35,
           detune: Phaser.Math.Between(-150, 150),
         });
+        this.atmosphere.puff(to.x, to.y);
       }
       if (this.session.world.room !== room) {
         this.stopMovement();
@@ -961,17 +1505,18 @@ export class SliceScene extends Phaser.Scene {
       }
       this.draw();
       this.syncDoorwayHints();
+      this.pointHints();
       const near = nearestInteractable(
         this.session.world.room,
         this.session.position,
+        this.session.world,
       );
       if (near !== this.nearby) {
         this.interacting = null;
         this.render();
       }
       const pending = this.pending;
-      const spot =
-        pending && serviceSpot(this.session.world.room, pending.command);
+      const spot = pending?.spot;
       if (pending && spot && Math.hypot(p.x - spot.x, p.y - spot.y) <= 150) {
         this.pending = null;
         this.command(pending.command, pending.value);
@@ -987,7 +1532,40 @@ export class SliceScene extends Phaser.Scene {
     }
   }
   /** Opens the nearby object's card and focuses its first action. */
+  /** The next step of the Gate Guard's errand, and what the player is told. */
+  private runErrand() {
+    const s = this.session;
+    if (!errand(s)) return;
+    this.characters.gesture('purchase');
+    this.notice =
+      s.world.errand === 'carrying'
+        ? 'Letter taken. The Tea Lady is in the Mentor’s Loft.'
+        : s.world.errand === 'answered'
+          ? 'Letter delivered. Take her answer to the Gate Guard.'
+          : s.world.errand === 'done'
+            ? `Answer delivered. +${ERRAND_REWARD} gold.`
+            : s.world.errand === 'flask'
+              ? 'Flask taken. It is for the Gate Guard.'
+              : 'Flask delivered. The Tea Lady’s tea is free for you now.';
+  }
+  /** The Resting Swordsman's sword changes hands. */
+  private runGift() {
+    if (!swordGift(this.session)) return;
+    this.characters.gesture('purchase');
+    this.play('skill-learn');
+    this.notice = `${theme.weapons[SWORDSMAN_GIFT]} received. Equip it from the menu.`;
+  }
+  /** A cup of the Tea Lady's tea, and what the player is told. */
+  private runTea() {
+    if (!tea(this.session)) {
+      this.play('ui-denied');
+      return;
+    }
+    this.characters.gesture('purchase');
+    this.notice = `Tea drunk. +${TEA_BONUS} Life and +${TEA_BONUS} Qi at the start of your next fight.`;
+  }
   private interact() {
+    this.hints.done('interact');
     if (
       !this.nearby ||
       this.paused ||
@@ -1022,22 +1600,30 @@ export class SliceScene extends Phaser.Scene {
       level: p.level,
       gold: p.gold,
       charges: p.bottles.reduce((n, b) => n + b.charges, 0),
-      points:
-        Object.values(p.ranks).reduce((n, r) => n + (r ?? 0), 0) +
-        (p.tree?.allocated?.length ?? 0) +
-        p.choices.length,
+      points: (p.tree?.allocated?.length ?? 0) + p.choices.length,
+      life: p.life,
+      mana: p.mana,
+      energy: Math.floor(p.energy),
       menu: this.menu,
       card: this.interacting,
       options: this.optionsOpen,
     };
     const was = this.heard;
     this.heard = now;
+    this.fresh = {
+      menu: !!now.menu && now.menu !== was?.menu,
+      options: now.options && !was?.options,
+      card: !!now.card && now.card !== was?.card,
+      notice: false,
+    };
     // Nothing on the first render, a loaded save, or the class screen.
     if (!was || was.session !== s || !p.classId) return;
     if (now.battle && !was.battle) this.play('portal');
     else if (now.room !== was.room) this.play('door-slide');
-    if (now.level > was.level) this.play('level-up', { volume: 0.8 });
-    else if (now.points > was.points) this.play('skill-learn');
+    if (now.level > was.level) {
+      this.play('level-up', { volume: 0.8 });
+      buzz([40, 70, 60]);
+    } else if (now.points > was.points) this.play('skill-learn');
     if (now.charges < was.charges) this.play('potion-drink');
     // Gold spent or earned in the rooms; a paid service plays its own sound.
     if (
@@ -1047,6 +1633,7 @@ export class SliceScene extends Phaser.Scene {
       !this.soundPlayed
     )
       this.play('coins');
+    this.feedback(was, now);
     if (now.options && !was.options) this.play('ui-open-menu');
     else if (
       (now.menu && now.menu !== was.menu) ||
@@ -1060,7 +1647,251 @@ export class SliceScene extends Phaser.Scene {
     )
       this.play('ui-close');
   }
+  /**
+   * Glows and tokens for what changed, queued until the new panel is drawn:
+   * bars and bottles that rose, gold spent or earned, rewards flying home
+   * after a win, and a seal stamp on saving.
+   */
+  private feedback(was: Heard, now: Heard) {
+    const fx = this.fx,
+      queue = (effect: () => void) => this.effects.push(effect);
+    const inRooms = !now.battle && !was.battle;
+    // Screen changes: an ink wipe into and out of a fight, a quick dip from
+    // dark between rooms with the new room's name on a passing plaque.
+    const stage = () => document.querySelector('#game');
+    if (now.battle !== was.battle) queue(() => fx.wipe(stage()));
+    else if (inRooms && now.room !== was.room)
+      queue(() => {
+        fx.fade(stage());
+        fx.banner(stage(), rooms[now.room].name);
+      });
+    const bars: [keyof Heard, string[]][] = [
+      [
+        'life',
+        ['.player-hud .resource.life', '.service-vitals > span:nth-child(1)'],
+      ],
+      [
+        'mana',
+        ['.player-hud .resource.mana', '.service-vitals > span:nth-child(2)'],
+      ],
+      [
+        'energy',
+        ['.player-hud .training-energy', '.service-vitals > span:nth-child(3)'],
+      ],
+    ];
+    if (inRooms)
+      for (const [key, selectors] of bars)
+        if ((now[key] as number) > (was[key] as number))
+          queue(() => fx.glow(visible(...selectors), 'gain'));
+    if (inRooms && now.charges > was.charges)
+      queue(() =>
+        document
+          .querySelectorAll('.bottle-slot')
+          .forEach((slot) => fx.glow(slot, 'gain')),
+      );
+    if (inRooms && now.gold !== was.gold) {
+      const tone: Tone = now.gold > was.gold ? 'gain' : 'loss',
+        diff = now.gold - was.gold;
+      queue(() => {
+        const wallet = visible('.gold-counter', '.service-wallet');
+        fx.glow(wallet, tone);
+        fx.drift(
+          wallet,
+          `${diff > 0 ? '+' : '−'}${Math.abs(diff)}${icon('gold')}`,
+          tone,
+        );
+      });
+    }
+    // Back from a win: the gold and EXP earned fly into their counters.
+    const result = this.session.encounterResult;
+    if (was.battle && !now.battle && result?.outcome === 'victory') {
+      const from = { x: innerWidth / 2, y: innerHeight * 0.4 };
+      if (result.gold)
+        queue(() =>
+          fx.fly(
+            `+${result.gold}${icon('gold')}`,
+            from,
+            visible('.gold-counter', '.service-wallet'),
+          ),
+        );
+      if (result.xp)
+        queue(() =>
+          fx.fly(
+            `+${result.xp} EXP`,
+            from,
+            visible('.xp-ring', '.xp-bar'),
+            220,
+          ),
+        );
+    }
+    if (this.notice === 'Autosaved.' || this.notice === SAVED)
+      queue(() =>
+        fx.stamp(visible('.gold-counter', '.service-wallet'), icon('stamp')),
+      );
+  }
+  /**
+   * The potion seller. Clicking a draught you do not own asks to buy it;
+   * one you own goes into a free slot, or asks which bottle it replaces.
+   * Dragging does the same straight onto a chosen slot, takes a carried
+   * bottle back to the table, or swaps the two slots.
+   * Returns false for commands that are not the seller's.
+   */
+  private shopCommand(command: string, value?: string) {
+    const s = this.session,
+      owned = (type: string) => s.player.bottles.some((b) => b.type === type),
+      // Carry an owned draught: into `slot`, else a free slot, else ask.
+      carry = (type: PotionId, slot?: number, fly = true) => {
+        const target = slot ?? s.player.potionSlots.indexOf(null);
+        if (target < 0) {
+          this.shopPrompt = { kind: 'replace', type };
+          return;
+        }
+        if (equipPotion(s, type, target)) {
+          this.play('refill');
+          this.hints.done('potion-slots');
+          if (fly) this.queueFlight(type, target);
+        }
+        this.shopPrompt = null;
+      };
+    if (
+      command === 'inspect-potion' &&
+      value &&
+      Object.hasOwn(potions, value)
+    ) {
+      const type = value as PotionId;
+      if (owned(type)) carry(type);
+      else {
+        this.shopPrompt = { kind: 'buy', type };
+        this.play('ui-open-popup');
+      }
+      return true;
+    }
+    if (command === 'buy' && this.shopPrompt?.kind === 'buy') {
+      const { type, slot } = this.shopPrompt;
+      if (buyPotion(s, type)) {
+        this.characters.gesture('purchase');
+        this.play('coins');
+        carry(type, slot);
+      } else this.play('ui-denied');
+      return true;
+    }
+    if (command === 'replace' && this.shopPrompt?.kind === 'replace') {
+      carry(this.shopPrompt.type, Number(value));
+      return true;
+    }
+    if (command === 'carry-potion' && value) {
+      // A draught dropped on a slot: `type:slot`. One not yet owned asks to
+      // be bought for that slot.
+      const [type, slot] = value.split(':');
+      if (!Object.hasOwn(potions, type)) return true;
+      if (owned(type)) carry(type as PotionId, Number(slot), false);
+      else {
+        this.shopPrompt = {
+          kind: 'buy',
+          type: type as PotionId,
+          slot: Number(slot),
+        };
+        this.play('ui-open-popup');
+      }
+      return true;
+    }
+    if (command === 'uncarry-potion') {
+      if (unequipPotion(s, Number(value))) {
+        this.play('ui-click');
+        this.hints.done('potion-slots');
+      }
+      this.shopPrompt = null;
+      return true;
+    }
+    if (command === 'swap-slots') {
+      if (swapPotionSlots(s)) {
+        this.play('ui-click');
+        this.hints.done('potion-slots');
+      }
+      this.shopPrompt = null;
+      return true;
+    }
+    if (command === 'shop-cancel') {
+      this.shopPrompt = null;
+      return true;
+    }
+    return false;
+  }
+  /** A bottle to fly from the table into its slot once the shop has redrawn. */
+  private flight: { type: PotionId; from: DOMRect; slot: number } | null = null;
+  private queueFlight(type: PotionId, slot: number) {
+    const from = this.panel
+      .querySelector(`.table-bottle[data-value="${type}"] .table-object`)
+      ?.getBoundingClientRect();
+    if (from?.width) this.flight = { type, from, slot };
+  }
+  /** Flies the queued bottle from where it stood on the table into its slot. */
+  private flyBottle() {
+    const f = this.flight;
+    this.flight = null;
+    const art = f
+      ? this.panel.querySelector<HTMLElement>(
+          `.carried-slot[data-slot="${f.slot}"] .bottle-art`,
+        )
+      : null;
+    const to = art?.getBoundingClientRect();
+    if (!f || !art || !to?.width || reducedMotion()) return;
+    // Drawn at the slot's size and place, then started from the table.
+    const bottle = document.createElement('div');
+    bottle.className = 'bottle-flight';
+    bottle.setAttribute('aria-hidden', 'true');
+    bottle.innerHTML = sprite(potionFrames[f.type], 'bottle-art');
+    Object.assign(bottle.style, {
+      left: `${to.left}px`,
+      top: `${to.top}px`,
+      width: `${to.width}px`,
+      height: `${to.height}px`,
+    });
+    // A sprite's size is its width.
+    bottle.style.setProperty('--flight-size', `${to.width}px`);
+    document.body.append(bottle);
+    // The slot shows its new bottle only once the flying one lands.
+    art.style.setProperty('opacity', '0');
+    const dx = f.from.left + f.from.width / 2 - (to.left + to.width / 2),
+      dy = f.from.top + f.from.height / 2 - (to.top + to.height / 2),
+      scale = f.from.width / to.width;
+    bottle
+      .animate(
+        [
+          { transform: `translate(${dx}px, ${dy}px) scale(${scale})` },
+          {
+            transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 60}px) scale(${(1 + scale) / 2}) rotate(-8deg)`,
+            offset: 0.5,
+          },
+          { transform: 'translate(0, 0) scale(1)' },
+        ],
+        { duration: 420, easing: 'ease-in-out' },
+      )
+      .finished.finally(() => {
+        bottle.remove();
+        art.style.removeProperty('opacity');
+      });
+    const slot = this.panel.querySelector(
+      `.carried-slot[data-slot="${f.slot}"]`,
+    );
+    slot?.animate(
+      [
+        { transform: 'scale(1)' },
+        { transform: 'scale(1)', offset: 0.75 },
+        { transform: 'scale(1.12)', offset: 0.88 },
+        { transform: 'scale(1)' },
+      ],
+      { duration: 560, easing: 'ease-out' },
+    );
+  }
   private render() {
+    if (this.menu !== 'shop') this.shopPrompt = null;
+    if (this.menu !== 'vendor') {
+      this.sellMode = false;
+      this.selling = null;
+    }
+    // A redraw replaces the hovered tile; its box goes until the next hover.
+    this.floatInfo?.classList.remove('showing-detail');
     this.listen();
     this.audio.setPhase(
       this.paused || !this.session.player.classId
@@ -1069,6 +1900,9 @@ export class SliceScene extends Phaser.Scene {
           ? 'combat'
           : 'peace',
     );
+    // The temple theme also plays on the class screen; a pause lowers it.
+    this.music.play(this.session.battle ? 'combat' : 'temple');
+    this.music.duck(this.paused);
     // Keep the native modal and its focus intact during notice/animation updates.
     if (
       this.session.levelUp &&
@@ -1089,8 +1923,24 @@ export class SliceScene extends Phaser.Scene {
     const selecting = !p.classId;
     document.body.classList.toggle('in-overworld', !b && !selecting);
     document.body.classList.toggle('in-combat', !!b);
+    // A red edge pulses while the player is near defeat (Life on screen,
+    // so it waits for the blow that causes it), and in the rooms while you
+    // are down to 1 Life and limping.
+    const shownLife = p.life + this.characters.pendingLife('player');
+    document.body.classList.toggle(
+      'low-life',
+      b
+        ? b.turn !== 'defeat' && shownLife > 0 && shownLife <= p.maxLife * 0.25
+        : !!p.classId && p.life <= 1,
+    );
+    // Waiting dims the action tiles without removing their place on screen.
+    document.body.classList.toggle(
+      'combat-waiting',
+      !!b && !this.paused && !(b.turn === 'player' && !this.settling),
+    );
     if (this.notice !== this.shownNotice) {
       this.shownNotice = this.notice;
+      this.fresh.notice = !!this.notice;
       window.clearTimeout(this.noticeTimer);
       const text = this.notice;
       if (text)
@@ -1139,6 +1989,7 @@ export class SliceScene extends Phaser.Scene {
         audioEnabled: this.audio.enabled,
         notice: this.notice,
         pendingLife: (id) => this.characters.pendingLife(id),
+        touchHint: this.touchHint,
       });
     const celebration =
       this.panel.querySelector<HTMLDialogElement>('.level-up-dialog');
@@ -1185,13 +2036,16 @@ export class SliceScene extends Phaser.Scene {
     }
     if (this.focusMenu) {
       this.focusMenu = false;
-      const modal = this.panel.querySelector('.world-modal');
+      const modal = this.panel.querySelector('.world-modal, .dialogue');
       (
         modal?.querySelector<HTMLButtonElement>(
           'button[data-command="fight"]:not([disabled])',
         ) ??
         modal?.querySelector<HTMLButtonElement>(
           '.shop-actions button:not([disabled])',
+        ) ??
+        this.panel.querySelector<HTMLButtonElement>(
+          '.service-actions button:not([disabled]), .table-item[aria-pressed="true"]',
         ) ??
         modal?.querySelector<HTMLButtonElement>('button:not([disabled])')
       )?.focus({ preventScroll: true });
@@ -1205,9 +2059,176 @@ export class SliceScene extends Phaser.Scene {
       this.scale.refresh();
     }
     this.draw();
+    // Effects go on now that the panel they point at is on screen.
+    for (const effect of this.effects.splice(0)) effect();
+    this.pointHints();
+  }
+  /**
+   * First-time pointers, most urgent first: a potion when Life is low, the
+   * first fight's Attack, unspent skill points, a locked door up close and
+   * the first person or object in reach. One shows at a time.
+   */
+  private pointHints() {
+    const s = this.session,
+      p = s.player,
+      b = s.battle,
+      h = this.hints;
+    if (!h) return;
+    const calm =
+      !!p.classId && !this.paused && !this.settings.isOpen && !s.levelUp;
+    const want = (
+      id: Parameters<Hints['show']>[0],
+      when: boolean,
+      selector: string,
+    ) => (when ? h.show(id, selector) : h.hide(id));
+    const ready = calm && !!b && b.turn === 'player' && !this.settling;
+    want(
+      'potion',
+      ready &&
+        p.life <= p.maxLife * 0.4 &&
+        p.bottles.some((bottle) => bottle.charges > 0),
+      '[data-command="use"][data-value^="potion"]:not(:disabled)',
+    );
+    want(
+      'first-fight',
+      ready,
+      '[data-command="use"][data-value="attack"]:not(:disabled)',
+    );
+    const roaming = calm && !b && !this.menu;
+    want(
+      'skill-point',
+      roaming && freeSkillPoints(p) > 0,
+      '.world-dock [data-command="skills"]',
+    );
+    want(
+      'locked-door',
+      roaming &&
+        !!this.exitOverlay.querySelector('.doorway-sign.locked.doorway-close'),
+      '.doorway-sign.locked.doorway-close',
+    );
+    want('interact', roaming && !!this.nearby, '.context-prompt');
+    want(
+      'potion-slots',
+      calm && this.menu === 'shop' && !this.shopPrompt,
+      '.carried-row',
+    );
+  }
+  /** The living enemy drawn at a point of the battlefield, badge to name. */
+  private enemyAt(x: number, y: number) {
+    const fight = this.session.battle;
+    if (!fight || y < INTENT_Y - 70 || y > NAME_Y + 20) return undefined;
+    return fight.enemies.find(
+      (v, i) =>
+        v.life > 0 &&
+        Math.abs(x - enemyX(i, fight.enemies.length)) <
+          enemyReach(fight.enemies.length),
+    );
+  }
+  /**
+   * Where the actions float over the field, the detail line is a tag at the
+   * thing it describes: centred on `x` with its foot at `y`, in pixels of
+   * the panel, and kept on screen. The stacked layout leaves it in its row.
+   */
+  /**
+   * Stats for a hovered shop tile, in a box on the page itself (the shop
+   * panel scrolls): above the tile, or below it near the top of the screen.
+   */
+  private floatInfo: HTMLElement | null = null;
+  private floatDetail(tile: HTMLElement | null) {
+    const detail = tile?.dataset.detail;
+    if (!tile || !detail) {
+      this.floatInfo?.classList.remove('showing-detail');
+      return;
+    }
+    if (!this.floatInfo) {
+      this.floatInfo = document.createElement('div');
+      this.floatInfo.className = 'float-info';
+      this.floatInfo.setAttribute('aria-hidden', 'true');
+    }
+    const box = this.floatInfo;
+    if (!box.isConnected) document.body.append(box);
+    box.innerHTML = detailMarkup(JSON.parse(detail) as CombatDetail);
+    box.classList.add('showing-detail');
+    const at = tile.getBoundingClientRect(),
+      width = box.offsetWidth,
+      height = box.offsetHeight;
+    box.style.left = `${Math.max(8, Math.min(innerWidth - width - 8, at.left + at.width / 2 - width / 2))}px`;
+    box.style.top = `${at.top - height - 10 < 8 ? at.bottom + 10 : at.top - height - 10}px`;
+  }
+  /** With `below`, `y` is where the tag's top goes rather than its foot. */
+  private placeTag(
+    line: HTMLElement,
+    x: number,
+    y: number,
+    always = false,
+    below = false,
+  ) {
+    if (!always && !floatingUi()) {
+      line.style.left = line.style.bottom = '';
+      return;
+    }
+    // `x` and `y` are screen pixels from the panel's corner. The tag's own
+    // container may be zoomed (the seller screen on phones), so it is placed
+    // in that container's unscaled pixels.
+    const host = (line.offsetParent as HTMLElement | null) ?? this.panel,
+      scale = host.getBoundingClientRect().width / host.offsetWidth || 1,
+      width = host.offsetWidth,
+      panelHeight = host.offsetHeight,
+      half = line.offsetWidth / 2 + 8;
+    x /= scale;
+    y /= scale;
+    line.style.left = `${Math.max(half, Math.min(width - half, x))}px`;
+    const height = line.offsetHeight,
+      top = Math.max(
+        8,
+        Math.min(panelHeight - height - 8, below ? y : y - height),
+      );
+    line.style.bottom = `${panelHeight - top - height}px`;
+  }
+  /**
+   * Names the pointed-at enemy's next move in the detail line: a tag over
+   * its intent badge where the actions float (the field shows its name
+   * under the Life bar), the name and the move together otherwise.
+   */
+  private describeHovered() {
+    const line = this.panel.querySelector<HTMLElement>('.last-log'),
+      fight = this.session.battle,
+      index = fight?.enemies.findIndex((v) => v.id === this.hovered) ?? -1,
+      enemy = fight?.enemies[index];
+    if (!line) return;
+    const intent = enemy && fight!.intents[enemy.id];
+    line.innerHTML = intent
+      ? detailMarkup(intentDetail(this.session, enemy!, intent))
+      : '';
+    line.classList.toggle('showing-detail', !!intent);
+    if (!intent) return;
+    const field = this.game.canvas.getBoundingClientRect(),
+      box = this.panel.getBoundingClientRect(),
+      unit = field.width / 1600;
+    this.placeTag(
+      line,
+      field.left - box.left + enemyX(index, fight!.enemies.length) * unit,
+      field.top - box.top + (INTENT_Y - 66) * unit,
+    );
+  }
+  private dismissCombatHelp() {
+    this.touchHint = false;
+    this.panel.querySelector('.combat-touch-hint')?.remove();
+    try {
+      localStorage.setItem(COMBAT_HELP_KEY, 'seen');
+    } catch {
+      /* Help still dismisses if storage is unavailable. */
+    }
+  }
+
+  /** The stage plaque shows as a fight opens, then fades out of the way. */
+  private titleAlpha() {
+    if (reducedMotion()) return this.fightAge < 2000 ? 1 : 0;
+    return Math.max(0, Math.min(1, 1 - (this.fightAge - 1800) / 500));
   }
   private draw() {
     this.atmosphere.update(this.session, 0);
+    const fight = this.session.battle;
     drawCanvas({
       scene: this,
       graphics: this.graphics,
@@ -1216,6 +2237,14 @@ export class SliceScene extends Phaser.Scene {
       battleBackground: this.battleBackground,
       labels: this.labels,
       pendingLife: (id) => this.characters.pendingLife(id),
+      yourMove:
+        !!fight && fight.turn === 'player' && !this.settling && !this.paused,
+      // Without hover (phones), the chosen target wears its name instead.
+      named: fight
+        ? (this.hovered ??
+          (matchMedia('(hover: none)').matches ? fight.selectedTarget : null))
+        : null,
+      titleAlpha: this.titleAlpha(),
     });
   }
   private syncDoorwayHints() {
@@ -1236,13 +2265,33 @@ export class SliceScene extends Phaser.Scene {
     const near = (this.nearby = nearestInteractable(
       this.session.world.room,
       this.session.position,
+      this.session.world,
     ));
     if (this.interacting !== near) this.interacting = null;
+    const talk = this.menu === 'dialogue' ? this.talk : null,
+      talkFresh = talk !== this.talkDrawn,
+      typing = this.talkTyping,
+      now = performance.now();
+    this.talkDrawn = talk;
+    // A new line starts typing; with reduced motion it is simply there.
+    if (talk && talkFresh) {
+      typing.from = now;
+      typing.ms = reducedMotion()
+        ? 0
+        : typedLine(talk.talk.lines[talk.line] ?? '').seconds * 1000;
+    }
+    const talkTyped =
+      now < typing.from + typing.ms ? (now - typing.from) / 1000 : Infinity;
     return {
       session: this.session,
       menu: this.menu,
       respecOpen: this.respecOpen,
       treeSelected: this.treeSelected,
+      foodSelected: this.foodSelected,
+      shopPrompt: this.shopPrompt,
+      sellMode: this.sellMode,
+      selling: this.selling,
+      seller: this.seller,
       paused: this.paused,
       optionsOpen: this.optionsOpen,
       combatSpeed: this.combatSpeed,
@@ -1251,6 +2300,10 @@ export class SliceScene extends Phaser.Scene {
       notice: this.notice,
       near,
       open: this.interacting,
+      fresh: this.fresh,
+      talk,
+      talkFresh,
+      talkTyped,
     };
   }
 }

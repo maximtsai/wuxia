@@ -1,0 +1,12 @@
+{
+  "temple": {
+    "file": "music/temple.mp3",
+    "loopEnd": 71,
+    "source": "temple-v2"
+  },
+  "combat": {
+    "file": "music/combat.mp3",
+    "loopEnd": 59,
+    "source": "combat-v1"
+  }
+}

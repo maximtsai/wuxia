@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { HumanoidRig, IN_PLACE_CADENCE } from './HumanoidRig';
+import { HumanoidRig, IN_PLACE_CADENCE, TURN_TIME } from './HumanoidRig';
 import { characterSkins, durationOf, type Motion } from './poses';
 import { isStrike, melee } from './strikes';
 import { MIN_FRAME_RATE } from '../../core/time';
@@ -47,6 +47,7 @@ export class RigPreviewScene extends Phaser.Scene {
     const params = new URLSearchParams(location.search);
     if (params.has('enemies')) return this.lineup();
     const sheet = params.get('sheet');
+    if (sheet === 'turn') return this.turnSheet();
     if (sheet && motions.includes(sheet as Motion))
       return this.sheet(sheet as Motion);
 
@@ -119,8 +120,11 @@ export class RigPreviewScene extends Phaser.Scene {
         ? durationOf(motion, hits) + (dash && melee.has(motion) ? 0.8 : 0)
         : 1;
     // A gait is laid out as one whole cycle starting at `&from=` (0..1), after
-    // a few cycles of lead-in so the blend out of idle has finished.
+    // a few cycles of lead-in so the blend out of idle has finished. Any other
+    // motion can be zoomed in on with `&from=` and `&span=` in seconds, to see
+    // the few frames of a blow that an even spread would step over.
     const from = Number(params.get('from')) || 0,
+      span = Number(params.get('span')) || length - from,
       skin = (params.get('skin') ?? 'warrior') as ClassId;
     for (let i = 0; i < frames; i++) {
       const x = 200 + (i % 4) * 400,
@@ -146,7 +150,7 @@ export class RigPreviewScene extends Phaser.Scene {
       );
       const at = gait
         ? (3 + from + i / frames) / IN_PLACE_CADENCE[motion as 'walk' | 'run']
-        : (length * i) / (frames - 1);
+        : from + (span * i) / (frames - 1);
       let t = 0;
       do {
         const step = Math.min(ms, at * 1000 - t);
@@ -155,8 +159,39 @@ export class RigPreviewScene extends Phaser.Scene {
       } while (t < at * 1000);
       const label = gait
         ? `cycle ${((from + i / frames) % 1).toFixed(3)}`
-        : `${at.toFixed(2)}s`;
+        : `${at.toFixed(3)}s`;
       this.add.text(x - 186, y - 400, `${motion} · ${label}`, {
+        fontSize: '20px',
+        color: '#1a1f24',
+      });
+    }
+  }
+  /**
+   * A turn from facing right to facing left, frozen at eight even moments:
+   * `?rigPreview=1&sheet=turn`, optionally `&while=run` (or another looping
+   * motion) to turn mid-stride and `&skin=` for a class.
+   */
+  private turnSheet() {
+    const params = new URLSearchParams(location.search);
+    const during = params.get('while') as Motion | null,
+      skin = (params.get('skin') ?? 'warrior') as ClassId,
+      frames = 8,
+      span = Number(params.get('span')) || TURN_TIME;
+    for (let i = 0; i < frames; i++) {
+      const x = 200 + (i % 4) * 400,
+        y = i < 4 ? 420 : 870;
+      this.add.rectangle(x, y - 190, 392, 440, 0xd8d2c4);
+      this.add.rectangle(x, y, 392, 2, 0x44545c);
+      const rig = new HumanoidRig(this);
+      rig.setSkin(skin in characterSkins ? skin : 'warrior');
+      rig.place(x, y, 1.2, 1);
+      if (during && motions.includes(during)) rig.play(during);
+      for (let t = 0; t < 600; t += 16) rig.tick(16);
+      rig.place(x, y, 1.2, -1);
+      const at = (span * i) / (frames - 1);
+      for (let t = 0; t < at * 1000; t += 8)
+        rig.tick(Math.min(8, at * 1000 - t));
+      this.add.text(x - 186, y - 400, `turn · ${at.toFixed(3)}s`, {
         fontSize: '20px',
         color: '#1a1f24',
       });

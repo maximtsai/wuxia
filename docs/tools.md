@@ -60,6 +60,11 @@ Production builds leave this code out.
 | `room=<id>`            | Start in a room: `entry`, `potions`, `human`, `merchant`, `upstairs`, `advanced`, `library`, `statue`, `riftEntry`, `rift`, `monster`, `training`, `ending`. |
 | `gold=<n>`             | Set gold.                                                                                                                                                    |
 | `unlock=<portal\|all>` | Mark every stage of `human`, `monster`, `rift` or `all` portals cleared.                                                                                     |
+| `life=<share>`         | Start hurt: Life as a share of the maximum, e.g. `0.2` (shows the low-Life edge and the potion hint).                                                        |
+| `seals=<n>`            | Human Gateway seals broken, 0 to 20. The Gate Guard offers his errand from 10.                                                                               |
+| `tea=1`                | A cup of the Tea Lady's tea drunk: +5 Life and Qi over the limit at the next fight.                                                                          |
+| `sword=1`              | The Resting Swordsman's sword already given and in the bag.                                                                                                  |
+| `errand=<step>`        | The errand: `none`, `carrying`, `answered`, `done`, `flask` or `served`.                                                                                     |
 
 Examples:
 
@@ -67,6 +72,8 @@ Examples:
 http://localhost:5173/?fight=rift-3&class=caster&level=22
 http://localhost:5173/?room=potions&gold=500
 http://localhost:5173/?class=shadow&level=15&unlock=all&room=monster
+http://localhost:5173/?room=human&seals=10
+http://localhost:5173/?room=upstairs&seals=10&errand=carrying
 ```
 
 A wrong value shows the game's start-up error with the reason. The code is
@@ -93,11 +100,12 @@ goes to loading all room art on every page (see the backlog).
 
 ## Rig workshop (dev server)
 
-| Address                         | Shows                                                                  |
-| ------------------------------- | ---------------------------------------------------------------------- |
-| `/?rigPreview=1`                | The four class figures, with buttons for every motion.                 |
-| `/?rigPreview=1&sheet=<motion>` | One motion frozen at eight moments (`&hits=2`, `&dash=1`, `&step=66`). |
-| `/?rigPreview=1&enemies=1`      | Every enemy type in its look, with buttons that play a motion on all.  |
+| Address                         | Shows                                                                                       |
+| ------------------------------- | ------------------------------------------------------------------------------------------- |
+| `/?rigPreview=1`                | The four class figures, with buttons for every motion.                                      |
+| `/?rigPreview=1&sheet=<motion>` | One motion frozen at eight moments (`&hits=2`, `&dash=1`, `&step=66`).                      |
+| `/?rigPreview=1&sheet=turn`     | A turn from right to left frozen at eight moments (`&while=run` to turn mid-jog, `&skin=`). |
+| `/?rigPreview=1&enemies=1`      | Every enemy type in its look, with buttons that play a motion on all.                       |
 
 Details in [character-rig.md](character-rig.md).
 
@@ -160,31 +168,59 @@ several files plays one at random. The volume follows the sound-effects
 preference. Cues live in `SliceScene`: a few at the action that succeeds, the
 rest from comparing state between renders (`listen()`).
 
-| Sound                    | Plays when                                                                            |
-| ------------------------ | ------------------------------------------------------------------------------------- |
-| ui-click                 | a button outside combat made no other sound; also walking off to a service            |
-| ui-open-popup / ui-close | a menu or object card opens / closes                                                  |
-| ui-open-menu / ui-close  | the top-right options menu opens / closes                                             |
-| ui-denied                | an action is refused (can't afford, full already, locked door, sealed stair)          |
-| coins                    | gold changes in the rooms (buying, deliveries), unless a service played its own sound |
-| skill-learn              | a skill rank, tree node or stat point is spent                                        |
-| level-up                 | the player gains a level (two rising chimes, one of two versions)                     |
-| save                     | a manual save succeeds                                                                |
-| step-wood                | every 95 units walked, quietly, with varied pitch                                     |
-| door-slide               | the player enters another room                                                        |
-| portal                   | a fight or training starts                                                            |
-| potion-drink             | a bottle charge is used                                                               |
-| refill, eat, recover     | refilling bottles, eating, recovering at the Keeper                                   |
-| restore                  | not used yet (the monk's full restore was removed)                                    |
-| swing / qi-cast          | a fighter starts a strike; qi-cast when it deals qi damage or is a bolt               |
-| hit / hit-heavy          | a physical blow lands; hit-heavy at 40+ damage                                        |
-| qi-hit                   | a qi blow lands                                                                       |
-| block                    | a blow the shield absorbed completely                                                 |
-| dodge                    | an attack is avoided                                                                  |
-| status                   | burn, weaken or silence is applied                                                    |
-| heal / fall / victory    | healing in a fight / a fighter going down / winning                                   |
-| defeat                   | losing a fight                                                                        |
+| Sound                    | Plays when                                                                                                  |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| ui-click                 | a button outside combat made no other sound; also walking off to a service                                  |
+| ui-open-popup / ui-close | a menu or object card opens / closes                                                                        |
+| ui-open-menu / ui-close  | the top-right options menu opens / closes                                                                   |
+| ui-denied                | an action is refused (can't afford, full already, locked door, sealed stair)                                |
+| coins                    | gold changes in the rooms (buying, deliveries), unless a service played its own sound                       |
+| skill-learn              | a skill rank, tree node or stat point is spent                                                              |
+| level-up                 | the player gains a level (two rising chimes, one of two versions)                                           |
+| save                     | a manual save succeeds                                                                                      |
+| step-wood                | every 95 units walked, quietly, with varied pitch                                                           |
+| door-slide               | the player enters another room                                                                              |
+| portal                   | a fight or training starts                                                                                  |
+| potion-drink             | a bottle charge is used                                                                                     |
+| eat, recover             | eating, recovering at the Keeper                                                                            |
+| restore                  | not used yet (the monk's full restore was removed)                                                          |
+| swing / qi-cast          | a fighter starts a strike; qi-cast when it deals qi damage or is a bolt                                     |
+| hit / hit-heavy          | a physical blow lands; hit-heavy at 40+ damage                                                              |
+| qi-hit                   | a qi blow lands                                                                                             |
+| block                    | a blow the shield absorbed completely                                                                       |
+| dodge                    | an attack is avoided                                                                                        |
+| status                   | burn, weaken or silence is applied                                                                          |
+| heal / fall / victory    | healing in a fight / a fighter going down / winning                                                         |
+| defeat                   | losing a fight                                                                                              |
+| class cards              | choosing a class on the start screen: Warrior hit-heavy, Cultivator qi-cast, Windstep dodge, Wanderer swing |
 
 Combat cues are timed by the fight animation in `CharacterStage`, so each
 sound lands with its blow rather than when the result is computed. Dev builds log every cue to `window.sfxLog`, so cues can be checked by a
 script without listening.
+
+## Music: `npm run audio:music`
+
+Looping themes made with the ElevenLabs music API (key in `.env`, as for sound
+effects). Themes and prompts are in `scripts/audio/music.mjs`.
+
+```
+npm run audio:music                           two versions of every theme with none yet
+npm run audio:music -- combat --new 2         more versions of one theme
+npm run audio:music -- --pick temple-v2 combat-v1
+                                              level the picks into public/audio/music/
+```
+
+- **Candidates:** `references/audio/music/<theme>-v<n>.mp3`.
+- **Picking:** `--pick` levels each pick (temple −24 dB mean, combat −22 dB,
+  under the sound effects), cuts it just after its loop point and records the
+  point in `public/audio/music.json`. The loop point is half a second before
+  the last stretch within 10 dB of the track's mean, so a final hit or a
+  fade-out is never heard.
+- **In the game:** `src/game/music.ts` loads the tracks after the scene starts,
+  plays the temple theme in the rooms and on the class screen and the combat
+  theme in fights, crossfades 3 s into the opening at each loop point and 1.2 s
+  between themes, and lowers the music while paused. Once a track has loaded
+  the old procedural ambience (`phaseAudio.ts`) rests. Dev builds expose the
+  player as `window.music`; `window.music.playing` lists what plays.
+
+Current picks: temple v2 (loops cleanly on its own), combat v1.

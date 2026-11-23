@@ -1,5 +1,610 @@
 # Temple room artwork
 
+## Right doorway structure from user reference — 2026-11-22
+
+The user supplied a room reference to clarify the remaining junction between the
+right doorway and the outermost room support. This built-in image generation edit
+mirrors the reference's left-side doorway construction: proper stone post boots,
+a stout far jamb, a readable paneled side-wall return, a lintel with simple corbels,
+and a visible paneled indoor passage. The footing and chair rail terminate
+against the posts instead of leaving an unsupported narrow strip.
+
+The narrowed windows keep their clearance from the central braces. Room footprint,
+lanterns, gateway, resting mat, scrape marks and all gameplay remain unchanged.
+The user's reference is preserved as
+`references/art-pass/human-room-perspective-v3/door-structure/structure-reference.png`.
+The intermediate image and room-art data are under that folder's `before/`;
+the selected image and matched capture are under `after/`, also updating the main
+pass's final image/capture and `public/images/rooms/human/background.png`.
+The export is losslessly compressed and checked for zero pixel differences.
+
+### human/background.png — final reference-based doorway construction prompt
+
+Use case: precise-object-edit.
+Input image 1 is the EDIT TARGET: the current Human Gateway room. Input image 2 is the user's STRUCTURAL REFERENCE. Use ONLY the LEFT SIDE DOORWAY and its connection to the adjacent back-wall corner post in image 2, mentally MIRRORED to make a RIGHT side doorway. Do not copy image 2's room layout, central rear door, windows, floor scale or ceiling.
+
+Rebuild ONLY the right doorway assembly and its short connection to the room's rightmost main support in image 1. The current far jamb is a thin bare upright beside a strange narrow wall/stone strip; it does not read as a properly supported doorway. Follow the reference's construction:
+
+- The main post where the back wall meets the side wall has a clear squat STONE PEDESTAL/BOOT, matching the other room supports.
+- Just outward/forward along the RIGHT side wall, a stout far door jamb stands on its OWN matching stone boot. Show enough short paneled side-wall segment between the corner support and door jamb to read as solid construction, rather than a paper-thin sliver or a dangling diagonal strip.
+- Continue that short wall segment's cream plaster, wooden wainscot, chair rail and low stone footing coherently from the corner to the far jamb. Each trim line turns with the side-wall plane and TERMINATES properly against the frame. No stray ledge or skirting line crosses the opening, no gap behind the upright, no thin triangular patch at its foot.
+- A substantial sloping timber lintel rests on the jambs, with a simple supporting corbel under the far end, like the reference. Let it meet the room's upper side-wall beam naturally. Both jambs stay vertical and have readable thickness and a darker inside reveal.
+- The near jamb at the extreme right edge has a visible stone foot too, naturally clipped by the image edge if needed. Keep the portal exit on the RIGHT SIDE WALL, not on the back wall and not as a freestanding arch in the room.
+- Through the opening, show a short indoor passage with cream plaster above WOODEN WAINSCOT and floor planks continuing out of the right edge. This is an open side route; it must not look like a flat blank cream wall blocking the doorway.
+
+The intent is a convincing connection between wall corner, post bases, paneled wall and door frame, exactly the kind of construction visible in image 2's LEFT entrance. Mirror that construction for the right. You may move the doorway's far jamb slightly farther toward the right edge to fit a sensible short wall segment and reveal, but keep the opening tall and useful at the existing right-side exit.
+
+Everything else in image 1 is LOCKED: narrower room footprint and widened side walls, two newly narrowed windows and their CLEAR GAPS from the diagonal braces, empty sills, central support spacing, lantern positions, gong, shields, center portal area, warm colors, floor seams and the sharp horizontal scrape marks. No change outside the rightmost doorway/support junction and visible passage. Do not copy any other reference doorway. No portal, mat, figures, new props, weapons, text, UI, shadows, gradients, detailed textures or extra exits. Same full opaque 16:9 background in the game's simple warm hand-drawn style.
+
+## Compact room window clearance — 2026-11-22
+
+A final user-requested refinement narrows both windows by about 10–12% and nudges
+them slightly outward, leaving visible plaster between their inner corners and
+the central diagonal braces. The sills and brackets follow the windows. The
+compact side walls, right passage, lantern positions and all other room contents
+are retained. Generated with the built-in image generation tool.
+
+The intermediate compact room and screenshot are preserved under
+`references/art-pass/human-room-perspective-v3/window-clearance/before/`.
+The selected PNG and capture are in its `after/` folder, also updating the main
+pass's final `after/` and `public/images/rooms/human/background.png`. PNG export
+is lossless, verified with zero pixel differences from the generated image.
+
+### human/background.png — final window clearance prompt
+
+Use case: precise-object-edit.
+Input image 1 is the EDIT TARGET, the newly narrowed Human Gateway guardroom background.
+
+Make ONE SMALL ARCHITECTURAL REFINEMENT ONLY. The inner upper corners of both window frames crowd or touch the diagonal timber braces beside the central portal bay. Give BOTH WINDOWS a clear modest gap from those braces.
+
+Reduce the width of BOTH identical windows by about 10-12%, without changing their height or vertical placement. Nudge the left window about 8 pixels LEFT and the right window about 8 pixels RIGHT in this native 1672x941 image. Keep them a matched pair. Resize and move EACH corresponding sill and its brackets as part of that window assembly, preserving the same thickness and top/bottom heights. Adjust the lattice cleanly to fit the slightly narrower opening. Keep comfortable cream-plaster space between each window's INNER upper corner/frame and the nearby diagonal brace: roughly 15-25 pixels of visible gap, not a near-tangent or touching tips. The window and sill edges should also have breathing room from the central vertical posts. Make this a restrained refinement, not a dramatic relocation or tiny windows. Both sills remain completely EMPTY.
+
+LOCK every other part of image 1: do NOT alter, shorten, thin or move the diagonal braces or central posts to make room. Keep the newly widened side walls, right-side passage, corner/stone-footing junction, room scale, floor/back-wall boundary, all colors, lantern locations, gong, shields, floor planks and the sharp horizontal scrape marks. Keep the central portal space and the bottom-left floor clear for the separate gateway and mat sprites. Do not draw a portal, mat, person, extra prop, text, UI, glow or shadow. Same crisp simple hand-drawn warm style. Output the full opaque background in exactly the same 16:9 framing.
+
+## Compact Human Gateway walls and right passage — 2026-11-22
+
+The user marked the awkward stone-footing/door-frame junction on the right and
+requested less side space, wider side walls and windows closer together. This
+built-in image generation edit uses the existing background as its visual target
+and a native architecture guide for the revised geometry.
+
+The rear corners move inward, making both receding side walls wider. The window
+bays move toward the centre and retain matched empty sills. The gong moves beneath
+the left window and the shields fit beneath the right window. The right passage
+is rebuilt within the side-wall plane: raised lintel, vertical jambs, wall depth
+and a short stone footing that stops at the far jamb rather than leaving a stray
+strip behind a freestanding post. The central portal space and angular horizontal
+floor wear remain. No new exits or gameplay bounds are introduced.
+
+The original background and room-art data, plus unchanged portal/mat PNGs, are
+preserved under `references/art-pass/human-room-perspective-v3/before/`. The guide
+is `room-perspective-guide.svg` and `.png` in that pass folder; the selected image
+and matched in-game capture are under `after/`. The installed background is
+`public/images/rooms/human/background.png`. Export is losslessly compressed and
+checked for zero pixel differences from the generated image.
+
+Only the lantern face data follows the new composition: approximately (304,100)
+and (1300,100). The gateway, resting mat, guard, doorway interaction positions and
+all gameplay code are unchanged.
+
+### human/background.png — final compact room perspective prompt
+
+Use case: precise-object-edit, architectural perspective correction.
+Asset type: opaque background for the Human Gateway room in a hand-drawn 2D wuxia browser game.
+
+Input image 1 is the EDIT TARGET and STYLE reference, the current complete room. Input image 2 is an ARCHITECTURE/PLACEMENT GUIDE ONLY. Follow the guide's narrower back wall, wider side walls, closer window positions and right-side opening geometry; carry over image 1's actual hand-drawn linework, timber details, lattice windows, colors and floor. Do not copy the guide's placeholder circles, blank windows, simplistic untextured floor or bare ceiling.
+
+The user finds the right side janky and the left side too wide/open. REBUILD THE SIDE WALLS so the room feels slightly more compact, rather than moving a free-standing doorway around. The BACK WALL now fits between approximately x210 and x1390 in a logical 1600x900 image, with its floor boundary kept near y350. This makes the LEFT and RIGHT SIDE WALLS broader and brings the rear corners in from the edges. Both side-wall floor edges retreat toward the same central vanishing point near (800,-180): the left floor edge runs from about (0,540) to (210,350), and the right from (1390,350) toward (1600,540). Keep vertical posts truly vertical. Join the plaster, wainscot and stone footing coherently at those corners.
+
+RIGHT PASSAGE, the crucial fix: EXACTLY ONE exit, cut FLUSH INTO THE RIGHT SIDE WALL, not on the front wall and not a detached arch or post standing on the floor. Use the guide's receding opening, roughly between its far jamb at x1430 and near jamb near x1590. Both jambs are vertical. A properly raised sloping lintel and visible thick reveal sit IN that side-wall plane. The passage opens out of the right edge with a short visible indoor floor continuing beyond it, not into a flat dead-end wall. The back wall's horizontal stone footing must end flush at the right rear corner, wrap onto only the short solid side-wall segment, and STOP at the far door jamb. No stray horizontal ledge continuing into the opening, no little triangular gap or sliver of floor/stone trapped behind the frame, no misaligned skirting, no floating lintel, no low handrail. Build this junction as one convincing piece of architecture.
+
+WINDOWS AND WALL FIT:
+Move BOTH identical lattice windows inward toward the portal bay. Target centres about (410,140) and (1190,140), each about 190 wide, with level matching EMPTY sills near y205..225. The windows must be closer together than image 1 so they fit inside the narrower back wall, with comfortable margins from the new side corners. Keep the central posts around x580 and x1020 and the quiet solid centre x600..1000 for the separate portal. Do not shrink that portal bay.
+Move the small warning gong onto the wall BELOW the left sill, centred around (410,283), so it no longer crowds the window's right edge. Fit two modest protective shields below the right sill, roughly x1145 and x1223,y282, entirely above the stone footing. No helmets, bracers, bundles, packages or any objects on the sills.
+Bring the two lanterns inward with the walls: their paper-face centres near (270,95) and (1330,95), as the guide indicates. Keep the reference image's simple hanging lantern design, warm plaster and medium walnut palette, diagonal braces, square joinery pegs and low stone base.
+
+LOCK THE FLOOR'S CONTENT AND MAIN COMPOSITION: retain the existing crisp horizontal scrape/scratch areas around the separate portal base at x620..980,y500..540 and its approach. Preserve their shape, color and placement; no soft rounded wear, vertical scuff paths or added ground shadows. Keep the broad floor below clear, and preserve the basic plank seams. A separate resting mat is already placed at bottom left; do NOT paint a mat or a person into this image. The separate stone gateway occupies x600..1000,y100..540; do NOT paint the gateway, another arch, portal opening, glow or doorway into the centre. The guard stands near (1080,490), so leave that area unobstructed. No changes to gameplay exits: right only, no left/up/down openings.
+
+Style stays warm and economical: crisp flat fills, confident slightly imperfect dark-brown contours, chunky readable construction, restrained two/three-tone forms. No new furniture, weapons, text, UI, arrows, red annotation marks, realistic detail, gradients, grain, vignette or cast shadows. Complete opaque 16:9 background, same full framing as image 1.
+
+## Horizontal scrape wear and guided mat perspective — 2026-11-22
+
+The user requested sharper, more horizontal scraped areas instead of soft rounded
+floor wear, and a correct perspective for the resting mat. Both edits use the
+built-in image generation tool. Architecture, gate and guard remain unchanged.
+
+The floor now has sparse jagged left-to-right scrape strips and exposed-wood
+patches around the portal base and approach. Marks retain restrained contrast,
+with hard broken ends rather than soft washes, vertical bands or dense fine grain.
+
+The previous mat's rear-right corner pulled left, giving it a centered perspective.
+A native geometry guide now defines its plane, with BOTH depth edges retreating
+up/right toward the room's approximate vanishing point near (800,-180). The guide
+is preserved as `references/art-pass/human-scrapes-mat-v2/mat-perspective-guide.svg`
+and `.png`. Its 1200×600 corners are back-left (260,177), back-right (1132,177),
+front-right (1025,460), front-left (70,460). The headrest follows the same plane.
+
+The mat draw box is now centered (320,715), 340×170. This accommodates the rightward
+retreat of its rear edge while keeping the front-left area and front baseline
+close to the former placement. It stays behind characters, with no NPC or new
+interaction. No ground shadows are added.
+
+Original background, mat, gateway and room-art data are in
+`references/art-pass/human-scrapes-mat-v2/before/`. Selected images and matched
+in-game captures are in `after/`; installed files are
+`public/images/rooms/human/background.png` and `resting-mat.png`.
+PNG exports retain generated pixels and alpha with lossless compression verified
+against the selected source files.
+
+### human/background.png — final horizontal scrape prompt
+
+Use case: precise-object-edit.
+Input image 1 is the EDIT TARGET, the installed Human Gateway room background.
+
+Change ONLY the floor wear near the future portal position. The current marks look like soft rounded patches arranged in vertical paths. REMOVE that soft cloudy/rubbed treatment, restore the underlying honey-brown planks, and replace it with simple HORIZONTAL SCRAPES AND SCRATCHED AREAS. These should look like wood finish scraped by boots and heavy equipment, using crisp hand-drawn angular shapes, not soft lighting.
+
+The separate gate's base sits at logical x620..980,y500..540 in the 1600x900 game scene. Group the wear in three or four BROAD QUIET clusters immediately to its left/right and in the approach just in front:
+
+- left of base, roughly x540..680,y485..540;
+- right of base, roughly x950..1090,y485..550;
+- in front, roughly x650..960,y550..620.
+  In each group use only a few long irregular left-to-right scrape strips and short broken line segments. Most strokes should be 40-120 scene pixels LONG and 2-8 pixels thick, with a couple of wider exposed-wood chips. Their edges and ends are SQUARED, splintered, broken or angular. Let several parallel scratches combine into a broad worn area without making it dense. Orient them predominantly HORIZONTALLY along the boards, not up/down the screen or as receding footpaths. Avoid round patches, ovals, vertical bands, stippling, scribbles and tiny realistic wood grain.
+
+Keep contrast restrained: slightly lighter ochre exposed wood with a few muted medium-brown scratch accents, roughly 10-15% different from the floor. NO black cracks, bright white strokes, dark dirt puddles, blurry brush edges, feathering, soft gradients, airbrushed glow or cast shadows. The wear is visible surface damage, never a portal shadow or magical circle. Keep existing plank seams visible through the clusters. Do not introduce damage across the whole floor.
+
+Everything else is LOCKED: room framing and camera, all architecture, two identical empty window sills, lanterns, gong, shields, back-wall/floor boundary, timber braces, stone footing, right passage and all colors. Do not move floor seams outside the edited clusters. No portal, mat, figures, extra props, text or UI painted into this background. Full opaque 16:9 PNG in the same framing.
+
+### human/resting-mat.png — final guided perspective prompt
+
+Use case: precise-object-edit.
+Asset type: transparent flat resting mat for the BOTTOM LEFT of a 2D wuxia game room.
+Input image 1 is the EDIT TARGET: the current straw mat sprite. Input image 2 is a PRECISE GEOMETRY GUIDE. Use its mat quadrilateral and HEADREST PLANE, but NOT its cream background or mechanically perfect drawing style.
+
+The current mat perspective is wrong. Replace its shape with image 2's asymmetric parallelogram/trapezoid. This is the only structural change. Match the guide CORNERS when normalized to its 1200x600 canvas:
+BACK LEFT (260,177), BACK RIGHT (1132,177), FRONT RIGHT (1025,460), FRONT LEFT (70,460).
+The back-right corner MUST be clearly farther RIGHT than the front-right corner, by about 9% of the mat's front width. The back-left corner retreats right by about 20% of that width. BOTH short depth edges recede UP AND RIGHT. Long edges remain horizontal. Do not make a symmetric trapezoid, a centered product view, a diamond, or a right edge that tilts left toward the back. Follow the GUIDE shape closely; it is calculated for the room's shared vanishing point.
+
+Preserve the original mat's warm straw/ochre centre, quiet muted olive binding, chunky dark-brown confident slightly imperfect contours and four broad reed bands. The bands must lie on the new plane, with their short ends following those same depth edges. Keep just one tiny plain folded cloth headrest at the far-left end, itself aligned to the mat's plane like the guide. Preserve the very thin mat thickness; it lies flat, with no legs or raised mattress sides. Clean broad flat color planes, no fine weave, texture grain, tiny stitches, glossy highlights or added decoration.
+
+Output the complete revised mat and headrest on REAL TRANSPARENT RGBA background, including around and below the mat. Same wide 2:1 canvas as the guide, with the same clear padding. Keep the exact guide alignment within the canvas so it can be placed correctly in game. Do not output the guide's cream background, geometry labels, grid, floor, room, cast/contact shadows, people, blankets, weapons, text, UI or watermark.
+
+## Fresh Human Gateway room and resting mat — 2026-11-22
+
+The user requested a new Human Gateway background generated from scratch, then
+specified empty window sills, a bottom-left resting mat for a future NPC, and
+broad low-contrast wear around the portal. The initial generation uses Provision
+Hall only as a style/palette reference, not the previous Human Gateway as an edit
+target. A follow-up adjusts wall/floor proportions; the mat receives a separate
+perspective refinement. All art uses the built-in image generation tool.
+
+The new warm guardroom uses reinforced timber, a low stone footing, two matched
+empty window sills, a warning gong and wall-mounted shields. The former helmet and
+bracers are absent. Broad rubbed-wood patches sit around the existing portal's
+base and approach, without adding dark ground shadows or dense tiny scratches.
+The simplified gateway PNG, guard position, right-side exit and gameplay remain
+unchanged.
+
+`resting-mat.png` is a separate flat background-layer prop at (300,710), drawn
+280×145, leaving its middle clear for a later resting character. No NPC or new
+interaction is added. Its short edges recede gently up/right for the left side
+of the room. Lantern face coordinates follow the new art at (181,95) and
+(1420,95). These are room-art data changes only.
+
+Original background, gateway and room-art data are preserved in
+`references/art-pass/human-fresh-v1/before/`. Selected PNGs and matched in-game
+captures are in `after/`; installed files are
+`public/images/rooms/human/background.png` and `resting-mat.png`. Generated alpha
+is preserved for the mat. PNG exports are losslessly compressed and checked for
+zero pixel differences from the selected generated images.
+
+### human/background.png — from-scratch generation prompt
+
+Clean hand-drawn 2D wuxia browser-game environment: confident slightly imperfect dark-brown contours, crisp flat fills, a restrained warm palette and broad geometric forms. Moderate construction detail and sparse practical barracks furnishings, all readable as large shapes. Use two or three hard-edged color planes to show form. Frontal slightly elevated view; see tops of objects. NO painterly shading, gradients, grain, realistic fine texture, ornate patterns, text, UI or characters.
+
+Use case: stylized-concept.
+Asset type: BRAND-NEW 16:9 Human Gateway guardroom background, drawn from scratch for a 1600x900 scene.
+Input image 1 is ONLY a STYLE/PALETTE reference from another room in the game. Do not edit it or copy its room layout, stairs, shelves, pots or door arrangement. Invent a fresh coherent guardroom composition that will host a separate stone portal.
+
+A warm fortified wuxia barracks interior: substantial walnut timber framing, warm muted ochre plaster, a low band of sturdy wooden wall panels on a broad warm-grey STONE FOOTING, and a honey-brown plank floor. A clean solid central plaster bay between stout posts gives the separate portal a focal setting. Use a couple of broad diagonal timber braces and plain square joinery pegs to suggest reinforcement. The mood is alert and prepared but still a safe place for comrades. Keep the wood medium warm brown, darker than the floor; do not make it bright yellow or almost black.
+
+Camera/layout requirements:
+
+- Back-wall/floor junction runs across at approximately y310 (top third). Lower two thirds are a broad clear wooden floor with quiet plank seams, obeying one gentle frontal perspective.
+- TWO identical simple rectangular lattice windows on the back wall, centred near x360 and x1240. Use the same size (about 240x120), upper height and lower height for both. Both matching plain sills have their upper edge on the EXACT SAME horizontal line at y205 and lower edge at y225. Both window sills are EMPTY. NO helmet, bracers, folded cloth, parcel, bedroll, packages, pots or any small sill objects.
+- TWO restrained hanging lanterns, paper-face centres at precisely (200,82) and (1400,82), matching existing lighting. Do not add a third lantern.
+- EXACTLY ONE ROOM EXIT: a full-height open passage cut FLUSH into the receding RIGHT SIDE WALL, threshold around (1460,560), going out of the right edge. Tall vertical jambs, raised sloping lintel above head height, clear indoor floor continuing through. Frame depth edges match the right wall; no low railing, freestanding front-facing door or strange perspective. Back and left walls are solid. No stairs or opening at the front/bottom.
+- Keep the centre x590..1010 free of decoration: a SEPARATE portal sprite will occupy x600..1000,y100..540, its stone feet around y520. Do NOT paint the portal, ring, plinth, an arch behind it, a center door, magical hole or portal glow into this image.
+- The guard is separately drawn near (1080,490), so keep that floor/figure silhouette clear.
+- Bottom-left floor area x150..460,y620..790 stays simple and clear: a separate resting-mat sprite will be added there later. Do NOT draw a mat, cushion, bed or resting person in this background.
+
+Sparse defensive cues, mounted on the walls only: one small bronze warning gong near the left side of the central bay, and one or two plain round protective shields hung safely on the wall beneath the right window. Keep the shield bottoms ABOVE the floor junction. No weapons, spears, swords, bows, weapon racks, armor mannequins, furniture, crates or floor obstacles. No tiny visually ambiguous props.
+
+IMPORTANT FLOOR WEAR, directly requested by the user: add a few LOW-CONTRAST BUT BROAD areas of worn finish, rubbed wood and scuffing AROUND WHERE THE PORTAL WILL SIT. The separate gate base covers roughly x620..980,y500..540. Show broad irregular rubbed patches just to the sides of that footprint (roughly x550..650 and x950..1050,y480..560), plus a gently widened foot-traffic wear patch in the foreground approach x650..960,y535..640. Use slightly lighter or desaturated honey/umber wood shapes, only about 8-12% different in value from the floor. A few short thick faded scrape strokes may explain the wear. Keep the underlying plank seams visible. These are physical wear marks spread across several planks, NOT a ground shadow, black scorch mark, crack network, circular magic mark, crater, dark muddy stain or many tiny scratches. Leave the rest of the floor mostly clean. No cast shadows anywhere.
+
+Keep the illustration economical, crisp and readable beside thick-stroke stick figures. Two or three flat material tones, no realistic wood grain, soft rendered lighting, gradients, fine texture, vignette or dense ornament. No characters, words, glyph labels, UI, signs or arrows. Fill the complete 16:9 image edge to edge, opaque PNG.
+
+### human/background.png — wall/floor proportion refinement
+
+Use case: precise-object-edit.
+Edit this newly generated wuxia guardroom background with ONE structural correction: its BACK WALL is too tall for the game's actor placements. Reduce the complete back wall, including the lower wooden panels and stone footing, to finish at scene y310 in a 1600x900 image, about 34% of the image height. The floor/back-wall junction is currently around 45%; RAISE that boundary to 34%, giving the lower TWO THIRDS back to the open wooden floor.
+
+Keep the new architecture and broad design: warm muted plaster central bay, stout posts and diagonal braces, low warm-grey stone footing, two matching plain lattice windows and EMPTY sills, small left warning gong and simple right protective shields. Compress/raise the windows, sills, shields and wall panels enough that everything fits cleanly above the new floor boundary. Both sills stay identical in height and construction. The shields remain fully on the wall, not touching or overlapping the floor. Stone footing becomes a thinner low band. Posts end naturally on it, not as floating or stretched timber. Preserve the warm medium walnut and ochre palette and simple hand-drawn broad planes.
+
+Keep both hanging lantern PAPER FACE CENTRES at logical (200,82) and (1400,82) in the 1600x900 scene. Keep the right-side exit as a proper full-height passage in the RIGHT SIDE WALL, with raised lintel, vertical jambs and indoor floor continuing through. Its walkable threshold remains around (1460,560); do not shorten it into a railing while changing the BACK wall. There are no other exits.
+
+Preserve the BROAD, LOW-CONTRAST FLOOR WEAR, but keep it around the future portal base at logical x620..980,y500..540 and its foreground approach y540..640, rather than sliding it up against the new wall. Slightly desaturated rubbed wood, broad quiet scraped areas and visible plank seams; no tiny texture, dirt stains, black marks, cast shadows or craters. Leave the bottom-left floor clear for a separate mat, x150..460,y620..790.
+
+No helmets, bracers, packages or anything on the window sills. Do not paint a portal or a mat; those are separate game sprites. No people, furniture, weapons, text, signs, UI, extra ornament, cast shadows, gradients or realistic textures. Same 16:9 framing and chunky confident dark-brown outline style. Full opaque background.
+
+### human/resting-mat.png — generation prompt
+
+Use case: stylized-concept.
+Asset type: one separate transparent RESTING MAT prop for the bottom-left floor of a hand-drawn 2D wuxia barracks game.
+Input image 1 is ONLY a STYLE, CAMERA AND PALETTE reference from the game's warm barracks interiors. Do not copy the room. Generate a new simple mat, not a room edit.
+
+A modest practical straw/reed resting mat for a tired martial guard to lie on. One broad flat rectangular padded reed mat with slightly rounded imperfect corners, muted straw/ochre centre and a simple dark olive binding. Include one very small plain folded cloth HEADREST at its back-left end, firmly resting on the mat. Do not add a second pillow, blanket, belongings or a person. The large middle/right part of the mat stays unobstructed so a resting stick-figure NPC can be drawn on top later. Read as a spartan barracks nap mat rather than a luxurious bed, rug with ornament, rolled scroll or floating cushion.
+
+This mat will be placed LEFT of room centre, at (300,710), drawn about 280x145 in a 1600x900 scene. Match the room's mild elevated FRONTAL perspective. The long front and back edges are horizontal; the short depth edges retreat subtly UP/RIGHT toward a common vanishing point far above and to the right of the mat. The back-left corner shifts right slightly more than the back-right corner, a gentle asymmetric foreshortening. No exaggerated isometric diamond. Show the top surface and a very thin lower edge, not tall mattress sides or legs.
+
+Style: thick confident slightly imperfect dark-brown outlines, crisp flat fills, two or three broad colour planes. Show reed weave with just FOUR OR FIVE wide quiet bands and a few large seam strokes, never fine crosshatching, fiber grain, tiny threads or ornate textile patterns. Matte warm ochre and muted olive that stand out gently against the honey floor. No soft shading, gradients, realistic texture or glossy finish. Keep all details chunky, readable at 280px wide.
+
+Output just the complete mat and tiny headrest as one sprite, isolated on real transparent RGBA background. Wide 2:1 landscape canvas; fill roughly 90% of width and 80% of height with comfortable clear margins. The mat is flat on the floor with NO cast/contact shadow underneath or behind it. No floor plane, room, legs, people, weapons, text, labels, UI, border or watermark.
+
+### human/resting-mat.png — perspective refinement
+
+Use case: precise-object-edit.
+Edit this resting-mat sprite ONLY to correct the perspective for its placement on the LEFT of a game's room. Keep its warm straw centre, quiet olive binding, four broad woven bands, dark brown confident outlines, tiny plain folded headrest and real transparent background. Keep the same overall width, shallow soft thickness and flat top.
+
+The current shape is a symmetrical trapezoid with both back corners pulled inward. Replace that with a GENTLY ASYMMETRIC plane whose depth edges recede UP/RIGHT toward the SAME vanishing point far above and to the RIGHT of the mat:
+
+- Front long edge remains horizontal.
+- Rear long edge remains horizontal.
+- The back LEFT corner shifts to the RIGHT by roughly 6-8% of mat width relative to the front left corner.
+- The back RIGHT corner is almost directly ABOVE the front right corner, or slightly farther RIGHT by about 1% of width; it must NOT shift noticeably left.
+  This is a floor mat to the left of the camera centre, not a centred isometric product rendering. Keep the long axis across the screen; only a mild change, no dramatic rotated diamond or diagonal front edge. The little headrest stays at the far-left end of the mat and shares its new plane.
+
+Keep the entire mat uncropped in a wide approximately 2:1 canvas with at least 5% clear padding all around. Do not add fine weave, stitching, patterns, extra bedding, blankets, people, legs, floor, room, text, UI, glow or shadows underneath it. Only the complete revised mat/headrest on transparent RGBA.
+
+## Human Gateway portal simplification — 2026-11-22
+
+The user found the carved gateway slightly too detailed for the surrounding art.
+This built-in image generation edit retains its heavy silhouette, inner depth,
+block divisions, six glyphs and four paper wards, while removing bright all-edge
+bevel highlights, most chips and the rendered glyph bevels. The room background,
+draw size and gameplay are unchanged. Original art and matched in-game captures
+are preserved in `references/art-pass/human-gate-simplified-v1/before/`; the
+selected sprite and capture are in `after/`. The installed asset is
+`public/images/rooms/human/gateway.png`. Transparency is retained, and PNG export
+is compressed losslessly with zero pixel differences from the generated original.
+
+### human/gateway.png — final restrained simplification prompt
+
+Use case: precise-object-edit.
+Asset type: transparent stone portal prop for a simple hand-drawn 2D wuxia browser game.
+Input image 1 is the EDIT TARGET: the current heavy carved stone gateway. Input image 2 is the room's STYLE REFERENCE ONLY. Keep the room unchanged; output just the portal sprite.
+
+Make a RESTRAINED SIMPLIFICATION of image 1 so it belongs with image 2's chunky flat illustration. The user likes the heavy design but finds it just slightly over-detailed and too rendered. Preserve the current design and silhouette; reduce surface rendering by roughly a quarter.
+
+Changes:
+
+- Remove the conspicuous pale cream bevel stripe running around nearly every masonry block. Replace the busy faceted edge treatment with simple clean stone faces and just one broad darker inner-side plane.
+- Flatten the stone shading into TWO main warm-grey/taupe tones: the front face and the inner/side face. No soft gradients or modeled highlights. Keep the deep inner reveal so the ring still looks thick and heavy.
+- Reduce chips and cracks to two or three broad small notches across the entire gate. No web of fine chips, pale crack lines or texture.
+- Keep the existing six invented rune-like seal characters in their same blocks, but draw them as simpler shallow DARK ETCHED STROKES. Remove the little bright bevels and multiple drop-shaded faces inside every glyph; they should read as sparse incised marks, not glossy embossed logos. Keep the angular seal-script character and the same approximate size.
+- Give the supporting feet and plinth the same simple two-tone treatment, retaining their heavy shape and block joints without multiple edge highlights.
+
+LOCK these: exterior footprint, opening size, ring thickness, proportions, square 1254x1254 canvas framing, front-on view, keystone, masonry divisions, two feet, horizontal base, four parchment ward strips with muted red seal marks, dark-brown confident outlines and real transparent alpha. The opening must stay completely transparent. Do not shrink the entire gate, thin the ring, enlarge the opening or remove the glyphs. Keep it a substantial stone seal gate. Match the simple warm outlines and broad flat color planes in image 2; a few bold readable details rather than polished 3D-looking bevels.
+
+Only the gate, complete and centered with the same margins. No room, floor, shadows under the gate, glow, portal energy, texture noise, extra ornaments, text, UI, weapons, people, opaque background or watermark. Preserve transparency inside and outside the ring.
+
+## Human Gateway defensive preparation and carved gate — 2026-11-22
+
+Generated with the built-in image generation tool. The two window sills are now
+aligned, with guard helmet/bracers replacing the packed cloth and parcel. A small
+warning gong and wall-hung shields establish defensive preparation. The loose
+travel-bundle prop is removed from this room; its shared asset is retained for
+other uses. Fixed details stay on the wall and the floor remains clear.
+
+The separate gateway retains its x800/y320 centre and 400×440 draw size. Larger
+stone blocks, a beveled inner reveal, stronger feet and sparse invented seal-script
+carvings give it more weight. Its opening and surrounding canvas retain real alpha.
+The right-side passage, lantern positions, warm room palette and actor/interaction
+locations remain as before. No ground shadows or new gameplay obstacles are added.
+
+Original background, gateway, shared bundle and room-art data are in
+`references/art-pass/human-warded-v1/before/`. Selected images and matching in-game
+screenshots are in `after/`; installed PNGs are
+`public/images/rooms/human/background.png` and `gateway.png`. Exports are compressed
+losslessly, with zero pixel differences verified against their generated originals.
+
+### human/background.png — initial redesign prompt
+
+Clean hand-drawn 2D wuxia browser-game environment: confident slightly imperfect dark-brown contours, crisp flat fills, a restrained warm palette and broad geometric forms. Moderate construction detail and sparse practical barracks furnishings, all readable as large shapes. Use two or three hard-edged color planes to show form. Frontal slightly elevated view; see tops of objects. NO painterly shading, gradients, grain, realistic fine texture, ornate patterns, text, UI or characters.
+
+Use case: precise-object-edit.
+Asset type: opaque 16:9 Human Gateway room background, logical scene 1600x900.
+Input image 1 is the EDIT TARGET: the installed warm timber Human Gateway background. Keep its framing, camera, palette, clear floor, room dimensions and the CORRECT FULL-HEIGHT RIGHT SIDE PASSAGE. This is a warm defended martial barracks, not a cave or a domestic lounge.
+
+Correct the two mismatched WINDOW SILLS. Give both windows matching thick wooden sills, with identical construction, top height, front-face depth and bracket length. Align their upper surfaces on the SAME HORIZONTAL at scene y205 (roughly 23% of image height) and their fronts at scene y230. Keep the windows' lower lattice edge at the same height too. Keep both window sizes and horizontal positions balanced. These sills are on the same frontal back wall, so there must be no left-versus-right vertical offset. Do not let the items on top change the perceived sill height.
+
+Remove the folded blankets/cloak and tied parcel from the left sill; no packages or bedrolls anywhere. Replace the existing calm packing/storage feel with SPARSE DEFENSIVE PREPARATION fixed to the back wall:
+
+- On the left sill, one plain dark iron guard helmet with a simple warm-brass brow band, plus a compact pair of padded leather bracers. Make them recognizable with large clean silhouettes, no tiny buckles or fine armor detail.
+- At the right window, a SMALL round bronze warning gong on a simple wall bracket to the side of the window, with a short padded striker hanging next to it. Keep it modest and away from the doorway.
+- Below the right sill, hang two plain reinforced round wooden SHIELDS on wall pegs, overlapping slightly. One has a broad muted brick-red central band, the other a dull iron rim. These are protective equipment, not decorative heraldry. Keep them fully above the floor line and out of the guard's standing silhouette.
+  Use just these purposeful groups, without filling every empty wall area.
+
+The central back-wall span at x590..1010 stays quiet and free for a separate stone portal prop; do NOT paint a portal, arch, wall opening, rune circle or center door there. The guard stands just right of the portal, around x1080 with feet at y490, so leave the foreground of that area clear. All props added here are small fixed wall/sill details, with no floor obstacles.
+
+LOCK the existing floor seams, floor/back-wall boundary near y320, timber posts and square pegs, two hanging lanterns and their positions, warm cream plaster and slightly darker walnut wainscot. Keep the entire open lower two thirds empty. Keep the right-hand doorway's jambs vertical, raised lintel near the top edge and indoor floor continuing through; do not lower it into a railing. Left wall remains solid. No extra exits, freestanding barricades, additional shelves, sacks, supply crates, packages, people or weapons such as spears, swords, bows or staves. No text, labels, actual readable characters, UI, cast shadows, vignette or glow. Same 16:9 full opaque background.
+
+### human/background.png — sill, wall mounting and lantern refinement
+
+Use case: precise-object-edit.
+Input image 1 is the EDIT TARGET, a nearly finished Human Gateway room background. Image 2 is the original room, a POSITION reference only for the lanterns and floor. Keep image 1's new helmet, bracers, shields, simple warm barracks style and empty central wall.
+
+Make ONLY these small corrections:
+
+1. The two back-wall WINDOW SILLS must be genuinely identical in vertical placement and shape. Align BOTH upper front edges to the SAME HORIZONTAL IMAGE ROW and BOTH bottom front edges to the same row. In image 1's native 1672x941 canvas, use top row about 220, bottom row about 255 and matching brackets ending around row 286. Keep their existing widths/centers. The left and right sills and their brackets should look like matched pieces attached to the same front-facing wall, not one higher or thicker.
+2. The shields must be HANGING ON THE BACK WALL, not standing on or overlapping the floor. Shrink the shield pair to roughly two thirds of their present diameter and RAISE them beneath the right sill, with the lowest shield edge clearly ABOVE the back-wall/floor boundary at image row 338. Aim for 65-75px shield diameters centered around row 292, leaving a visible gap above the floor. Keep the pegs/straps connected under the right sill. Remove the dark cast shadow from under them completely. Restore the original unobstructed floor and its seams in the area where the large shields used to overlap it.
+3. Restore the RIGHT hanging lantern to EXACTLY the original image 2 position, center approximately x1463,y84 in this image canvas, rather than x1515. The game's lantern light is tied to that point. Leave the left lantern at its current position. Move the small warning gong and its bracket to the OPEN WALL GAP LEFT of the right window (between the central-right timber post and that window, roughly x1120,y170), so it does not force the lantern to move or obstruct the side doorway. Keep the gong small and simple, with its padded striker.
+
+All remaining image 1 pixels/layout/subjects stay unchanged: same wall and floor colors, floor/back-wall boundary, beams, window lattice, helmet/bracers, right doorway framing and perspective, empty central back-wall span for a separate portal, all open floor. NO portal painted into this background, no people, packages, weapons, text, UI, extra openings, shadows, glow, gradients or new decorative objects. Keep the same crisp dark-brown outlines and flat warm fills. Full opaque 16:9 background.
+
+### human/background.png — final wall mounting cleanup
+
+Use case: precise-object-edit. Make a very localized cleanup to this room background. Keep everything else exactly as shown.
+
+The pair of shields at the lower right are still too large and overlap the FLOOR, making them read as leaning there. DELETE BOTH shields, their hanging straps and their brown oval shadows, then restore the clean wooden wall and the empty floor beneath them. REDRAW the pair as SMALL protective shields hanging from two pegs immediately below the RIGHT WINDOW SILL. Each new shield should be only about 50-55 pixels in diameter in this native 1672x941 image, centered approximately at (1260,295) and (1335,295). Their bottom edges must stop around y322, fully within the DARK WOODEN BACK WALL BAND, with a clear strip of wall visible between shield bottoms and floor boundary at y338. The pegs attach just under the sill, short straps connect down to the shield tops. The entire new shield pair must fit inside the box x1225..1370, y259..325. Keep the simple red-band wooden shield and iron-rimmed wooden shield designs. They are suspended, with no cast shadows at all. The floor from y338 downward in this area must be completely empty restored planks, with no shadow marks, shield edges or contact spots.
+
+Do not change the now-aligned sills or brackets, windows, helmet and bracers, small gong left of the right window, lantern positions, timber posts, floor seams, warm colors, doorway geometry, framing, outline style or any other subject. Do not add anything else. No portal, characters, text, UI, weapons, ground shadows or glow. Full opaque 16:9 background.
+
+### human/gateway.png — final carved heavy gate prompt
+
+Use case: precise-object-edit.
+Asset type: transparent stone portal/gateway prop for a hand-drawn 2D wuxia browser game.
+Input image 1 is the EDIT TARGET, the current upright oval stone gateway. Input image 2 is a STYLE AND PALETTE reference for the room it sits in. Do NOT reproduce the room.
+
+Refine the existing gateway into a slightly grander, HEAVIER-LOOKING defensive seal gate. Keep the same upright near-circular oval silhouette, frontal camera, centered opening, broad horizontal stone plinth and compact proportions. It will be drawn at 400x440 in game; every detail must remain bold and readable there.
+
+Give the ring larger weighty masonry blocks, about 20% thicker toward the opening while keeping the overall exterior footprint roughly the same. Add one broad beveled face and a darker recessed INNER STONE REVEAL so the opening looks cut through deep solid stone, rather than a thin hoop. Use two or three flat warm-grey/slate planes, with restrained ochre-grey edge highlights; no metallic shine. Slight depth can show along the inner lower/right edges without making the gateway isometric. Strengthen the two supporting feet and plinth with chunky square stone construction. Include a modest central keystone; keep it a round/oval ring, not a rectangular temple gate.
+
+Etch 6 to 8 sparse RUNE-LIKE SEAL CHARACTERS directly into the broad stone blocks around the ring, one symbol per selected block. These are invented wuxia seal-script marks, each composed of three to five strong angular incised strokes; varied but clearly from the same visual alphabet. Show them as darker stone grooves with one offset light edge to imply carving. They must not look like painted labels, Latin letters, numbers, Norse runes or real readable Chinese words. No long inscription, micro-writing, dense filigree, evenly tiled patterns or ornament covering the whole ring. Keep the four small parchment ward strips from the original, with at most one simple muted cinnabar seal mark each, secondary to the etched stone.
+
+Style: match the game's confident slightly imperfect thick dark-brown outlines, crisp simple fills and chunky hand-painted shapes. Warm-grey stone within a warm walnut barracks, restrained danger, a secure gate built to contain a threat. Sparse broad edge chips and a few masonry joints only. The center of the opening MUST remain genuinely transparent all the way through; make the stone frame feel deeper without painting an opaque center or casting shadows into the hole. No black void, scene through the opening, glowing energy, mist, portal swirl, gradients, texture noise, realistic shading, tiny cracks, floor, ground shadow, people, weapons, UI, label or watermark.
+
+Output only the complete gateway on real transparent RGBA background, including its center hole and around its feet. Same square canvas shape and similar clear margins as image 1; complete top and base in frame, no cropping. Do not add a background or a shadow under the plinth.
+
+## Simplified overworld food counter — 2026-11-22
+
+Generated with the built-in image generation tool. The new close-up dishes inspire
+four simplified serving groups: rice ball, dumplings, noodle soup and grilled
+fish, with tea beside the bowl. The full spread represents the feast. Bold food
+silhouettes and broad color planes remain readable at the counter's roughly
+500-pixel visible width. The olive cloth, table frame and legs are retained.
+
+The counter remains at x1115, y425, width557, height188 in room-art data. Its
+front and back edges are horizontal; the left depth edge is nearly vertical and
+the right edge retreats up/left toward the room's shared vanishing point. The
+existing right-counter geometry guide is an input, rather than a new symmetric
+table perspective. Original PNG and room-art data are preserved under
+`references/art-pass/food-counter-generated-v1/before/`. The selected PNG and
+matched in-game views are in its `after/` folder; the installed file is
+`public/images/rooms/potions/food-table.png`. Generated alpha is preserved.
+
+### potions/food-table.png — final simplified food prompt
+
+Use case: precise-object-edit.
+Asset type: transparent food counter prop for the zoomed-out overworld of a hand-drawn 2D wuxia browser game.
+
+Input image 1 is the EDIT TARGET: the existing complete food table sprite. Input image 2 is a GEOMETRY REFERENCE ONLY for the right-hand counter. Input image 3 is a FOOD STYLE/SUBJECT REFERENCE ONLY, showing the new five-dish food seller UI. Do not reproduce either screenshot or the guide's beige background.
+
+Change the FOOD DISPLAY on image 1 to simpler versions of the new foods in image 3. It must look tasty but intentionally less detailed, because this entire counter is only about 500 pixels wide in the running game. Four generous, clearly separated serving groups across the olive cloth: from left to right, a shallow cream/celadon oval plate with one rounded triangular leaf-wrapped rice ball and one brick-red pickle shape; a small low bamboo steamer holding three plump cream dumplings with just two or three pleat strokes each; a broad celadon noodle bowl with amber soup, three chunky noodle curves, one halved golden egg and one dark green leaf; and a shallow oval plate with a golden grilled fish, just three dark grill scores, a small green garnish and one lime wedge. One small celadon cup of amber tea sits neatly behind or beside the noodle bowl. The complete spread suggests the temple feast; do NOT add a tiny duplicate feast tray. Remove the old soup pot/ladle, plain white balls, cluster of cups and tall blue jug. Do not draw unrelated food or stock.
+
+Style: match image 1's confident slightly imperfect dark-brown outlines and simple warm color planes. Keep every ingredient broad and readable with two flat fill colors at most. Warm golden food, creamy dough, muted celadon vessels, olive greens and small brick-red accents. Appetizing silhouettes, no realistic textures, no soft gradient highlights, no glossy 3D, no tiny rice grains, fine bamboo weave, many garnish bits or ornate patterns. Keep the servings low enough that the seller standing behind the counter remains visible.
+
+LOCK the existing table, muted olive cloth, wooden frame, legs, size, silhouette and placement in the transparent canvas. Same wide 3:1 frame as image 1, complete object uncropped. Preserve the current transparent margins and leg baseline. The table top's front and back long edges remain horizontal. This table sits to the RIGHT of the room's centre: its depth edges recede gently UP/LEFT toward one shared off-canvas vanishing point far ABOVE and LEFT of the counter. Follow image 2's asymmetric geometry, which image 1 already approximates: the LEFT short tabletop edge is almost vertical with a very slight leftward retreat; the RIGHT short tabletop edge retreats noticeably left from front to back, about 6% of the table's width. Do not make a symmetric trapezoid, centred product-display perspective, strong isometric angle, diagonal front edge or rightward-receding tabletop. Table apron and legs remain vertical; bowl and cup axes stay vertical; all vessels share the same mild elevated frontal view and sit firmly on the top surface. Keep all food inside the tabletop outline, without covering its perspective corners.
+
+Output ONLY the revised food table sprite with real transparent RGBA background, including under and between legs. No cast shadows, contact shadows, shadow blobs, floor, room, beige guide background, characters, text, labels, UI, borders or watermarks. Preserve the rest of the table unchanged.
+
+## Human Gateway right-door correction — 2026-11-22
+
+The first side-room draft's right-door lintel read as a low railing. The user
+requested a correction. The selected background rebuilds it as a tall opening
+within the side wall, using the approved Provision Hall's right passage as the
+perspective reference. The previous draft is preserved as
+`references/art-pass/human-chunky-v1/door-before.png`; the final file replaces
+`public/images/rooms/human/background.png` and the comparison's `after/background.png`.
+Generated with the built-in image generation tool and exported losslessly.
+
+### human/background.png — final right-door refinement prompt
+
+Clean hand-drawn 2D wuxia browser-game room background with crisp flat color planes, dark-brown contours and the restrained warm walnut palette already present.
+
+Use case: precise-object-edit, architecture correction.
+Image 1 is the EDIT TARGET, the new Human Gateway background. Image 2 is the approved Provision Hall, used ONLY as a reference for a correctly built RIGHT side-wall passage.
+
+Change ONLY the awkward right-side doorway in image 1. Its current diagonal top is much too low and reads like a fence or railing. REBUILD it as a convincing FULL-HEIGHT DOOR OPENING cut into the RIGHT side wall. Match the structural logic of image 2's right passage: tall vertical jambs attached to the wall, a properly raised lintel above head height, sensible wall thickness, and visible indoor floor continuing through the opening. The far and near jambs must stand vertically; the lintel, threshold and reveal edges must obey the same room perspective. The lintel must sit substantially HIGHER than the current one, clearly above the back wall's low panelling/chair rail rather than aligned to it. No low diagonal handrail, floating plank, fence, freestanding doorway or pasted-on frame. No timber crossing the walkable part of the opening. Keep the passage's floor threshold and its exit location in the same right-edge area; do not move the exit to the rear wall or add another door.
+
+The rest of image 1 is LOCKED: same two windows, two lanterns, broad timber joints and pegs, left shelf with folded olive cloak and tied bundle, warm medium-brown walls and ochre floor, all floor seams, wall/floor boundary and framing. Keep the centre free for the separate portal prop; do not paint a portal. Do not copy image 2's extra lantern, shelf, crockery, left passage or lower stairs. No objects, people, text, labels, UI, arrows, shadows, textures, realistic lighting or color grading. Output the full opaque background at the same 16:9 framing and resolution as image 1.
+
+## Human Gateway, Armoury and counter perspective — 2026-11-22
+
+Provision Hall's darker indoor background is approved and installed. This batch
+updates the two side rooms to that style and corrects both Provision Hall counters.
+All four assets were generated with the built-in image generation tool.
+
+Original images, room-art data and in-game screenshots are preserved under
+`references/art-pass/human-chunky-v1/before/`,
+`references/art-pass/armoury-chunky-v1/before/`, and
+`references/art-pass/provision-table-perspective-v1/before/`.
+Selected assets and matching screenshots are under their respective `after/`
+folders and installed at the public paths named below.
+
+The counters move 25 scene units left, to x535 and x1115. Draw widths of 580 and
+557 compensate the new cutouts' transparent margins, keeping the visible counter
+widths close to their originals. Both stay 188 high at y425. Sellers and
+interaction positions stay in place. The room's
+side-wall floor lines imply a gentle one-point perspective toward approximately
+(800,-500), above the image. The left counter recedes up/right and the right one
+up/left. Native geometry guides are saved with the counter comparison. The final
+table edits use each guide's asymmetric top plane rather than separate centred
+perspectives. All existing bottles, dishes and utensils are retained. Counter
+PNGs preserve alpha. Exports use lossless compression, with zero pixel differences
+verified against the generated files.
+
+### human/background.png — final prompt
+
+Clean hand-drawn 2D wuxia browser-game environment: confident slightly imperfect dark-brown contours, crisp flat fills, a restrained warm palette and broad geometric forms. Moderate construction detail and sparse practical barracks furnishings, all readable as large shapes. Use two or three hard-edged color planes to show form. Frontal slightly elevated view; see tops of objects. NO painterly shading, gradients, grain, realistic fine texture, ornate patterns, text, UI or characters.
+
+Use case: style-transfer. Asset: opaque 16:9 room background, same full framing and resolution as image 1.
+Image 1 is the EDIT TARGET: Human Gateway's empty room. Image 2 is the APPROVED STYLE AND PALETTE reference: Provision Hall.
+
+Preserve image 1's exact perspective, back-wall/floor boundary, two lattice windows and two lantern positions. Its ONLY exit is the RIGHT side-wall passage, at its present position and diagonal perspective. Keep the left wall and back wall solid; no central doorway, left exit or lower exit. Keep the broad floor open. The central stone gateway is a SEPARATE transparent game prop, drawn from scene x600 to1000 and y100 to540; DO NOT paint a gateway, portal, ring, pedestal or second opening into this background. Leave that central background area simple for the prop. Also leave the right rear floor clear for an existing travel bundle and the guard at (1080,490).
+
+Match image 2's warm medium walnut wall panels and beams: slightly darker than the Entry room, near the original indoor brown, visibly darker than the ochre floor. Warm muted tan-cream plaster. No bright yellow/orange wall fills, no global lightening, no cool grey grade. Keep the floor close to image 1's ochre. Background contours and interior seams are quieter than character silhouettes.
+
+Add chunky readable interlocking timber joints, sparse square wooden pegs, plain block post collars, and thick window sills with sturdy brackets, matching the reference's construction detail. Show thickness with a few flat color planes. A few broad notches only, no wood grain, realistic fine markings or surface noise. Add ONE modest fixed wall shelf directly below the LEFT window: it holds a neatly folded olive guard cloak and a compact tied travel pack. It stays above the wall/floor boundary and does not extend toward the central gateway space. No floor furniture, crates, benches, floor patterns, new weapons or extra props; all existing game sprites remain separate.
+
+Mood: safe maintained martial barracks shared by comrades, sturdy and practical. No people, animals, text, calligraphy, symbols, labels, arrows, UI, external shadows, glow, haze, blur, gradients, ornate patterns or vignette. Preserve all original room boundaries and opening positions.
+
+### merchant/background.png — final prompt
+
+Clean hand-drawn 2D wuxia browser-game environment: confident slightly imperfect dark-brown contours, crisp flat fills, a restrained warm palette and broad geometric forms. Moderate construction detail and sparse practical barracks furnishings, all readable as large shapes. Use two or three hard-edged color planes to show form. Frontal slightly elevated view; see tops of objects. NO painterly shading, gradients, grain, realistic fine texture, ornate patterns, text, UI or characters.
+
+Use case: style-transfer. Asset: opaque 16:9 room background, same full framing and resolution as image 1.
+Image 1 is the EDIT TARGET: the Armoury's empty background. Image 2 is the APPROVED STYLE AND PALETTE reference: Provision Hall.
+
+Keep image 1's camera and every main room boundary. Preserve exactly the LEFT side-wall passage with its correct diagonal perspective, and the TOP-CENTRE open doorway. There is NO right or lower exit, and there are NO windows in this room: do not add any. Keep the two lanterns in their existing positions. Keep the top doorway's aperture and jamb positions, with a visible floor continuing into the passage beyond. Make that passage read as open continuation, not a flat orange panel or a dead-end wall. Add only restrained receding interior trim inside its existing outline, without an extra door or changing the opening's size.
+
+Match image 2's darker indoor warmth: medium walnut panels and timber, muted warm tan-cream plaster and ochre floor. Slightly darker walls than Entry, nearer the original brown. Floor brighter than wall wood. No bright orange/yellow wall treatment, global lightening, cool grey wash or murky dark overlay. Keep the original floor color close.
+
+Add broad interlocking timber joints, a few square pegs, substantial block post collars, and a thicker constructed lintel and simple corner brackets at the top doorway. Flat readable top/front/side planes, sparse broad nicks and economical floor seams. Crisp confident slightly rough dark-brown lines, no tiny textures, grain, fine scratches or ornate carving.
+
+The sword rack at (450,210), polearm rack at (1150,200), parcel shelf at (1380,220), and kit bench at (1140,355) are ALREADY SEPARATE GAME SPRITES. Do not paint any weapons, racks, shelves, parcels, benches, furniture or merchandise into this background. Leave their spaces clear. Keep the entire central lane between the top doorway and the foreground open for movement and for the merchant at (800,490). The large separate props supply the room's practical furnishing; construction detail supplies this background's new character.
+
+A sturdy maintained martial barracks armoury, safe and communal, not a plush domestic room. No people, animals, writing, calligraphy, symbols, arrows, labels, UI, borders, ground shadows, cast shadows, haze, glow, gradients or vignette. Complete edge-to-edge room with only its existing two openings.
+
+### potions/potion-table.png — final prompt
+
+Use case: precise-object-edit, game-prop perspective correction.
+Image 1 is the EDIT TARGET and supplies the exact stock, colors and hand-drawn style.
+Image 2 is a GEOMETRY GUIDE for the tabletop footprint, not a palette or background reference.
+Image 3 is ROOM/CAMERA CONTEXT ONLY. Do not include its people, text, background or UI.
+
+Produce ONLY the complete counter and its existing contents as one wide transparent PNG cutout, about 3:1 proportions, small transparent margins. Genuine alpha outside the silhouette and through all gaps beneath the apron and between the legs. No floor, room, background color, checkerboard, text, people, new props, cast shadows or ground shadows. Keep confident slightly imperfect dark-brown strokes, plain square wooden legs, warm brown wood, simple flat color faces and the existing tablecloth. No fine texture, ornate detail, glow or photorealistic rendering.
+
+The whole room uses a gentle one-point perspective with a vanishing point ABOVE THE ROOM near (800,-500) on a 1600-wide scene. These counters should remain almost frontal, with LEVEL HORIZONTAL long front edges and VERTICAL legs and item axes. No isometric or dramatic three-quarter angle, no sloping long front edge. The tabletop's ASYMMETRIC outline in image 2 is mandatory; correct the original symmetric standalone-object perspective. Preserve the original apron/leg height proportions rather than making an unusually tall table. All four feet sit at the same ground depth, with the two front feet on a level baseline. Keep the complete sprite intact and neatly framed.
+
+This is the LEFT counter, centred at room x535, 525 units wide.
+Match image 2's LEFT-counter footprint: the BACK-LEFT corner shifts right by about 6% of the front width; the BACK-RIGHT corner stays DIRECTLY ABOVE the FRONT-RIGHT corner. The entire RIGHT outer edge of the tabletop is practically VERTICAL in the image, not a diagonal sloping down-right. Do NOT inset the back edge equally from both ends. Do NOT show an exposed left short end face. The front/back long edges remain horizontal and parallel, and the only significant tabletop depth slope is at its LEFT edge. This corner alignment is the required change.
+
+Retain the PLUM cloth, folded over the front apron. Exactly five corked upright bottles in the same order and colors as image 1: round red, round amber, angular blue, round green, purple teardrop. Preserve their recognizable silhouettes and simple highlights. They sit securely on the corrected top plane; do not tilt, duplicate or omit bottles. Keep a little bare wood visible at both ends. No labels or symbols.
+
+### potions/food-table.png — final prompt
+
+Use case: precise-object-edit, game-prop perspective correction.
+Image 1 is the EDIT TARGET and supplies the exact stock, colors and hand-drawn style.
+Image 2 is a GEOMETRY GUIDE for the tabletop footprint, not a palette or background reference.
+Image 3 is ROOM/CAMERA CONTEXT ONLY. Do not include its people, text, background or UI.
+
+Produce ONLY the complete counter and its existing contents as one wide transparent PNG cutout, about 3:1 proportions, small transparent margins. Genuine alpha outside the silhouette and through all gaps beneath the apron and between the legs. No floor, room, background color, checkerboard, text, people, new props, cast shadows or ground shadows. Keep confident slightly imperfect dark-brown strokes, plain square wooden legs, warm brown wood, simple flat color faces and the existing tablecloth. No fine texture, ornate detail, glow or photorealistic rendering.
+
+The whole room uses a gentle one-point perspective with a vanishing point ABOVE THE ROOM near (800,-500) on a 1600-wide scene. These counters should remain almost frontal, with LEVEL HORIZONTAL long front edges and VERTICAL legs and item axes. No isometric or dramatic three-quarter angle, no sloping long front edge. The tabletop's ASYMMETRIC outline in image 2 is mandatory; correct the original symmetric standalone-object perspective. Preserve the original apron/leg height proportions rather than making an unusually tall table. All four feet sit at the same ground depth, with the two front feet on a level baseline. Keep the complete sprite intact and neatly framed.
+
+This is the RIGHT counter, centred at room x1115, 525 units wide.
+Match image 2's RIGHT-counter footprint: the BACK-LEFT corner is practically DIRECTLY ABOVE or a tiny bit LEFT of the FRONT-LEFT corner; the BACK-RIGHT corner shifts LEFT by about 6–7% of the front width. Depth therefore recedes UP AND LEFT toward the room centre. The entire LEFT outer tabletop edge is practically vertical, NOT a strong diagonal sloping down-left. Do NOT inset the back-left corner rightwards. Do NOT make a symmetric tabletop trapezoid. Do not expose a right short end face; at most a very thin LEFT end face. This asymmetry is the required change.
+
+Retain the OLIVE tablecloth and every original dish and utensil: a white plate of steamed dumplings at left, a dark soup pot and its long wooden ladle, a white plate of round rice balls, THREE cream cups, and one tall blue jug at right. Preserve their positions, counts, colors and readable simple shapes from image 1. Keep dish ellipses consistent with the corrected top plane; all cups, the jug and pot stay upright on the tabletop. Keep the folded cloth front overhang and a little bare wood at the ends. No extra food, steam, labels or symbols.
+
+## Approved Entry and Provision Hall review — 2026-11-22
+
+Entry v2 is approved and installed as `public/images/rooms/entry/background.png`;
+its live file matches `references/art-pass/entry-chunky-v2/background.png`.
+Keep its approved brightness. For Provision Hall and subsequent indoor rooms,
+the walls should be a tiny bit darker and closer to the original warm brown.
+
+The Provision Hall background was generated with the built-in image generation
+tool. Image 1 is the original Provision Hall background; image 2 is approved
+Entry, used only for style and detail scale. Counter props, the tonic urn, actor
+positions, doorway links and room-art data retain their existing placements.
+Original files and matched in-game screenshots are preserved under
+`references/art-pass/provision-chunky-v1/before/` and `after/`.
+The selected background is installed as
+`public/images/rooms/potions/background.png`.
+The PNG was losslessly compressed; pixel comparison reported zero differences.
+
+### potions/background.png — final prompt
+
+Clean hand-drawn 2D wuxia browser-game environment: confident slightly imperfect dark-brown contours, crisp flat fills, a restrained warm palette and broad geometric forms. Moderate construction detail and sparse practical barracks furnishings, all readable as large shapes. Use two or three hard-edged color planes to show form. Frontal slightly elevated view; see tops of objects. NO painterly shading, gradients, grain, realistic fine texture, ornate patterns, text, UI or characters.
+
+Use case: style-transfer.
+Asset: opaque 16:9 game background, same framing and resolution as image 1, at least 1600 by 900 pixels.
+Image 1 is the EDIT TARGET: the original Provision Hall background. Image 2 is a DETAIL AND STYLE REFERENCE: the approved Entry room, not a layout reference.
+
+Recreate image 1 with the crisp chunky construction details of image 2, while preserving image 1's EXACT camera, perspective, room boundaries, floor level and exit geometry. This room is entirely INDOORS. Keep exactly the original LEFT and RIGHT side-wall passages with their correct diagonal perspective, and the BOTTOM-CENTRE opening leading down to Entry. The whole BACK wall stays solid: NO upper doorway or centre door. Retain the two paper lattice windows and three lanterns in their original positions. Side passages remain visibly open; do not cap them with new walls. No new doors, windows or exits.
+
+IMPORTANT WALL COLOR DIRECTION: the user wants further indoor rooms a TINY BIT DARKER than the approved Entry image 2, closer to image 1's original warm brown wall palette. Make a small restrained lift from image 1's dark wood, retaining a warm medium walnut / muted honey-brown, never bright orange or yellow-gold walls. The wall panels, posts and beams must be a little darker than the Entry reference and visibly darker than the floor, so this feels enclosed and sheltered. Deepest brown is for joints and gaps; background outlines stay quieter than game characters. Plaster is muted warm tan-cream, a shade quieter than Entry's plaster. Keep the original warm ochre floor color, no overall brightness increase, cold grey grading, translucent wash or global darkening.
+
+Large readable detail: show substantial interlocking timber joints, a few square wooden pegs and simple post-foot collars, thicker window sills with plain block brackets, and sturdy wooden trim at the lower entrance. Use two or three flat planes for wood thickness, economical floor seams, and at most a few broad nicks. Crisp clean silhouettes; no realistic grain, tiny scratches, weathering noise, intricate carving or ornamental patterns.
+
+Add ONE modest fixed wooden supply shelf against the central back wall, under the middle lantern and between the two central posts. Keep it shallow and above the back-wall/floor boundary. It holds two chunky lidded clay/olive storage jars and one small nested stack of cream bowls, all broad plain shapes with no lettering. A few pegs and block brackets show how it is built. Keep a clear gap below the lantern, and do not turn the shelf into a door or large cabinet.
+
+The room's merchant tables, bottles, dishes, crate and indoor tonic urn ALREADY EXIST AS SEPARATE GAME SPRITES. Do not paint any tables, counters, food, bottles, floor furniture or refill station into the background. Keep all the open floor EMPTY, especially the merchant areas at scene coordinates (560,455) and (1140,455), the tonic-station space around (300,680), the player space, and approaches to all three exits. Background wall dressing is the only extra grouping. No characters, animals, text, symbols, UI, arrows, labels, borders, ground shadows, cast shadows, haze, glow, vignette or realistic lighting. A sturdy maintained martial barracks shared with comrades: warm and safe, practical rather than plush. Complete edge-to-edge 16:9 image.
+
+## Entry wall-brightness revision — 2026-11-22
+
+The first detailed revision was too bright. This version keeps its construction
+details and targets wall brightness between the original room and the v1 trial.
+Generated with the built-in image generation tool; image 1 is the v1 candidate,
+image 2 the original dark room as a colour reference only.
+The v1 background and screenshot remain under
+`references/art-pass/entry-chunky-v1/after/`. This revision is preserved under
+`references/art-pass/entry-chunky-v2/` and used as
+`public/images/rooms/entry/background.png`. Entry remains the only trial room.
+
+### entry/background.png — wall midpoint prompt
+
+Clean hand-drawn 2D wuxia browser-game environment: confident slightly imperfect dark-brown contours, crisp flat fills, a restrained warm palette and broad geometric forms. Moderate construction detail and sparse practical barracks furnishings, all readable as large shapes. Use two or three hard-edged color planes to show form. Frontal slightly elevated view; see tops of objects. NO painterly shading, gradients, grain, realistic fine texture, ornate patterns, text, UI or characters.
+
+Use case: precise-object-edit, wall palette refinement.
+Image 1 is the EDIT TARGET: the latest detailed room. Image 2 is a COLOR REFERENCE ONLY: its older, darker walls. Keep Image 1's exact geometry and every added detail.
+
+The user finds Image 1's walls too bright. Make ONLY the walls moderately darker: aim approximately HALFWAY in brightness between Image 1's light golden wood and Image 2's dark brown walls. Lower wall panels, structural posts, lintels, window sills and door jambs should be warm medium brown / honey walnut. Keep them distinctly lighter and warmer than the old walls in Image 2, but noticeably darker and less orange-yellow than Image 1. The broad plaster wall fields should be a slightly quieter warm cream/tan, also intermediate between the two references. Preserve warmth and color saturation; no cold, grey or desaturated treatment. Preserve crisp outlines and flat color planes.
+
+Leave the main wooden FLOOR, foreground platform edge and front posts, stone steps, dirt path, rocks, grass, window paper, lantern colors, and the hanging olive/red cloth and baton grouping unchanged from Image 1. Do not darken the whole picture. Keep every square peg, chunky joint, thick sill, stone division, notch and furnishing from Image 1. Do not remove details or revert to Image 2's architecture. Preserve every position, opening, edge and proportion: central top doorway and bottom steps only, two windows and two lanterns, same open floor and same view. No new objects, characters, text, symbols, UI, shadows, texture, blur, vignette or glow. Output one complete opaque background in the same 16:9 composition and resolution as Image 1.
+
+## Entry construction-detail trial — 2026-11-21
+
+Generated with the built-in image generation tool. Entry is the only review room
+for the revised brief; further rooms await the user's style decision. The original
+background, kit bench and room-art table are preserved under
+`references/art-pass/entry-chunky-v1/before/`. The candidate background and matching
+in-game screenshot are under `references/art-pass/entry-chunky-v1/after/`.
+The existing separate kit bench, all character positions and exit links are kept.
+The final PNG uses lossless compression; a pixel comparison against the generated
+output reported zero changed pixels. It is 1672×941 and about 1.21 MB.
+
+### entry/background.png — candidate prompt
+
+Clean hand-drawn 2D wuxia browser-game environment: confident slightly imperfect dark-brown contours, crisp flat fills, a restrained warm palette and broad geometric forms. Moderate construction detail and sparse practical barracks furnishings, all readable as large shapes. Use two or three hard-edged color planes to show form. Frontal slightly elevated view; see tops of objects. NO painterly shading, gradients, grain, realistic fine texture, ornate patterns, text, UI or characters.
+
+Use case: style-transfer.
+Asset type: a finished opaque 16:9 background for an existing browser game room, at least 1600 by 900 pixels.
+Input image 1 is the EDIT TARGET and exact spatial layout reference. This is a restrained next art pass on this particular room, not a new composition.
+
+Preserve the original camera and perspective, the back wall ending roughly one third down, the broad raised wooden floor, exactly one TOP-CENTRE open doorway, the two lattice windows, the two lanterns in their existing positions, the BOTTOM-CENTRE stone steps and outdoor dirt path, the low grass and rocks at the lower edges. Keep every opening, window, principal post and floor boundary in the same position and scale. The room transitions indoors at the top to outdoors only along the bottom strip. No new side exits, rooms, windows or doors. Keep the central doorway visibly open to the continuing passage.
+
+Palette adjustment: the present lower wood wall and structural wood are too dark relative to the ochre floor. Lift those wood fills noticeably into medium honey brown and warm tawny ochre, a little closer to the floor's hue and value. The walls should feel quieter and more unified with the floor, with slightly darker structural posts still readable. Keep plaster a gentle warm cream. Use warm dark brown outlines, quieter interior seams, no near-black filled beams or oversized dark areas. Preserve warm saturation, not a cool or grey wash. The original floor color is already good; keep it close. Maintain crisp sharp edges. Do not add any blur, glow, haze, soft shading, vignette or atmospheric filtering.
+
+Add a moderate amount of LARGE, CHUNKY construction detail: a few clear interlocking beam joints and square wooden pegs, substantial simple window sills, slightly thicker door jamb construction, a few large stone divisions in the outdoor steps, and two or three broad chips or notches total. Replace soft surface mottling with broad deliberate flat color planes. Keep floor seams economical, without filling every plank with grain.
+
+Add just ONE compact wall-mounted barracks equipment grouping along the lower RIGHT back wall beneath the right window: a short peg rail with two hanging folded olive/brick-red cloth straps and a simple tied bundle of short training batons. Keep the whole grouping above the wall/floor boundary; it is background wall dressing, not furniture in the room. The main floor stays OPEN and EMPTY. There is already a separate kit-bench sprite placed under the left window; do not paint a bench, crate, table or other floor furniture there or elsewhere. Leave the middle and right floor areas clear for game-drawn stick figures.
+
+Mood: a maintained military martial barracks shared by comrades, familiar and safe, sturdy and used, with restrained personality. It is not a luxurious tea house. Very readable broad cartoon geometry with controlled moderate detail, simple enough to complement thick-limbed black stick figures. No people, animals, faces, readable writing, calligraphy, symbols, banners with lettering, labels, HUD, arrows, borders, ground contact shadows or cast shadows. Deliver the complete room background edge to edge, preserving the original 16:9 framing.
+
+## Earlier passes
+
 Generated with the built-in image generation tool, following `docs/art-brief.md`.
 The Human Gateway is the first review room. Its background and transparent gateway
 are stored in `public/images/rooms/human/`. Original generated alpha is preserved.
@@ -193,3 +798,22 @@ Separate transparent masterwork forge generated with the built-in image tool, ed
 Simple MS Paint-like 2D wuxia browser game art: bold dark brown outlines, flat solid color fills, limited muted warm palette, basic polygon and ellipse shapes, slightly imperfect hand-drawn lines. Intentionally low detail, like an achievable amateur Flash game background. NO painterly texture, gradients, grain, realistic lighting, ornate detail, text, UI, or characters. Frontal slightly elevated game view, see tops of objects.
 
 Use case: precise-object-edit. Asset type: separate transparent MASTERWORK FORGE sprite for the Dark Rift chamber. The supplied ordinary brick furnace is the EDIT TARGET and exact drawing-style reference. Make a sturdier, heavier counterpart, retaining its simple arched fire opening, short chimney, hood, broad flat footing and bold dark-brown contours. Broaden the masonry body slightly and use a deeper muted warm maroon-brown for the bricks, dark charcoal-brown for the iron hood, and warm stone-grey for a thicker foundation and broad work ledge. Exactly two plain dark iron reinforcing bands on the furnace body are enough to suggest improved equipment. Keep only about eight large brick divisions. The fire consists of exactly three small flat muted orange flame shapes inside a nearly black opening, without light cast onto anything. Frontal slightly elevated game view, with a little top surface visible. Squat sturdy 6:7 portrait silhouette, all chimney, hood, walls, ledge and footing fully intact, small transparent margins. Flat fills, at most one hard-edged darker side face per material, basic broad shapes and very few lines. Preserve the humble Flash-game quality, not a shiny ornate legendary forge. Genuinely alpha-transparent background and spaces around the chimney. No wall, room, floor patch, ground shadow, glow, haze, sparks, smoke, particles, gradients, painterly texture, extra tools, anvils, weapons, carving, ornament, text, symbols, labels, people or UI.
+
+## Master Forge, Library, and Mentor’s Loft background pass
+
+Generated with built-in ImageGen. Each room used its original background as
+the geometry reference and the approved Entry as the style reference. The
+original backgrounds and in-game comparisons are under
+`references/art-pass/forge-library-loft-v1/`.
+
+### advanced/background.png
+
+Image 1 is the edit target and geometric template. Image 2 is the current Entry, a style reference only. Create a full-bleed 16:9 opaque 2D wuxia browser-game room background. Match the template exactly in framing, camera angle, wall/floor boundary, doorways including side passages, and all doorway sizes and locations. Preserve lantern centers exactly, since the game animates their light. Clean hand-drawn 2D illustration with confident slightly imperfect dark-brown contours, crisp flat fills, restrained warm colors and broad geometric forms. Enclosed warm brown wall framing with chunky joints and stone or wooden bases. Two or three hard-edged color planes. Keep the lower two-thirds a clear open walkable floor with quiet seams; keep all doorway lanes clear. Only draw fixed structural details above the floor. Existing foreground furniture, wall props and characters will be added by the game. No new furniture or props, glowing effects, heavy floor shadows, characters, signage, text, UI, fine grains or painterly treatment. Master Forge. Maintain the three openings on the left and right side walls and center rear wall, and a solid bottom edge. Give the right back-wall bay a broad, simple warm slate and soot-dark stone firebreak behind the separate furnace and tool rack. Thicker, reinforced beams and muted terracotta plaster on the left suggest a practical workshop. Preserve plain warm timber in the open floor area. No baked-in furnace, flame, tools, benches or anvil.
+
+### library/background.png
+
+Image 1 is the edit target and geometric template. Image 2 is the current Entry, a style reference only. Create a full-bleed 16:9 opaque 2D wuxia browser-game room background. Match the template exactly in framing, camera angle, wall/floor boundary, doorways including side passages, and all doorway sizes and locations. Preserve lantern centers exactly, since the game animates their light. Clean hand-drawn 2D illustration with confident slightly imperfect dark-brown contours, crisp flat fills, restrained warm colors and broad geometric forms. Enclosed warm brown wall framing with chunky joints and stone or wooden bases. Two or three hard-edged color planes. Keep the lower two-thirds a clear open walkable floor with quiet seams; keep all doorway lanes clear. Only draw fixed structural details above the floor. Existing foreground furniture, wall props and characters will be added by the game. No new furniture or props, glowing effects, heavy floor shadows, characters, signage, text, UI, fine grains or painterly treatment. Library archive. The sole opening is the right side passage; the rear and left walls remain closed, and there is no foreground door. Aim for a quiet enclosed room with deep timber reveals and warm cream upper wall panels. Give the rear bays substantial dark honey-brown framing, narrow high paper transoms in the outer bays only, and a restrained red-brown trim. Reserve the large central back-wall area for the existing separate scroll shelving; no baked-in shelving, books, reading desk, chest or furnishings.
+
+### upstairs/background.png
+
+Image 1 is the edit target and geometric template. Image 2 is the current Entry, a style reference only. Create a full-bleed 16:9 opaque 2D wuxia browser-game room background. Match the template exactly in framing, camera angle, wall/floor boundary, doorways including side passages, and all doorway sizes and locations. Preserve lantern centers exactly, since the game animates their light. Clean hand-drawn 2D illustration with confident slightly imperfect dark-brown contours, crisp flat fills, restrained warm colors and broad geometric forms. Enclosed warm brown wall framing with chunky joints and stone or wooden bases. Two or three hard-edged color planes. Keep the lower two-thirds a clear open walkable floor with quiet seams; keep all doorway lanes clear. Only draw fixed structural details above the floor. Existing foreground furniture, wall props and characters will be added by the game. No new furniture or props, glowing effects, heavy floor shadows, characters, signage, text, UI, fine grains or painterly treatment. Mentor’s Loft. Keep the sole side opening on the left and keep the foreground stair and its two posts exactly at bottom center. Right and rear walls closed. Make it a quieter, lived-in upper room through architecture: retain the left lattice window with a substantial sill, add gently warm plaster, exposed warm timber brackets and a restrained muted olive strip in the wall paneling. Give the bottom stair posts thick joinery. Reserve the back-right bay for existing separate hanging scroll and low table. No extra windows resembling doors, furnishings, rugs or floor props.

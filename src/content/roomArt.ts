@@ -32,6 +32,12 @@ export interface RoomProp {
    * walk behind it, and characters below it walk in front.
    */
   behind?: boolean;
+  /**
+   * The line characters are sorted against, when it is not the bottom edge:
+   * someone whose feet are below this y is drawn in front of the prop. The
+   * anvil uses it so the smith, who stands beside it, works over its top.
+   */
+  sortY?: number;
 }
 export interface RoomArt {
   props?: readonly RoomProp[];
@@ -56,12 +62,11 @@ export const roomArt: Partial<Record<RoomId, RoomArt>> = {
     ],
     props: [
       {
-        file: 'kit-bench',
-        shared: true,
-        x: 385,
-        y: 350,
-        width: 270,
-        height: 143,
+        file: 'healing-table',
+        x: 388,
+        y: 373,
+        width: 282,
+        height: 94,
       },
     ],
   },
@@ -74,16 +79,9 @@ export const roomArt: Partial<Record<RoomId, RoomArt>> = {
     // Just below the tables' front edge, so nobody walks into a counter.
     walkTop: 540,
     props: [
-      { file: 'potion-table', x: 560, y: 425, width: 525, height: 188 },
-      { file: 'food-table', x: 1140, y: 425, width: 525, height: 188 },
-      {
-        file: 'well',
-        x: 300,
-        y: 680,
-        width: 215,
-        height: 215,
-        depicts: 'well',
-      },
+      // Compensate the cutouts' alpha margins to retain their visible widths.
+      { file: 'potion-table', x: 535, y: 425, width: 580, height: 188 },
+      { file: 'food-table', x: 1115, y: 425, width: 557, height: 188 },
       {
         file: 'mess-crate',
         shared: true,
@@ -96,17 +94,17 @@ export const roomArt: Partial<Record<RoomId, RoomArt>> = {
   },
   human: {
     lanterns: [
-      { x: 200, y: 82 },
-      { x: 1400, y: 82 },
+      { x: 304, y: 100 },
+      { x: 1300, y: 100 },
     ],
     props: [
       {
-        file: 'travel-bundle',
-        shared: true,
-        x: 1250,
-        y: 354,
-        width: 160,
-        height: 105,
+        file: 'resting-mat',
+        x: 320,
+        y: 645,
+        width: 340,
+        height: 170,
+        behind: true,
       },
       {
         file: 'gateway',
@@ -219,6 +217,9 @@ export const roomArt: Partial<Record<RoomId, RoomArt>> = {
         y: 480,
         width: 240,
         height: 160,
+        // Above the smith's feet (world.ts), so his hammer, tongs and the
+        // hot iron show over the anvil's top.
+        sortY: 525,
       },
       {
         file: 'tool-rack',
@@ -261,6 +262,44 @@ export const roomArt: Partial<Record<RoomId, RoomArt>> = {
       },
     ],
   },
+  monster: {
+    lanterns: [
+      { x: 442, y: 147 },
+      { x: 1190, y: 147 },
+    ],
+    signs: { up: { x: 800, y: 165 }, left: { x: 70, y: 390 } },
+    props: [
+      {
+        file: 'monster-portal',
+        shared: true,
+        x: 1050,
+        y: 360,
+        width: 300,
+        height: 360,
+        depicts: 'monster-portal',
+        behind: true,
+      },
+    ],
+  },
+  training: {
+    walkTop: 415,
+    lanterns: [
+      { x: 430, y: 150 },
+      { x: 1175, y: 150 },
+    ],
+    props: [
+      {
+        file: 'training-posts',
+        shared: true,
+        x: 800,
+        y: 420,
+        width: 520,
+        height: 280,
+        depicts: 'wards',
+      },
+    ],
+  },
+  ending: { signs: { up: { x: 800, y: 220 } } },
   // The sentinel is part of the back wall; all three approaches stay clear.
   statue: {},
   riftEntry: {

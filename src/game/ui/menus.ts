@@ -1,12 +1,7 @@
-import {
-  icon,
-  skillIcons,
-  weaponIcon,
-  weaponFrames,
-  type IconKind,
-} from '../icons';
+import { icon, itemIcon, type IconKind } from '../icons';
+import { gearPanel } from './gear';
 import { goldAmount } from './currency';
-import { equipmentShop, foodShop, potionShop } from './shops';
+import { equipmentShop, foodShop, potionShop, type ShopPrompt } from './shops';
 import { gatePreview, type Danger, type FoeStyle } from '../../core/preview';
 import type { EncounterDefinition } from '../../content/phase2';
 
@@ -17,22 +12,23 @@ import {
   type PortalId,
 } from '../../content/world';
 import { travelReason } from '../../core/world';
-import { theme, weapons } from '../../content/catalog';
 import {
-  classes,
-  skills,
-  activeSkills,
-  passiveSkills,
-  skillIds,
-  encounters,
-  type StatChoice,
-} from '../../content/phase2';
-import { actionInfo, entryReason } from '../../core/session';
+  itemName,
+  itemSummary,
+  type FoodId,
+  type ItemId,
+} from '../../content/catalog';
+import { classes, encounters, type StatChoice } from '../../content/phase2';
+import { ENTRY_ENERGY, criticalChance, entryReason } from '../../core/session';
 import {
-  learnReason,
+  effectiveSpeed,
   freeSkillPoints,
+  playerDefense,
   respecPreview,
+  worn,
+  xpToNext,
 } from '../../core/progression';
+import { basicAttack, calculateActionPower } from '../../core/combat/actions';
 import { treeScreen } from '../treeScreen';
 import { button } from './controls';
 import type { Session } from '../../core/session';
@@ -49,13 +45,19 @@ export type Menu =
   | 'map'
   | 'journal'
   | 'dialogue'
-  | 'ranks'
   | null;
 export interface MenuView {
   session: Session;
   menu: Menu;
   respecOpen: boolean;
   treeSelected: string | null;
+  foodSelected?: FoodId;
+  shopPrompt?: ShopPrompt | null;
+  /** Equipment shop: the sell slot is armed, or an item awaits a sell answer. */
+  sellMode?: boolean;
+  selling?: ItemId | null;
+  /** The equipment seller the shop is open with. */
+  seller?: string | null;
 }
 /** Map grid cells [column, row]; must match `.map-room[data-room]` in style.css. */
 const mapCells: Record<RoomId, [number, number]> = {
@@ -102,18 +104,24 @@ function gateOffer(view: MenuView, id: string, d: EncounterDefinition) {
     .join('');
   const reward = d.training
     ? `${icon('energy', 'Energy ')}${d.training.cost} per hit · ${d.training.xp} EXP per hit, double once its shield breaks`
-    : `${icon('energy', 'Energy ')}10 to enter · ${d.xp} EXP · ${icon('gold', 'Gold ')}${d.gold}`;
+    : `${icon('energy', 'Energy ')}${ENTRY_ENERGY} to enter · ${d.xp} EXP · ${icon('gold', 'Gold ')}${d.gold}${d.reward ? ` · <span class="gate-item">${itemIcon(d.reward)}${itemName(d.reward)}</span>` : ''}`;
   return `<div class="potion-offer gate-offer"><div class="gate-head"><strong>${d.name}</strong>${d.training ? '' : `<span class="danger danger-${look.danger}">${dangerWord[look.danger]}</span>`}</div><div class="gate-foes" aria-label="Opponents">${foes}${look.warnings.map((w) => `<span class="gate-warn">${w}</span>`).join('')}</div><p class="gate-reward">${reward}</p>${button('Enter ' + d.name, 'fight', id, !!why)}${why ? `<small>${why}</small>` : ''}</div>`;
 }
 export function menuMarkup(view: MenuView): string {
   const p = view.session.player,
     w = view.session.world;
-  if (view.menu === 'vendor') return equipmentShop(view.session);
-  if (view.menu === 'food') return foodShop(view.session);
+  if (view.menu === 'vendor')
+    return equipmentShop(
+      view.session,
+      view.seller ?? null,
+      view.sellMode,
+      view.selling,
+    );
+  if (view.menu === 'food') return foodShop(view.session, view.foodSelected);
   if (view.menu === 'library')
     return `<h2>Library</h2><p>Break all twenty Human Gateway seals to open the way out of the temple.</p><p>Faster fighters act first and land more critical hits. Shields soak up damage until they break.</p>${button(w.delivery ? 'Deliver parcel · 35 gold' : 'No parcel to deliver', 'delivery', '', !w.delivery)}${button('Close library', 'library')}`;
-  if (view.menu === 'dialogue')
-    return `<h2>${rooms[w.room].name}</h2><p>${w.room === 'statue' || w.room === 'riftEntry' ? '“Break all twenty Human Gateway seals, and we’ll open the Rift.”' : w.room === 'upstairs' ? '“Want to rethink your build? I can refund your stats and skills.”' : w.room === 'merchant' ? '“Take this parcel to the Library and there’s 35 gold in it for you.”' : '“Rest whenever you need. The map shows every room.”'}</p>${button('Close dialogue', 'dialogue')}`;
+  // Conversations have their own box (dialogueBox.ts), not a menu panel.
+  if (view.menu === 'dialogue') return '';
   if (view.menu === 'journal')
     return `<h2>Journey</h2>${Object.entries(portals)
       .map(
@@ -126,7 +134,7 @@ export function menuMarkup(view: MenuView): string {
         : w.cleared.human === 0
           ? 'Twenty seals bar the way out. Begin at the Human Gateway.'
           : `${w.cleared.human} seal${w.cleared.human === 1 ? '' : 's'} broken. ${20 - w.cleared.human} remain${20 - w.cleared.human === 1 ? 's' : ''}.`
-    }</p>${w.delivery ? '<p>You are carrying a parcel for the Library.</p>' : ''}${w.deliveries ? `<p>Parcels delivered: ${w.deliveries}</p>` : ''}${w.endingSeen ? '<p>The Monster Portal and the Rift still stand.</p>' : ''}${button('Close journal', 'journal')}`;
+    }</p>${w.delivery ? '<p>You are carrying a parcel for the Library.</p>' : ''}${w.errand === 'carrying' ? '<p>You are carrying the Gate Guard’s letter for the Tea Lady in the Mentor’s Loft.</p>' : w.errand === 'answered' ? '<p>You are carrying the Tea Lady’s answer for the Gate Guard.</p>' : w.errand === 'flask' ? '<p>You are carrying a flask of tea for the Gate Guard.</p>' : ''}${w.tea ? '<p>You have had a cup of tea: more Life and Qi at the start of your next fight.</p>' : ''}${w.deliveries ? `<p>Parcels delivered: ${w.deliveries}</p>` : ''}${w.endingSeen ? '<p>The Monster Portal and the Rift still stand.</p>' : ''}${button('Close journal', 'journal')}`;
   if (view.menu === 'map') {
     const here = w.room,
       exits = Object.values(rooms[here].exits) as RoomId[],
@@ -163,19 +171,8 @@ export function menuMarkup(view: MenuView): string {
       .join('')}</div>${button('Close map', 'map')}`;
   }
   if (view.menu === 'equipment')
-    return `<h2>Equipment</h2><p class="equipped-summary">${weaponIcon(p.weapon)}<span>Strength ${p.strength}<br>Equipped: ${theme.weapons[p.weapon]}</span></p><div class="controls equipment-items">${p.inventory.map((id) => button(`${theme.weapons[id]} · +${weapons[id].damage} damage${id === p.weapon ? ' · Equipped' : ''}`, 'equip', id, id === p.weapon, weaponFrames[id])).join('')}${button(p.shieldEquipped ? 'Unequip buckler' : 'Equip buckler', 'shield', '', p.strength < 15, 'equipment-buckler')}</div><p>Buckler: ${20 + p.level * 3} shield at the start of each fight. Needs 15 Strength.</p>${button('Close equipment', 'equipment')}`;
+    return `<h2>Equipment</h2>${gearPanel(p)}${button('Close equipment', 'equipment')}`;
   if (view.menu === 'skills') return treeScreen(p, view.treeSelected);
-  if (view.menu === 'ranks')
-    return `<h2>Technique ranks</h2><p>${freeSkillPoints(p)} Skill Points, shared with the skill tree · Class starter is free; maximum rank 10.</p>${button('Back to skill tree', 'skills')}${[
-      ...activeSkills,
-      ...passiveSkills,
-    ]
-      .map((id) => {
-        const d = skills[id],
-          reason = learnReason(p, id);
-        return `<div class="potion-offer"><strong class="offer-heading">${icon(skillIcons[id])}${d.name} · ${p.ranks[id] ?? 0}/10${d.kind === 'passive' ? ' · Passive' : ''}</strong><p>${actionInfo(view.session, id).detail} ${actionInfo(view.session, id).requirements ?? ''}</p>${button('Learn ' + d.name, 'learn', id, !!reason)}<small>${reason ?? 'Spend 1 Skill Point'}</small></div>`;
-      })
-      .join('')}${button('Close technique ranks', 'ranks')}`;
   if (view.menu === 'progression') {
     const c = classes[p.classId ?? 'balanced'],
       v = respecPreview(p);
@@ -189,6 +186,33 @@ export function menuMarkup(view: MenuView): string {
           ] as const,
       );
     const upstairs = view.session.world.room === 'upstairs';
+    // What the numbers buy: each line is a figure the player meets in a
+    // fight, with the fewest words that say what moves it.
+    const crit = Math.round(criticalChance(effectiveSpeed(p)) * 100),
+      attack = Math.floor(
+        calculateActionPower(p, basicAttack, 'attack', 1, p.mana),
+      ),
+      // Class, tree and the equipped shield, as combat counts them.
+      defense = playerDefense(p, 'physical'),
+      qiDefense = playerDefense(p, 'magic');
+    const sheet = `<dl class="stat-sheet">${[
+      [
+        `Level ${p.level}`,
+        p.level >= 99 ? 'Highest level' : `${p.xp} / ${xpToNext(p.level)} EXP`,
+      ],
+      [
+        `Attack ${attack}`,
+        'Strength + weapon, before the target’s Physical Defense',
+      ],
+      [`Critical ${crit}%`, '×1.5 damage. From Speed, up to 40%'],
+      [
+        `Physical Defense ${defense} · Qi Resistance ${qiDefense}`,
+        'Taken off each hit you receive',
+      ],
+      ...worn(p).map((id) => [itemName(id), itemSummary(id)]),
+    ]
+      .map(([term, detail]) => `<div><dt>${term}</dt><dd>${detail}</dd></div>`)
+      .join('')}</dl>`;
     // Choices as buttons while some wait; otherwise just the numbers.
     return `<h2>Character</h2>${
       unspent
@@ -199,17 +223,9 @@ export function menuMarkup(view: MenuView): string {
             )
             .join('')}</div>`
         : `<p class="stat-list">${stats.map(([, name, current]) => `<span>${name} ${current}</span>`).join('')}</p>`
-    }${upstairs ? `<hr><h3>Mentor: respec</h3>${button('Preview respec', 'respec-preview')}` : ''}${
+    }${sheet}${upstairs ? `<hr><h3>Mentor: respec</h3>${button('Preview respec', 'respec-preview')}` : ''}${
       upstairs && view.respecOpen
-        ? `<p>Cost ${goldAmount(v.price)} (you have ${goldAmount(p.gold)}). Class and level stay unchanged.<br>Strength ${p.strength} → ${v.strength}<br>Speed ${p.speed} → ${v.speed}<br>Max Life ${p.maxLife} → ${v.maxLife}<br>Max Qi ${p.maxMana} → ${v.maxMana}<br>Refund ${v.statPoints} stat choices and ${v.skillPoints} Skill Points. All skills reset to the class starter at rank 1, and ${v.treeNodes} tree node${v.treeNodes === 1 ? '' : 's'} are refunded. Current Life/Qi are clamped, not refilled.${v.unequip ? ' Weapon will be unequipped.' : ''}${p.shieldEquipped && v.strength < 15 ? ' Buckler will be unequipped.' : ''}</p><ul>${skillIds
-            .filter((id) => p.ranks[id])
-            .map(
-              (id) =>
-                `<li>${skills[id].name}: ${p.ranks[id]} → ${id === c.starter ? 1 : 0}</li>`,
-            )
-            .join(
-              '',
-            )}</ul>${button('Confirm respec', 'respec-confirm', '', p.gold < v.price || (!p.choices.length && freeSkillPoints(p) === v.skillPoints))}${button('Cancel respec', 'respec-preview')}`
+        ? `<p>Cost ${goldAmount(v.price)} (you have ${goldAmount(p.gold)}). Class and level stay unchanged.<br>Strength ${p.strength} → ${v.strength}<br>Speed ${p.speed} → ${v.speed}<br>Max Life ${p.maxLife} → ${v.maxLife}<br>Max Qi ${p.maxMana} → ${v.maxMana}<br>Refund ${v.statPoints} stat choices and ${v.skillPoints} Skill Points. ${v.treeNodes} tree node${v.treeNodes === 1 ? '' : 's'} are refunded; your class starter stays. Current Life/Qi are clamped, not refilled.${v.unequip.length ? ` ${v.unequip.map(itemName).join(', ')} will go back to your bag.` : ''}</p>${button('Confirm respec', 'respec-confirm', '', p.gold < v.price || (!p.choices.length && freeSkillPoints(p) === v.skillPoints))}${button('Cancel respec', 'respec-preview')}`
         : ''
     }${button('Close character', 'progression')}`;
   }
@@ -218,24 +234,15 @@ export function menuMarkup(view: MenuView): string {
       portal = w.room as PortalId,
       cleared = training ? 0 : w.cleared[portal],
       stage = (id: string) => Number(id.split('-')[1]);
-    // The next stage, then cleared stages where replays are allowed.
-    const shown = Object.entries(encounters)
-      .filter(([id]) =>
-        training
-          ? !!encounters[id].training
-          : id.startsWith(w.room + '-') &&
-            (stage(id) === cleared + 1 ||
-              (portal !== 'human' && stage(id) <= cleared)),
-      )
-      .sort(([a], [b]) =>
-        training
-          ? 0
-          : (stage(a) === cleared + 1 ? -1 : 0) -
-            (stage(b) === cleared + 1 ? -1 : 0),
-      );
-    return `<h2>${training ? 'Training' : portals[portal].name}</h2>${training ? '' : `<p class="muted">Cleared ${cleared}/${portals[portal].count}${portal !== 'human' && cleared ? ' · cleared stages can be replayed' : ''}</p>`}${shown.length ? '' : '<p>Every stage is cleared.</p>'}${shown
+    // Only the next stage: every portal is cleared once, in order.
+    const shown = Object.entries(encounters).filter(([id]) =>
+      training
+        ? !!encounters[id].training
+        : id.startsWith(w.room + '-') && stage(id) === cleared + 1,
+    );
+    return `<h2>${training ? 'Training' : portals[portal].name}</h2>${training ? '' : `<p class="muted">Cleared ${cleared}/${portals[portal].count}</p>`}${shown.length ? '' : '<p>Every stage is cleared.</p>'}${shown
       .map(([id, d]) => gateOffer(view, id, d))
       .join('')}${button('Close encounters', 'encounters')}`;
   }
-  return potionShop(view.session);
+  return potionShop(view.session, view.shopPrompt);
 }

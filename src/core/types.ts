@@ -1,6 +1,13 @@
 import type { EnemyTypeId } from '../content/enemies';
 import type { WorldState } from '../content/world';
-import type { PotionId, WeaponId } from '../content/catalog';
+import type {
+  ArmourId,
+  HeadId,
+  ItemId,
+  PotionId,
+  ShieldId,
+  WeaponId,
+} from '../content/catalog';
 import type { ClassId, SkillId, StatChoice } from '../content/phase2';
 import type { CombatEvent } from './combat/events';
 import type { TreeProgress } from './tree/allocation';
@@ -24,10 +31,16 @@ export interface Player {
   classId: ClassId | null;
   level: number;
   choices: StatChoice[];
-  ranks: Partial<Record<SkillId, number>>;
-  shieldEquipped: boolean;
-  weapon: WeaponId;
-  inventory: WeaponId[];
+  /** The four equipment slots; an empty weapon slot fights bare-handed. */
+  weapon: WeaponId | null;
+  armour: ArmourId | null;
+  shield: ShieldId | null;
+  head: HeadId | null;
+  /**
+   * Owned gear not being worn, in slot order. Shops stop selling at
+   * `BAG_SIZE`; a boss reward or a respec may still squeeze in past it.
+   */
+  bag: ItemId[];
   bottles: Bottle[];
   potionSlots: [string | null, string | null];
   /** Placeholder shared-tree state; rank progression remains temporary runtime content. */
@@ -87,25 +100,31 @@ export interface Battle {
   actor: string;
   round: number;
   token: number;
-  guard: number;
+  /** Enemy attacks left that a Fortifying ward softens. */
+  ward: number;
+  /** A Vicious draught doubles the player's next damaging action. */
+  vicious: boolean;
+  /** Own turns left in which a Cleansing draught keeps statuses off. */
+  cleansed: number;
+  /** Turns the player takes back to back before the queue moves on. */
+  extraTurns: number;
   playerShield: number;
   statuses: Status[];
   intents: Record<string, Intent>;
-  prepared: Player;
   selectedTarget: string | null;
   eventSequence: number;
   events: CombatEvent[];
   /** Uses spent this encounter by limited-use techniques. */
   usesSpent: Partial<Record<SkillId, number>>;
   /** All rewards and clearance remain pending until returning to the room. */
-  earned: { gold: number; xp: number; items: WeaponId[]; cleared: boolean };
+  earned: { gold: number; xp: number; items: ItemId[]; cleared: boolean };
 }
 export interface EncounterResult {
   encounterId: string;
   outcome: 'victory' | 'defeat' | 'finished' | 'retreat';
   xp: number;
   gold: number;
-  items: WeaponId[];
+  items: ItemId[];
   cleared: boolean;
   nextStage: string | null;
   templeUnlocked: boolean;

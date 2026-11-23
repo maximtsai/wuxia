@@ -33,6 +33,10 @@ Use plain, direct language with a calm, practical tone. Address the player as
   cryptic warnings. Do not tease or scold the player for failing.
 - Use wuxia flavor in names and brief dialogue. Keep instructions easy to
   understand without knowledge of the setting.
+- Character speech is the exception to the plain interface voice: people may
+  be conversational and dryly humorous, as the Gate Guard is, as long as any
+  hint they give stays accurate and easy to act on. Keep a character to one or
+  two lines unless a choice needs setting up.
 - Explain unfamiliar terms when first needed. Avoid implementation terms such
   as resolution, allocation state or encounter flags in player-facing copy.
 
@@ -61,14 +65,14 @@ balance or add mechanics.
 
 | Context           | Too little guidance                        | Preferred approach                                                        |
 | ----------------- | ------------------------------------------ | ------------------------------------------------------------------------- |
-| Tonic station     | Refills owned bottles.                     | Refill all your bottles for free before your next fight.                  |
-| Twin draught      | Restores 25 Life and 10 Qi. Has 2 charges. | Use when both Life and Qi are low. Restores 25 Life and 10 Qi. 2 charges. |
+| Empty bottle      | No charges.                                | Refills after gate fights. Training does not refill bottles.              |
+| Balance draught   | Restores 30 Life and 30 Qi. Has 2 charges. | Use when both Life and Qi are low. Restores 30 Life and 30 Qi. 2 charges. |
 | Food seller       | Food restores Energy.                      | Eat here to recover Energy for more fights.                               |
 | Empty potion slot | No bottle assigned.                        | Equip a bottle at the potion seller.                                      |
 
 ## Actions, feedback and help
 
-- Start action labels with a clear verb: `Buy bottle`, `Equip`, `Refill bottles`.
+- Start action labels with a clear verb: `Buy bottle`, `Equip`, `Eat`.
   Use familiar navigation labels such as `Map` and `Character` without adding
   decorative wording.
 - Show prices and requirements at the point of choice. Explain why an action is
@@ -82,8 +86,8 @@ balance or add mechanics.
   consequences behind hover.
 - Match control hints to the active input method. Touch instructions should not
   depend on hovering, and keyboard hints should use the actual key binding.
-- Use ALL CAPS for E-prompt actions, such as `E TALK` and `E REFILL POTIONS`.
-  Keep the refill prompt free of extra wording such as "free". Other buttons,
+- Use ALL CAPS for E-prompt actions, such as `E TALK` and `E BROWSE POTIONS`.
+  Other buttons,
   descriptions and help text keep their normal capitalization.
 
 ## Labels and separators

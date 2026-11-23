@@ -1,7 +1,6 @@
 import {
   classes,
   skills,
-  skillIds,
   type ClassId,
   type Skill,
   type SkillId,
@@ -10,7 +9,23 @@ import {
 import { treeIndex, type TreeNodeId } from '../content/tree';
 import type { TreeIndex } from '../content/schema';
 import type { Player } from './types';
-import { weapons } from '../content/catalog';
+import {
+  armours,
+  BARE_HANDS,
+  headGear,
+  isItem,
+  itemKind,
+  itemName,
+  itemPrice,
+  itemStrength,
+  potions,
+  sellPrice,
+  shields,
+  weapons,
+  type ItemId,
+  type ItemKind,
+  type StatBonus,
+} from '../content/catalog';
 import {
   allocateTreeNode,
   resetTreeProgress,
@@ -20,10 +35,51 @@ import { applyTreeStat, treeModifiers } from './tree/effects';
 export function starter(p: Player): SkillId {
   return classes[p.classId ?? 'balanced'].starter;
 }
+/**
+ * Your Physical Defense or Qi Resistance: class, tree nodes, then worn armour
+ * and head gear. It protects only your Life; a shield has its own defense,
+ * which protects only it.
+ */
+export function playerDefense(p: Player, kind: 'physical' | 'magic') {
+  const c = classes[p.classId ?? 'balanced'];
+  const worn = [
+    p.armour ? armours[p.armour] : null,
+    p.head ? headGear[p.head] : null,
+  ].reduce(
+    (sum, d) => sum + (d ? (kind === 'physical' ? d.physical : d.qi) : 0),
+    0,
+  );
+  return (
+    applyTreeStat(
+      treeModifiers(p.tree),
+      kind === 'physical' ? 'defense' : 'qiDefense',
+      kind === 'physical' ? c.defense : c.magicDefense,
+    ) + worn
+  );
+}
+/** The weapon you fight with: the equipped one, else bare hands. */
+export const heldWeapon = (p: Player) =>
+  p.weapon ? weapons[p.weapon] : BARE_HANDS;
+/** Stats added by the shield, armour and head gear you wear. */
+function gearBonus(p: Player): Required<StatBonus> {
+  const sum = { maxLife: 0, maxMana: 0, speed: 0 };
+  for (const b of [
+    p.shield ? shields[p.shield].bonus : undefined,
+    p.armour ? armours[p.armour].bonus : undefined,
+    p.head ? headGear[p.head].bonus : undefined,
+  ]) {
+    sum.maxLife += b?.maxLife ?? 0;
+    sum.maxMana += b?.maxMana ?? 0;
+    sum.speed += b?.speed ?? 0;
+  }
+  return sum;
+}
 export function syncStats(p: Player, index: TreeIndex = treeIndex) {
   const c = classes[p.classId ?? 'balanced'],
     bonus = Math.floor(p.level / 5) * 2,
-    tree = treeModifiers(p.tree, index);
+    tree = treeModifiers(p.tree, index),
+    // Worn shields, armour and head gear may add stats.
+    extra = gearBonus(p);
   const count = (id: StatChoice) => p.choices.filter((v) => v === id).length;
   p.strength = applyTreeStat(
     tree,
@@ -33,27 +89,30 @@ export function syncStats(p: Player, index: TreeIndex = treeIndex) {
   p.speed = applyTreeStat(
     tree,
     'speed',
-    c.speed + bonus + count('speed') * c.growth.speed,
+    c.speed + bonus + count('speed') * c.growth.speed + (extra.speed ?? 0),
   );
   p.maxLife = applyTreeStat(
     tree,
     'maxLife',
-    c.life + (p.level - 1) * 5 + count('life') * c.growth.life,
+    c.life +
+      (p.level - 1) * 5 +
+      count('life') * c.growth.life +
+      (extra.maxLife ?? 0),
     1,
   );
   p.maxMana = applyTreeStat(
     tree,
     'maxMana',
-    c.mana + (p.level - 1) * 5 + count('mana') * c.growth.mana,
+    c.mana +
+      (p.level - 1) * 5 +
+      count('mana') * c.growth.mana +
+      (extra.maxMana ?? 0),
   );
   p.maxEnergy = applyTreeStat(tree, 'maxEnergy', 50 + (p.level - 1) * 3, 1);
 }
-/** Learned rank, or the rank granted by allocated tree nodes when that is higher. */
+/** A technique's rank: the highest granted by your origin and allocated tree nodes. */
 export function skillRank(p: Player, id: SkillId, index = treeIndex) {
-  return Math.max(
-    p.ranks[id] ?? 0,
-    treeModifiers(p.tree, index).grantedRanks[id] ?? 0,
-  );
+  return treeModifiers(p.tree, index).grantedRanks[id] ?? 0;
 }
 /** Skill definition with tree modifiers applied to cost, power, and hits. */
 export function effectiveSkill(
@@ -86,42 +145,66 @@ export function effectiveSpeed(p: Player) {
 export function earnedSkillPoints(p: Player) {
   return p.level - 1 + Math.floor(p.level / 5);
 }
-/** Technique ranks and tree nodes spend one shared pool; the class starter rank is free. */
+/** Each allocated tree node spends one Skill Point; your origin is free. */
 export function freeSkillPoints(p: Player) {
-  return (
-    earnedSkillPoints(p) -
-    skillIds.reduce((n, id) => n + (p.ranks[id] ?? 0), 0) +
-    1 -
-    (p.tree?.allocated?.length ?? 0)
-  );
-}
-export function learnReason(p: Player, id: SkillId): string | null {
-  const d = skills[id];
-  if (!p.classId) return 'Choose a class';
-  if ((p.ranks[id] ?? 0) >= 10) return 'Maximum rank';
-  if (p.level < d.level) return `Requires level ${d.level}`;
-  if (id !== starter(p)) {
-    const missing = d.requires.filter((r) => !p.ranks[r as SkillId]);
-    if (missing.length)
-      return (
-        'Requires ' + missing.map((r) => skills[r as SkillId].name).join(', ')
-      );
-  }
-  if (freeSkillPoints(p) < 1) return 'No Skill Points';
-  return null;
-}
-export function learn(p: Player, id: SkillId) {
-  if (!Object.hasOwn(skills, id) || learnReason(p, id)) return false;
-  p.ranks[id] = (p.ranks[id] ?? 0) + 1;
-  return true;
+  return earnedSkillPoints(p) - (p.tree?.allocated?.length ?? 0);
 }
 /** Why a tree node cannot be allocated right now, or null when it can. */
 export function treeNodeReason(p: Player, id: TreeNodeId): string | null {
   if (!p.classId) return 'Choose a class';
   const reason = treeAllocationReason(p.tree, id);
   if (reason) return reason;
+  // A technique node opens at its technique's level.
+  const level = Math.max(
+    0,
+    ...(treeIndex.byId[id]?.effects ?? []).map((e) =>
+      e.type === 'grantSkill' && Object.hasOwn(skills, e.skill)
+        ? skills[e.skill as SkillId].level
+        : 0,
+    ),
+  );
+  if (p.level < level) return `Requires level ${level}`;
   if (freeSkillPoints(p) < 1) return 'No Skill Points';
   return null;
+}
+/**
+ * The node you buy to learn a technique: its lowest-rank grant outside an
+ * origin. A class starter comes free with its own origin; other classes learn
+ * it from the rank II node beside that origin.
+ */
+export function techniqueNode(skill: SkillId) {
+  const rank = (n: (typeof treeIndex.nodes)[number]) =>
+    Math.min(
+      ...n.effects.map((e) =>
+        e.type === 'grantSkill' && e.skill === skill ? e.rank : Infinity,
+      ),
+    );
+  return treeIndex.nodes
+    .filter((n) => n.kind !== 'origin' && rank(n) < Infinity)
+    .sort((a, b) => rank(a) - rank(b))[0]?.id as TreeNodeId | undefined;
+}
+/**
+ * The unbought nodes on the shortest path from your origin to `goal`, in the
+ * order they must be allocated (origins are free junctions and skipped).
+ */
+export function pathTo(p: Player, goal: TreeNodeId): TreeNodeId[] {
+  if (!p.tree.origin || !treeIndex.byId[goal]) return [];
+  const start = treeIndex.originByClass[p.tree.origin] as TreeNodeId;
+  const from = new Map<TreeNodeId, TreeNodeId | null>([[start, null]]);
+  const queue = [start];
+  while (queue.length && !from.has(goal)) {
+    const id = queue.shift()!;
+    for (const next of treeIndex.byId[id].connections as TreeNodeId[])
+      if (!from.has(next)) {
+        from.set(next, id);
+        queue.push(next);
+      }
+  }
+  const path: TreeNodeId[] = [];
+  for (let id: TreeNodeId | null = goal; id; id = from.get(id) ?? null)
+    if (treeIndex.byId[id].kind !== 'origin' && !p.tree.allocated.includes(id))
+      path.unshift(id);
+  return from.has(goal) ? path : [];
 }
 export function allocateNode(p: Player, id: TreeNodeId) {
   if (treeNodeReason(p, id)) return false;
@@ -147,8 +230,13 @@ export function selectClass(p: Player, id: ClassId) {
   const life = p.life / p.maxLife,
     mana = p.mana / p.maxMana;
   p.classId = id;
-  p.ranks = { [classes[id].starter]: 1 };
   p.tree = { origin: id, allocated: [], masteries: {} };
+  // Each class starts with one draught of its own, slotted and full.
+  const potion = classes[id].potion;
+  p.bottles = [
+    { id: `b-${potion}`, type: potion, charges: potions[potion].charges },
+  ];
+  p.potionSlots = [`b-${potion}`, null];
   syncStats(p);
   p.life = Math.min(p.maxLife, Math.round(life * p.maxLife));
   p.mana = Math.min(p.maxMana, Math.round(mana * p.maxMana));
@@ -179,7 +267,6 @@ export function respecPreview(p: Player) {
   const preview = {
     ...p,
     choices: [],
-    ranks: { [starter(p)]: 1 },
     tree: { origin: p.tree.origin, allocated: [], masteries: {} },
   } as Player;
   syncStats(preview);
@@ -192,30 +279,113 @@ export function respecPreview(p: Player) {
     statPoints: p.level - 1,
     skillPoints: earnedSkillPoints(p),
     treeNodes: p.tree.allocated.length,
-    unequip:
-      p.strength >= weapons[p.weapon].strength &&
-      preview.strength < weapons[p.weapon].strength,
+    /** Worn items the lower Strength would take off. */
+    unequip: worn(p).filter(
+      (id) =>
+        p.strength >= itemStrength(id) && preview.strength < itemStrength(id),
+    ),
   };
 }
 export function respec(p: Player) {
   const v = respecPreview(p);
   if (
     !p.classId ||
-    (!p.choices.length &&
-      !p.tree.allocated.length &&
-      skillIds.reduce((n, id) => n + (p.ranks[id] ?? 0), 0) <= 1) ||
+    (!p.choices.length && !p.tree.allocated.length) ||
     p.gold < v.price
   )
     return false;
   p.gold -= v.price;
   p.choices = [];
-  p.ranks = { [starter(p)]: 1 };
   resetTreeProgress(p.tree);
   syncStats(p);
   p.life = Math.min(p.life, p.maxLife);
   p.mana = Math.min(p.mana, p.maxMana);
   p.energy = Math.min(p.energy, p.maxEnergy);
-  if (weapons[p.weapon].strength > p.strength) p.weapon = 'starter';
-  if (p.strength < 15) p.shieldEquipped = false;
+  dropTooHeavy(p);
   return true;
+}
+
+/** Bag slots a shop fills before it stops selling to you. */
+export const BAG_SIZE = 8;
+/** The item in one equipment slot, if any. */
+export const wornIn = (p: Player, kind: ItemKind): ItemId | null => p[kind];
+/** Everything you are wearing. */
+export const worn = (p: Player) =>
+  [p.head, p.weapon, p.armour, p.shield].filter(
+    (id): id is NonNullable<typeof id> => id !== null,
+  );
+export const owns = (p: Player, id: ItemId) =>
+  p.bag.includes(id) || worn(p).includes(id);
+export const bagFull = (p: Player) => p.bag.length >= BAG_SIZE;
+/** A new item goes in the bag (a reward may push it past `BAG_SIZE`). */
+export function giveItem(p: Player, id: ItemId) {
+  if (!owns(p, id)) p.bag.push(id);
+}
+function setWorn(p: Player, kind: ItemKind, id: ItemId | null) {
+  (p as unknown as Record<ItemKind, ItemId | null>)[kind] = id;
+}
+/** Worn stats changed: recompute them and keep Life and Qi inside the maximums. */
+function refit(p: Player) {
+  syncStats(p);
+  p.life = Math.min(p.life, p.maxLife);
+  p.mana = Math.min(p.mana, p.maxMana);
+}
+/** Why a bag item cannot be put on, or null when it can. */
+export function wearReason(p: Player, id: ItemId) {
+  if (!p.bag.includes(id)) return 'Not in your bag';
+  if (p.strength < itemStrength(id))
+    return `Needs ${itemStrength(id)} Strength`;
+  return null;
+}
+/** Puts on a bag item; whatever was in its slot takes its place in the bag. */
+export function wear(p: Player, id: ItemId) {
+  if (wearReason(p, id)) return false;
+  const kind = itemKind(id),
+    old = wornIn(p, kind),
+    at = p.bag.indexOf(id);
+  if (old) p.bag[at] = old;
+  else p.bag.splice(at, 1);
+  setWorn(p, kind, id);
+  refit(p);
+  return true;
+}
+/** Takes off what one slot holds and puts it in the bag, if there is room. */
+export function takeOff(p: Player, kind: ItemKind) {
+  const id = wornIn(p, kind);
+  if (!id || bagFull(p)) return false;
+  setWorn(p, kind, null);
+  p.bag.push(id);
+  refit(p);
+  return true;
+}
+/** Why an item cannot be sold, or null when it can. */
+export function sellReason(p: Player, id: ItemId) {
+  if (!isItem(id) || !owns(p, id)) return 'You don’t have that';
+  if (itemPrice(id) === 0) return `The ${itemName(id)} is a keepsake`;
+  return null;
+}
+/** Sells a bag or worn item for half its price. */
+export function sellItem(p: Player, id: ItemId) {
+  if (sellReason(p, id)) return false;
+  const kind = itemKind(id);
+  if (wornIn(p, kind) === id) {
+    setWorn(p, kind, null);
+    refit(p);
+  } else p.bag.splice(p.bag.indexOf(id), 1);
+  p.gold += sellPrice(id);
+  return true;
+}
+/** After Strength falls, worn items you can no longer use go to the bag. */
+export function dropTooHeavy(p: Player) {
+  let changed = false;
+  for (const kind of ['weapon', 'armour', 'shield', 'head'] as const) {
+    const id = wornIn(p, kind);
+    if (id && p.strength < itemStrength(id)) {
+      setWorn(p, kind, null);
+      p.bag.push(id);
+      changed = true;
+    }
+  }
+  if (changed) refit(p);
+  return changed;
 }

@@ -8,6 +8,7 @@ import {
   validateTreeProgress,
 } from '../../src/core/tree/allocation';
 import { dispatchCombatCommand } from '../../src/core/combat/commands';
+import { BASIC_ATTACK_QI_GAIN } from '../../src/core/combat/actions';
 import { beginBattle, newSession } from '../../src/core/session';
 import { selectClass } from '../../src/core/progression';
 import {
@@ -65,7 +66,7 @@ describe('combat command and event foundation', () => {
         () => 0.99,
       ),
     ).toBe(true);
-    expect(session.player.mana).toBe(10);
+    expect(session.player.mana).toBe(BASIC_ATTACK_QI_GAIN);
     expect(
       session.battle!.events.some((event) => event.type === 'damage'),
     ).toBe(true);
@@ -105,7 +106,8 @@ describe('preferences foundation', () => {
     expect(decodePreferences(raw!)).toEqual(preferences);
     raw = '{"music": 2}';
     expect(loadPreferences(storage)).toEqual(defaultPreferences());
-    // Settings saved before Fast combat existed keep their other values.
+    // Settings saved before Fast combat or Outline existed keep their other
+    // values.
     raw = JSON.stringify({
       music: 0.3,
       soundEffects: 0.5,
@@ -118,6 +120,15 @@ describe('preferences foundation', () => {
       reducedMotion: true,
       screenShake: false,
       fastCombat: false,
+      outline: true,
+      vibration: true,
+      uiSize: 'normal',
     });
+    // An unknown interface size is rejected.
+    raw = JSON.stringify({ ...defaultPreferences(), uiSize: 'huge' });
+    expect(loadPreferences(storage)).toEqual(defaultPreferences());
+    // The outline can be switched off and stays off.
+    savePreferences(storage, { ...defaultPreferences(), outline: false });
+    expect(loadPreferences(storage).outline).toBe(false);
   });
 });

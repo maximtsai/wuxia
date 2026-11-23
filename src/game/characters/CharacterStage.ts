@@ -1,15 +1,17 @@
 import { enemyTypes, type EnemyType } from '../../content/enemies';
-import { enemyScale, enemyX } from '../battleLayout';
+import { enemyScale, enemyX, FIGHTER_Y } from '../battleLayout';
 import type Phaser from 'phaser';
 import type { Battle, Session } from '../../core/types';
 import type { CombatEvent } from '../../core/combat/events';
 import { skills, type SkillId } from '../../content/phase2';
-import { interactables } from '../../content/world';
-import { HumanoidRig } from './HumanoidRig';
+import { nearestInteractable, roomObjects } from '../../content/world';
+import { HumanoidRig, reducedMotion } from './HumanoidRig';
 import type { Motion } from './poses';
 import { isStrike, melee } from './strikes';
 import { frameSeconds } from '../../core/time';
 import { npcPresentation } from './npcPresentation';
+import { damageNote, type DamageNote } from './damageNotes';
+import { FloatingNotes } from './FloatingNotes';
 
 /**
  * How each action looks. Player skills are keyed by id, enemy intents by
@@ -75,7 +77,15 @@ function impactCue(event: Extract<Impact, { type: 'damage' }>): CombatCue {
   return event.amount >= HEAVY_HIT ? 'hit-heavy' : 'hit';
 }
 /** Damage at or above this lands with the heavy hit sound. */
-const HEAVY_HIT = 40;
+export const HEAVY_HIT = 40;
+/** A blow as it lands on screen, for rumble, camera and slow motion. */
+export interface Landed {
+  targetId: string;
+  amount: number;
+  crit: boolean;
+  /** The blow that felled the last enemy. */
+  final: boolean;
+}
 export class CharacterStage {
   private actors = new Map<string, HumanoidRig>();
   private battle: Battle | null = null;
@@ -86,6 +96,15 @@ export class CharacterStage {
   private landing: { id: string; amount: number; at: number }[] = [];
   /** Sound cues waiting for the moment they belong to on screen. */
   private sounds: { at: number; cue: CombatCue }[] = [];
+  /** Damage numbers and words waiting for the blow they belong to. */
+  private notes: { at: number; id: string; note: DamageNote }[] = [];
+  private floating: FloatingNotes;
+  /** Camera shakes waiting for the blow that causes them. */
+  private shakes: { at: number; strength: number }[] = [];
+  /** Lone NPCs looking at the player, and which way they turned. */
+  private glances = new Map<string, number>();
+  /** Blows waiting to land, for `onLanded`. */
+  private impacts: { at: number; landed: Landed }[] = [];
   /** Fighters whose fall has already sounded this battle. */
   private fallen = new Set<string>();
   private room = '';
@@ -94,7 +113,10 @@ export class CharacterStage {
   constructor(
     private scene: Phaser.Scene,
     private onSound?: (cue: CombatCue) => void,
-  ) {}
+    private onLanded?: (landed: Landed) => void,
+  ) {
+    this.floating = new FloatingNotes(scene);
+  }
   private actor(id: string) {
     let rig = this.actors.get(id);
     if (!rig) {
@@ -117,6 +139,9 @@ export class CharacterStage {
       this.sequence = 0;
       this.landing = [];
       this.sounds = [];
+      this.shakes = [];
+      this.notes = [];
+      this.floating.clear();
       this.fallen.clear();
     }
     const visible = new Set<string>();
@@ -127,10 +152,10 @@ export class CharacterStage {
     if (s.player.classId) {
       const player = show('player');
       player.setSkin(s.player.classId);
-      player.setWeapon(s.player.weapon);
+      player.setWeapon(s.player.weapon ?? 'none');
       if (s.battle) {
         const b = s.battle;
-        player.place(325, 620, 1.05, 1);
+        player.place(325, FIGHTER_Y, 1.05, 1);
         player.locomotion(false);
         b.enemies.forEach((e, i) => {
           const rig = show(e.id);
@@ -148,7 +173,7 @@ export class CharacterStage {
           rig.setLook(look ?? null);
           rig.place(
             enemyX(i, b.enemies.length),
-            620,
+            FIGHTER_Y,
             enemyScale(b.enemies.length) * (look?.scale ?? 1),
             -1,
           );
@@ -157,7 +182,7 @@ export class CharacterStage {
           const shadow = show('shadow');
           shadow.setSkin('shadow');
           shadow.setLook(null);
-          shadow.place(515, 650, 0.8, 1);
+          shadow.place(515, FIGHTER_Y + 30, 0.8, 1);
           shadow.root.setAlpha(0.55);
         }
         this.consume(b.events.filter((e) => e.sequence > this.sequence));
@@ -180,28 +205,71 @@ export class CharacterStage {
           this.back,
         );
         player.locomotion(moving, moving ? Math.hypot(dx, dy) : 0);
+        // Down to 1 Life (as after a defeat) the walk is a limp.
+        player.setLimp(s.player.life <= 1);
         player.setDead(false);
-        for (const o of interactables[s.world.room])
+        for (const o of roomObjects(s.world.room, s.world))
           o.figures?.forEach((f, i) => {
             const npc = show(o.id + i);
             const presentation = npcPresentation[o.id];
             npc.setSkin(presentation?.skin ?? 'balanced');
-            npc.setNpcProp(presentation?.prop ?? null);
-            npc.setWeapon('none');
-            // Paired figures face each other; lone NPCs face the player's side.
-            npc.place(
-              f.x,
-              f.y,
-              OVERWORLD_NPC_SCALE,
-              f.x > o.x ? -1 : f.x < o.x ? 1 : -1,
+            // The swordsman's sword lies by him until he gives it away.
+            npc.setNpcProp(
+              presentation?.prop === 'sword' && s.world.swordGiven
+                ? null
+                : (presentation?.prop ?? null),
             );
-            npc.hold(o.pose ?? presentation?.pose ?? 'idle');
+            npc.setHabit(presentation?.habit ?? null);
+            npc.setOutfit(presentation?.outfit ?? null);
+            npc.setWeapon('none');
+            // Those who wait on the player stand facing the viewer, and so
+            // have no side to turn.
+            const front = !!presentation?.front;
+            npc.setFacingViewer(front);
+            // Paired figures face each other; lone NPCs face the player's side.
+            let facing: number =
+              f.x > o.x ? -1 : f.x < o.x ? 1 : (o.faces ?? -1);
+            const pose = o.pose ?? presentation?.pose ?? 'idle';
+            // A standing NPC on its own turns to look at a player who comes
+            // close, and back once they have gone. Meditating and working
+            // NPCs keep to their task.
+            const id = o.id + i;
+            if (
+              !front &&
+              f.x === o.x &&
+              pose !== 'meditate' &&
+              pose !== 'lounge' &&
+              pose !== 'work'
+            ) {
+              const dx = s.position.x - f.x,
+                near = Math.hypot(dx, s.position.y - f.y);
+              if (near < (this.glances.has(id) ? 420 : 300)) {
+                const toward =
+                  Math.abs(dx) > 30
+                    ? Math.sign(dx)
+                    : (this.glances.get(id) ?? facing);
+                this.glances.set(id, toward);
+                facing = toward;
+              } else this.glances.delete(id);
+            }
+            npc.place(f.x, f.y, OVERWORLD_NPC_SCALE, facing);
+            npc.hold(pose);
           });
       }
     }
+    // Who carries the pale rim: every fighter, and in a room the player and
+    // whoever they are close enough to use, so it also says "this one".
+    const reach = s.battle
+      ? null
+      : nearestInteractable(s.world.room, s.position, s.world);
     this.actors.forEach((rig, id) => {
       rig.root.setVisible(visible.has(id));
       rig.setAlert(!!s.battle);
+      const near =
+        !!reach?.figures && reach.figures.some((_, i) => id === reach.id + i);
+      rig.setOutline(!!s.battle || id === 'player' || near);
+      // A dressed figure also turns its attention to a player in reach.
+      rig.setAttentive(near);
     });
     this.previous = { ...s.position };
     this.room = s.world.room;
@@ -235,9 +303,14 @@ export class CharacterStage {
         if (event.type === 'damage') {
           this.actors.get(event.targetId)?.play('hit', settled + 0.1);
           this.cue(impactCue(event), settled + 0.1);
+          this.note(event, event.targetId, settled + 0.1);
         }
-        if (event.type === 'attack-avoided')
+        if (event.type === 'attack-avoided') {
           this.actors.get(event.targetId)?.play('guard', settled + 0.05);
+          this.note(event, event.targetId, settled + 0.05);
+        }
+        if (event.type === 'resource-changed')
+          this.note(event, event.actorId, settled + 0.1);
         if (event.type === 'status-applied') this.cue('status', settled + 0.05);
         if (
           event.type === 'resource-changed' &&
@@ -291,6 +364,8 @@ export class CharacterStage {
           }
         : undefined;
     const ranged = !melee.has(motion);
+    // The overhead cut and the ground slam shake the screen however they land.
+    const heavy = motion === 'chop' || motion === 'burst';
     const times = actor.perform(motion, {
       hits,
       reach,
@@ -301,20 +376,21 @@ export class CharacterStage {
       const lands = times[ranged ? i : 0] ?? [];
       list.forEach((e, k) => {
         const t = lands[Math.min(k, lands.length - 1)] ?? 0.24;
-        this.react(e, t);
+        this.react(e, t, heavy);
         last = Math.max(last, t);
       });
     });
     this.falls(ids, last);
     return last;
   }
-  private react(event: Impact, at: number) {
+  private react(event: Impact, at: number, heavy = false) {
     const target = this.actors.get(event.targetId);
     if (event.type === 'attack-avoided') {
       // A dodge or block has to be up before the blow arrives.
       const early = Math.max(0.01, at - 0.12);
       target?.play('guard', early);
       this.cue('dodge', early);
+      this.note(event, event.targetId, at);
     } else {
       target?.play('hit', Math.max(0.01, at));
       this.landing.push({
@@ -323,7 +399,28 @@ export class CharacterStage {
         at: this.clock + at,
       });
       this.cue(impactCue(event), at);
+      this.note(event, event.targetId, at);
+      this.impacts.push({
+        at: this.clock + at,
+        landed: {
+          targetId: event.targetId,
+          amount: event.amount,
+          crit: event.crit,
+          final: false,
+        },
+      });
+      // Shake is kept for blows that should feel heavy, so it keeps meaning.
+      if (event.amount > 0 && (heavy || event.amount >= HEAVY_HIT))
+        this.shakes.push({
+          at: this.clock + at,
+          strength: heavy && event.amount >= HEAVY_HIT ? 1.3 : 1,
+        });
     }
+  }
+  /** Floats what `event` did over fighter `id`, `at` seconds from now. */
+  private note(event: CombatEvent, id: string, at: number) {
+    const note = damageNote(event);
+    if (note) this.notes.push({ at: this.clock + at, id, note });
   }
   /** Schedules a sound `at` seconds from now. */
   private cue(cue: CombatCue, at: number) {
@@ -340,7 +437,18 @@ export class CharacterStage {
       if (life === undefined || life > 0 || this.fallen.has(id)) continue;
       this.fallen.add(id);
       this.cue('fall', at + 0.3);
+      if (this.battle?.enemies.every((e) => e.life <= 0))
+        this.impacts.push({
+          at: this.clock + at,
+          landed: { targetId: id, amount: 0, crit: false, final: true },
+        });
+      // The blow that finishes a fighter always lands hard.
+      this.shakes.push({ at: this.clock + at, strength: 1.2 });
     }
+  }
+  /** Where fighter `id` stands on the field, in game pixels. */
+  where(id: string) {
+    return this.actors.get(id)?.home;
   }
   /**
    * Life a fighter has lost in combat but not yet on screen, so the readout can
@@ -354,6 +462,20 @@ export class CharacterStage {
   /** True while blows are still in flight or bodies are still moving. */
   settling() {
     return this.landing.length > 0 || this.busy();
+  }
+  /**
+   * True until every blow already started has landed. The next enemy can act
+   * once this clears, while the last one is still hopping home; waiting for
+   * every body to come to rest made a three-enemy round drag.
+   */
+  engaged() {
+    return (
+      this.landing.length > 0 ||
+      this.notes.length > 0 ||
+      [...this.actors.values()].some(
+        (rig) => rig.root.visible && rig.striking(),
+      )
+    );
   }
   /** Out-of-combat gestures for the player: greetings, purchases and rest. */
   gesture(kind: 'salute' | 'purchase' | 'rest') {
@@ -375,12 +497,46 @@ export class CharacterStage {
     const sounds = this.sounds.filter((s) => s.at <= this.clock);
     this.sounds = this.sounds.filter((s) => s.at > this.clock);
     sounds.forEach((s) => this.onSound?.(s.cue));
+    const landed = this.impacts.filter((v) => v.at <= this.clock);
+    this.impacts = this.impacts.filter((v) => v.at > this.clock);
+    landed.forEach((v) => this.onLanded?.(v.landed));
+    for (const n of this.notes.filter((v) => v.at <= this.clock)) {
+      const rig = this.actors.get(n.id);
+      // Beside the fighter at shoulder height, on the side away from the
+      // opponent, where it covers neither the figure nor its name.
+      if (rig) {
+        const away = rig.home.x < 800 ? -1 : 1;
+        this.floating.show(
+          rig.home.x + away * 88 * rig.root.scaleX,
+          rig.home.y - 150 * rig.root.scaleY,
+          n.note,
+        );
+      }
+    }
+    this.notes = this.notes.filter((v) => v.at > this.clock);
+    this.floating.tick(frameSeconds(delta), reducedMotion());
+    const shakes = this.shakes.filter((s) => s.at <= this.clock);
+    this.shakes = this.shakes.filter((s) => s.at > this.clock);
+    if (
+      shakes.length &&
+      document.documentElement.dataset.screenShake !== 'false' &&
+      !reducedMotion()
+    ) {
+      // A few pixels for a tenth of a second or so; Phaser's default is far
+      // stronger than a hit should be.
+      const strength = Math.max(...shakes.map((s) => s.strength));
+      this.scene.cameras.main.shake(100 + 50 * strength, 0.0028 * strength);
+    }
     this.landing = this.landing.filter((v) => v.at > this.clock);
     this.actors.forEach((r) => r.tick(delta));
   }
   destroy() {
     this.landing = [];
     this.sounds = [];
+    this.shakes = [];
+    this.impacts = [];
+    this.notes = [];
+    this.floating.clear();
     this.actors.forEach((r) => r.destroy());
     this.actors.clear();
   }

@@ -1,5 +1,6 @@
 import type { EncounterDefinition, EnemyDefinition } from './phase2';
 import { enemyStats, type EnemyTypeId } from './enemies';
+import type { ItemId } from './catalog';
 export const rooms = {
   entry: {
     name: 'Entry',
@@ -8,7 +9,7 @@ export const rooms = {
   },
   potions: {
     name: 'Provision Hall',
-    landmark: 'Potion stand, food stall and tonic station',
+    landmark: 'Potion stand and food stall',
     exits: { down: 'entry', left: 'human', right: 'merchant' },
   },
   human: {
@@ -92,9 +93,13 @@ export interface Interactable {
   actions: readonly string[];
   figures?: readonly { x: number; y: number }[];
   /** Looping body pose for the figures; standing idle when omitted. */
-  pose?: 'meditate';
+  pose?: 'meditate' | 'lounge';
+  /** Which way a lone figure faces: 1 right, -1 left (the default). */
+  faces?: 1 | -1;
   /** Where the player stands to use it, when the default spot does not fit. */
   stand?: { x: number; y: number };
+  /** Present only while this holds; always, when omitted. */
+  when?: (world: WorldState) => boolean;
 }
 const npc = (
   id: string,
@@ -125,11 +130,11 @@ export const interactables: Record<RoomId, readonly Interactable[]> = {
       'keeper',
       'Keeper',
       'Recover here before your next fight. The fee is waived if you cannot afford it.',
-      800,
+      325,
       ['rest', 'dialogue'],
     ),
     {
-      ...npc('monk', 'Meditating monk', 'Save your progress here.', 1130, [
+      ...npc('monk', 'Meditating Monk', 'Save your progress here.', 1170, [
         'save',
       ]),
       pose: 'meditate',
@@ -139,7 +144,7 @@ export const interactables: Record<RoomId, readonly Interactable[]> = {
     {
       ...npc(
         'food-seller',
-        'Food seller',
+        'Food Seller',
         'Hot meals, mostly for Energy.',
         1140,
         ['food'],
@@ -151,7 +156,7 @@ export const interactables: Record<RoomId, readonly Interactable[]> = {
     {
       ...npc(
         'potion-seller',
-        'Potion seller',
+        'Potion Seller',
         'Bottles for your two slots.',
         560,
         ['shop'],
@@ -160,23 +165,59 @@ export const interactables: Record<RoomId, readonly Interactable[]> = {
       figures: [{ x: 560, y: 455 }],
       stand: { x: 560, y: 685 },
     },
-    {
-      ...prop(
-        'well',
-        'Tonic station',
-        'Refills every bottle you own, free.',
-        300,
-        680,
-        ['refill'],
-      ),
-      // Beside the station: in front of it would be off the bottom of the room.
-      stand: { x: 470, y: 690 },
-    },
   ],
   human: [
     prop('human-gate', 'Human Gateway', 'Twenty sealed trials.', 800, 470, [
       'encounters',
     ]),
+    // He stands his watch beside the gate and says what waits behind the
+    // next seal (gateGuardLines in dialogue.ts).
+    {
+      ...npc(
+        'gate-guard',
+        'Gate Guard',
+        'Knows what waits behind each seal.',
+        1080,
+        ['dialogue'],
+      ),
+      // Until the day he leaves his post (see `guardOffDuty`).
+      when: (w) => !guardOffDuty(w),
+    },
+    // He sits on the resting mat and has advice that suits the player's
+    // level (swordsmanLines in dialogue.ts).
+    {
+      ...npc(
+        'swordsman',
+        'Resting Swordsman',
+        'Has advice for whoever is next through the gate.',
+        330,
+        ['dialogue'],
+      ),
+      y: 655,
+      figures: [{ x: 330, y: 655 }],
+      // Beside the mat, on its open side.
+      stand: { x: 470, y: 665 },
+      pose: 'meditate',
+      when: (w) => w.cleared.human < portals.human.count,
+    },
+    // The same man once every seal is broken: turned to the room, one leg
+    // stretched out, and ready to say why he never stood
+    // (swordsmanAfter in dialogue.ts).
+    {
+      ...npc(
+        'swordsman-rested',
+        'Resting Swordsman',
+        'Watched you break the last seal.',
+        330,
+        ['dialogue'],
+      ),
+      y: 655,
+      figures: [{ x: 330, y: 655 }],
+      stand: { x: 470, y: 665 },
+      pose: 'lounge',
+      faces: 1,
+      when: (w) => w.cleared.human >= portals.human.count,
+    },
   ],
   merchant: [
     npc('merchant', 'Merchant', 'Weapons, and parcels for the Library.', 800, [
@@ -185,13 +226,44 @@ export const interactables: Record<RoomId, readonly Interactable[]> = {
     ]),
   ],
   upstairs: [
-    npc('mentor', 'Mentor', 'Can refund your stats and skills.', 800, [
+    npc('mentor', 'Mentor', 'Can undo your training, for a fee.', 800, [
       'dialogue',
       'progression',
     ]),
+    {
+      ...npc('tea-lady', 'Tea Lady', 'Keeps the lounge.', 1400, ['dialogue']),
+      // In front of her and to the right: the usual spot beside her is where
+      // the Gate Guard stands once he comes up, and he would answer instead.
+      stand: { x: 1440, y: 562 },
+    },
+    // The Gate Guard, once he has finally come up for tea.
+    {
+      ...npc('guard-visit', 'Gate Guard', 'Off duty, at last.', 1280, [
+        'dialogue',
+      ]),
+      when: (w) => guardOffDuty(w),
+    },
   ],
   advanced: [
-    npc('smith', 'Forge-smith', 'Tempered equipment.', 800, ['vendor']),
+    // At the anvil, facing it, hammer over the iron; you stand on his left.
+    {
+      ...npc('smith', 'Forge-smith', 'Tempered equipment.', 1210, ['vendor']),
+      y: 535,
+      figures: [{ x: 1210, y: 535 }],
+      faces: -1,
+      stand: { x: 1090, y: 580 },
+    },
+    // Seated on the floor near the front, left of centre: silks, staves and
+    // Qi charms, where the Forge-smith sells iron.
+    {
+      ...npc('hermit', 'Silk Hermit', 'Silks, staves and Qi charms.', 560, [
+        'vendor',
+      ]),
+      y: 745,
+      figures: [{ x: 560, y: 745 }],
+      pose: 'meditate',
+      stand: { x: 700, y: 760 },
+    },
   ],
   library: [
     npc('archivist', 'Archivist', 'Archives and the delivery desk.', 800, [
@@ -202,7 +274,7 @@ export const interactables: Record<RoomId, readonly Interactable[]> = {
     {
       ...prop(
         'guards',
-        'Temple guards',
+        'Temple Guards',
         'They watch the Rift stairway.',
         800,
         490,
@@ -235,9 +307,9 @@ export const interactables: Record<RoomId, readonly Interactable[]> = {
   monster: [
     prop(
       'monster-portal',
-      'Monster portal',
+      'Monster Portal',
       'Optional monster trials.',
-      800,
+      1050,
       470,
       ['encounters'],
     ),
@@ -278,14 +350,23 @@ export const standSpot = (o: Interactable) =>
       : o.figures
         ? { x: o.x, y: o.y + 30 }
         : { x: o.x, y: o.y + 180 });
+/**
+ * What is in a room now: every object, less those whose `when` does not hold
+ * in this world. Without a world, all of them.
+ */
+export const roomObjects = (room: RoomId, world?: WorldState) =>
+  world
+    ? interactables[room].filter((o) => !o.when || o.when(world))
+    : interactables[room];
 /** Informational scenery never claims the interaction key or shows a prompt. */
 export function nearestInteractable(
   room: RoomId,
   at: { x: number; y: number },
+  world?: WorldState,
 ) {
   let best: Interactable | null = null,
     bestDistance = interactRadius;
-  for (const o of interactables[room]) {
+  for (const o of roomObjects(room, world)) {
     if (!o.actions.length) continue;
     const d = Math.hypot(at.x - o.x, at.y - o.y);
     if (d <= bestDistance) {
@@ -296,10 +377,9 @@ export function nearestInteractable(
   return best;
 }
 // Where the player walks to use a room service from a menu.
-export function serviceSpot(room: RoomId, command: string) {
-  const o =
-    interactables[room].find((i) => i.actions.includes(command)) ??
-    interactables[room][0];
+export function serviceSpot(room: RoomId, command: string, world?: WorldState) {
+  const here = roomObjects(room, world),
+    o = here.find((i) => i.actions.includes(command)) ?? here[0];
   return standSpot(o);
 }
 export const doorwayRadius = 55;
@@ -311,11 +391,49 @@ export const portals = {
   monster: { name: 'Monster Portal', count: 10 },
   rift: { name: 'Dark Rift', count: 5 },
 } as const;
+/**
+ * The Gate Guard's errand: not yet taken, carrying his letter to the Tea
+ * Lady, carrying her answer back, and done; then hers, carrying a flask of
+ * tea down to him, and served (core/world.ts `errand`).
+ */
+export const errandSteps = [
+  'none',
+  'carrying',
+  'answered',
+  'done',
+  'flask',
+  'served',
+] as const;
+export type Errand = (typeof errandSteps)[number];
+/** Human Gateway seals broken before the guard asks. Balance data. */
+export const ERRAND_FROM_SEALS = 10;
+/** What the guard pays for the answer. Balance data. */
+export const ERRAND_REWARD = 60;
+/** A cup of the Tea Lady's tea, and what it adds to Life and to Qi at the
+ * start of the next fight, over the usual limit. Balance data. */
+export const TEA_PRICE = 8,
+  TEA_BONUS = 5;
+/** What the Resting Swordsman hands over once every seal is broken. */
+export const SWORDSMAN_GIFT = 'swordsmanBlade' as const;
+/** What a cup costs now: nothing once her flask has reached the guard. */
+export const teaPrice = (w: WorldState) =>
+  w.errand === 'served' ? 0 : TEA_PRICE;
+/**
+ * Whether the Gate Guard has left his post for the Mentor's Loft: every seal
+ * broken, and the flask delivered.
+ */
+export const guardOffDuty = (w: WorldState) =>
+  w.cleared.human >= portals.human.count && w.errand === 'served';
 export interface WorldState {
   room: RoomId;
   cleared: Record<PortalId, number>;
   delivery: boolean;
   deliveries: number;
+  errand: Errand;
+  /** A cup of tea drunk and not yet used: it goes at the next fight. */
+  tea: boolean;
+  /** The Resting Swordsman has given the player his sword. */
+  swordGiven: boolean;
   endingSeen: boolean;
 }
 /** Flat fee for full Life/Qi/Energy recovery; waived when unaffordable. Balance data. */
@@ -325,6 +443,9 @@ export const newWorld = (): WorldState => ({
   cleared: { human: 0, monster: 0, rift: 0 },
   delivery: false,
   deliveries: 0,
+  errand: 'none',
+  tea: false,
+  swordGiven: false,
   endingSeen: false,
 });
 export function portalStage(
@@ -334,12 +455,6 @@ export function portalStage(
   return m ? { portal: m[1] as PortalId, stage: Number(m[2]) } : null;
 }
 /**
- * Human Gateway opponents per stage, after the original game (see
- * docs/reference-sinjid.md). Only names come from the reference (the Life
- * figures are kept for reference but unused); the rest of each enemy, including
- * its Life and moves, uses the shared stage formula below.
- */
-/**
  * Human Gateway opponents by stage: each mechanic appears alone before it is
  * combined (see docs/enemy-design.md).
  */
@@ -348,17 +463,17 @@ const humanStages: EnemyTypeId[][] = [
   ['alleyCutpurse'],
   ['ironShirt'],
   ['roadBrigand', 'alleyCutpurse'],
-  ['spearGuard'],
+  ['gateCaptain'],
   ['inkDiviner'],
   ['roadBrigand', 'herbalist'],
   ['swordForHire'],
   ['silentBlade'],
-  ['spearGuard', 'inkDiviner'],
+  ['fanDancer'],
   ['hexer'],
   ['ironShirt', 'herbalist'],
   ['wanderingMonk'],
   ['swordForHire', 'hexer'],
-  ['silentBlade', 'alleyCutpurse'],
+  ['ironAbbot'],
   ['maskedDuelist'],
   ['spearGuard', 'herbalist', 'inkDiviner'],
   ['wanderingMonk', 'maskedDuelist'],
@@ -386,6 +501,13 @@ const riftStages: EnemyTypeId[][] = [
   ['voidOracle', 'riftWarden'],
   ['riftKeeper'],
 ];
+/** What each Human Gateway boss gives on its first clear. */
+const humanBossRewards: Record<number, ItemId> = {
+  5: 'captainSabre',
+  10: 'ironShield',
+  15: 'sealCutter',
+  20: 'jadeShield',
+};
 export const campaign: Record<string, EncounterDefinition> = {};
 for (const portal of Object.keys(portals) as PortalId[]) {
   for (let stage = 1; stage <= portals[portal].count; stage++) {
@@ -411,6 +533,9 @@ for (const portal of Object.keys(portals) as PortalId[]) {
       enemies,
       xp: level * 50,
       gold: 12 + level * 5,
+      ...(portal === 'human' && humanBossRewards[stage]
+        ? { reward: humanBossRewards[stage] }
+        : {}),
     };
   }
 }

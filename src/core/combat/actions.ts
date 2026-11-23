@@ -1,10 +1,13 @@
 import { classes, type CombatAction, type Skill } from '../../content/phase2';
-import { weapons } from '../../content/catalog';
-import { effectiveSpeed, skillRank } from '../progression';
+import { effectiveSpeed, heldWeapon, skillRank } from '../progression';
 import { applyTreeStat, treeModifiers } from '../tree/effects';
 import type { Player } from '../types';
 
 export const BASIC_ATTACK_QI_GAIN = 10;
+/** Share of max Life Burn takes at the end of each of the burned fighter's turns. */
+export const BURN_SHARE = 0.06;
+/** Damage a Weakened fighter still deals: 25% less. */
+export const WEAKEN_FACTOR = 0.75;
 
 export const basicAttack: Skill = {
   name: 'Attack',
@@ -30,11 +33,14 @@ export function calculateActionPower(
 ) {
   if (skill.kind === 'support' || skill.kind === 'passive') return 0;
   const characterClass = classes[player.classId ?? 'balanced'],
-    tree = treeModifiers(player.tree);
+    tree = treeModifiers(player.tree),
+    weapon = heldWeapon(player),
+    qi = skill.kind === 'magic';
   let power =
     skill.power +
     rank * 3 +
-    weapons[player.weapon].damage +
+    // The weapon's flat damage for this kind of attack.
+    (qi ? weapon.qi : weapon.physical) +
     (skill.kind === 'magic'
       ? characterClass.magic +
         skillRank(player, 'energyField') * 7 +
@@ -52,5 +58,6 @@ export function calculateActionPower(
   if (skill.effect === 'enemyLife') power = (target?.life ?? 0) * percent;
   if (skill.effect === 'manaBomb')
     power = manaBeforeCost * (0.55 + 0.08 * rank);
-  return power;
+  // Then the weapon's scaling: a % bonus on the attack's total damage.
+  return power * (1 + (qi ? weapon.qiScaling : weapon.physicalScaling) / 100);
 }

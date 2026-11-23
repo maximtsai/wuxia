@@ -9,12 +9,30 @@ import {
 } from '../../content/world';
 import Phaser from 'phaser';
 import { theme } from '../../content/catalog';
-import { classes, encounters } from '../../content/phase2';
+import { drawInkBar, LOST_MS } from './inkBar';
+import { encounters } from '../../content/phase2';
 import type { Session } from '../../core/session';
 
-import { enemyX } from '../battleLayout';
-import type { Intent } from '../../core/types';
-import { intentIcons } from '../icons';
+import {
+  AIM_Y,
+  BAR_Y,
+  enemyX,
+  FIGHTER_Y,
+  floatingUi,
+  compactCombatUi,
+  INTENT_Y,
+  MARKS_Y,
+  HOVER_NAME_Y,
+  enemyReach,
+  QI_Y,
+} from '../battleLayout';
+import {
+  enemyMarks,
+  intentBadge,
+  playerMarks,
+  type FieldMark,
+  type IntentBadge,
+} from '../ui/fieldMarks';
 
 export type CanvasDecoration =
   | Phaser.GameObjects.Text
@@ -32,23 +50,112 @@ export interface CanvasView {
   labels: CanvasDecoration[];
   /** Life a blow has already taken but not yet shown, per fighter. */
   pendingLife(id: string): number;
+  /** The player can act now: a ring glows under their feet. */
+  yourMove: boolean;
+  /** Enemy whose name shows over its head: the one pointed at, or on a
+   *  screen without hover, the chosen target. */
+  named: string | null;
+  /** Opacity of the stage plaque, which shows as a fight opens, then fades. */
+  titleAlpha: number;
 }
+/** Plaque sizes for a light, ordinary and heavy move. */
+const BADGE_SIZE = { light: 62, normal: 80, heavy: 102 };
 /**
- * A small glyph for what an enemy intends: blade, qi orb, cross, shield,
- * rising chevrons (a buff), a hollow orb (drains Qi) or a dash (rests).
+ * An enemy's next move as a badge with no words: the icon says what kind of
+ * move it is, the badge's size and red rim say how hard it hits, pips count
+ * the blows, and a small second icon shows what else it does (a status, a
+ * shield bite, a buff). A clone mark means it is aimed at the shadow.
  */
-function intentIcon(
+function intentBadgeArt(
   view: CanvasView,
-  kind: Intent['kind'],
+  badge: IntentBadge,
   x: number,
   y: number,
 ) {
-  view.labels.push(
+  const size = BADGE_SIZE[badge.weight],
+    half = size / 2,
+    add = <T extends CanvasDecoration>(o: T) => {
+      view.labels.push(o);
+      return o;
+    };
+  const ink = add(view.scene.add.graphics());
+  if (badge.weight === 'heavy')
+    ink
+      .lineStyle(6, 0xbc4432)
+      .strokeRoundedRect(x - half - 4, y - half - 4, size + 8, size + 8, 10);
+  add(
     view.scene.add
-      .image(x, y, 'ink-ui', `icon-${intentIcons[kind]}`)
-      .setDisplaySize(32, 32),
+      .image(x, y, 'ink-ui', 'button')
+      .setDisplaySize(size, size)
+      .setAlpha(badge.weight === 'light' ? 0.8 : 1),
   );
+  add(
+    view.scene.add
+      .image(x, y, 'ink-ui', `icon-${badge.icon}`)
+      .setDisplaySize(size * 0.6, size * 0.6)
+      .setAlpha(badge.weight === 'light' ? 0.8 : 1),
+  );
+  const corner = (dx: number, icon: string) => {
+    const cx = x + dx * (half - 2),
+      cy = y + half - 2,
+      disc = add(view.scene.add.graphics());
+    disc.fillStyle(0x19150f).fillCircle(cx, cy, 19);
+    disc.lineStyle(2, 0xead7ad).strokeCircle(cx, cy, 19);
+    add(
+      view.scene.add
+        .image(cx, cy, 'ink-ui', `icon-${icon}`)
+        .setDisplaySize(26, 26),
+    );
+  };
+  if (badge.effect) corner(1, badge.effect);
+  if (badge.ally) corner(-1, 'clone');
+  if (badge.hits > 1) {
+    const pips = add(view.scene.add.graphics());
+    for (let i = 0; i < badge.hits; i++)
+      pips
+        .fillStyle(0xead7ad)
+        .fillCircle(x + (i - (badge.hits - 1) / 2) * 16, y - half - 12, 5.5)
+        .lineStyle(1.5, 0x19150f)
+        .strokeCircle(x + (i - (badge.hits - 1) / 2) * 16, y - half - 12, 5.5);
+  }
 }
+/** A row of icon-and-number marks centred on `x`: what is in play on a fighter. */
+function fieldMarksArt(
+  view: CanvasView,
+  marks: FieldMark[],
+  x: number,
+  y: number,
+) {
+  const width = (m: FieldMark) => 30 + m.value.length * 13,
+    gap = 12,
+    total =
+      marks.reduce((sum, m) => sum + width(m), 0) + gap * (marks.length - 1);
+  let left = x - total / 2;
+  for (const m of marks) {
+    view.labels.push(
+      view.scene.add
+        .image(left + 13, y, 'ink-ui', `icon-${m.icon}`)
+        .setDisplaySize(26, 26),
+      view.scene.add
+        .text(left + 30, y, m.value, {
+          fontFamily: 'Noto Sans, sans-serif',
+          fontSize: '22px',
+          fontStyle: 'bold',
+          color: '#efdfba',
+          stroke: '#19150f',
+          strokeThickness: 3,
+        })
+        .setOrigin(0, 0.5),
+    );
+    left += width(m) + gap;
+  }
+}
+/**
+ * What each fighter's Life bar last showed in this fight, so a bar can show
+ * for a moment what a blow took (inkBar.ts).
+ */
+const lifeShown = new Map<string, { life: number; from: number; at: number }>();
+let lifeShownFight: object | null = null;
 /** Draws the room or battlefield: floor, bars and intents. */
 export function drawCanvas(view: CanvasView) {
   const g = view.graphics,
@@ -89,100 +196,149 @@ export function drawCanvas(view: CanvasView) {
     return text;
   };
   if (s.battle) {
-    const b = s.battle;
-    const title = encounters[b.encounterId].name;
-    view.labels.push(
-      view.scene.add
-        .image(800, 88, 'ink-ui', 'paper')
-        .setDisplaySize(Math.min(660, title.length * 20 + 70), 64),
-    );
-    label(800, 86, title, 34, true);
-    // Life as a bar with its number; values follow the blow on screen.
-    const shown = (id: string, life: number, max: number) =>
-      Math.min(max, life + view.pendingLife(id));
-    const bar = (x: number, life: number, max: number) => {
-      // Same ink frame, dark well, warm red fill and centred values as the HUD.
+    const b = s.battle,
+      fieldHud = !compactCombatUi();
+    // The stage name sits top left, over the player's side, where no
+    // intent plaque can reach it.
+    const title = encounters[b.encounterId].name,
+      plaque = Math.min(660, title.length * 20 + 70);
+    if (view.titleAlpha > 0) {
       view.labels.push(
         view.scene.add
-          .image(x, 665, 'ink-ui', 'resource')
-          .setDisplaySize(230, 38),
+          .image(40 + plaque / 2, 74, 'ink-ui', 'paper')
+          .setDisplaySize(plaque, 64)
+          .setAlpha(view.titleAlpha),
       );
-      const fill = view.scene.add.graphics();
-      const width = 214 * Math.max(0, Math.min(1, life / Math.max(1, max)));
-      if (width > 0) {
-        fill
-          .fillStyle(0xce5545)
-          .fillRoundedRect(x - 107, 653, width, 24, Math.min(4, width / 2));
-        if (width > 8)
-          fill.fillStyle(0xffe4c0, 0.15).fillRect(x - 103, 655, width - 8, 2);
+      label(40 + plaque / 2, 72, title, 34, true).setAlpha(view.titleAlpha);
+    }
+    // "Your turn" without the words: a gold ring under the player's feet
+    // while they can act, breathing so it draws the eye.
+    if (view.yourMove) {
+      const ring = view.scene.add.graphics().setPosition(325, FIGHTER_Y + 3);
+      ring.fillStyle(0xe3bf6c, 0.26).fillEllipse(0, 0, 176, 30);
+      ring.lineStyle(3, 0xf2d58a, 0.95).strokeEllipse(0, 0, 176, 30);
+      view.labels.push(ring);
+      if (!document.documentElement.classList.contains('reduced-motion')) {
+        const pulse = view.scene.tweens.add({
+          targets: ring,
+          alpha: { from: 1, to: 0.45 },
+          duration: 720,
+          yoyo: true,
+          repeat: -1,
+        });
+        ring.once('destroy', () => pulse.remove());
       }
-      view.labels.push(fill);
-      label(x, 665, `${life} / ${max}`, 26).setFontStyle('bold');
-      view.labels.push(
-        view.scene.add
-          .image(x - 135, 665, 'ink-ui', 'icon-life')
-          .setDisplaySize(25, 25),
-      );
+    }
+    // Life as a bar with its number; values follow the blow on screen.
+    // Never above the limit, unless Life itself is (a cup of tea).
+    const shown = (id: string, life: number, max: number) =>
+      Math.min(Math.max(max, life), life + view.pendingLife(id));
+    if (b !== lifeShownFight) {
+      lifeShown.clear();
+      lifeShownFight = b;
+    }
+    const still = document.documentElement.classList.contains('reduced-motion');
+    const bar = (
+      id: string,
+      x: number,
+      life: number,
+      max: number,
+      total = 300,
+    ) => {
+      // A drop in Life is remembered for a moment, so the bar can show what
+      // the blow took before the chunk fades.
+      const now = view.scene.time.now,
+        seen = lifeShown.get(id);
+      let from = life,
+        at = -Infinity;
+      if (seen && life < seen.life) {
+        from = now - seen.at < LOST_MS ? seen.from : seen.life;
+        at = now;
+      } else if (seen && life === seen.life) ({ from, at } = seen);
+      lifeShown.set(id, { life, from, at });
+      drawInkBar(view.scene, view.labels, {
+        kind: 'life',
+        x,
+        y: BAR_Y,
+        width: total,
+        value: life,
+        max,
+        lost: still ? undefined : { amount: from - life, age: now - at },
+        text: total < 240 ? 22 : 25,
+      });
     };
-    const who = (id: string) =>
-      id === 'player'
-        ? 'you'
-        : id === 'shadow'
-          ? 'Shadow'
-          : (b.enemies.find((e) => e.id === id)?.name ?? id);
-    label(325, 351, classes[s.player.classId!].name, 28);
-    bar(
-      325,
-      shown('player', s.player.life, s.player.maxLife),
-      s.player.maxLife,
-    );
-    if (b.playerShield) label(325, 710, `${b.playerShield} shield`, 28);
-    if (b.shadow && b.shadow.life > 0) {
-      label(515, 720, `Shadow ${b.shadow.life} Life`, 22);
+    if (fieldHud)
+      bar(
+        'player',
+        325,
+        shown('player', s.player.life, s.player.maxLife),
+        s.player.maxLife,
+      );
+    // Where the actions float over the field, the player's Qi is a slimmer
+    // bar under their Life rather than a figure in a panel.
+    if (fieldHud && floatingUi()) {
+      // Shorter and slimmer than Life, its left end under Life's.
+      drawInkBar(view.scene, view.labels, {
+        kind: 'qi',
+        x: 306,
+        y: QI_Y,
+        width: 262,
+        value: s.player.mana,
+        max: Math.max(1, s.player.maxMana),
+        text: 19,
+      });
+    }
+    if (fieldHud) fieldMarksArt(view, playerMarks(b), 325, MARKS_Y);
+    if (fieldHud && b.shadow && b.shadow.life > 0) {
+      label(515, BAR_Y + 55, `Shadow ${b.shadow.life} Life`, 22);
     }
     b.enemies.forEach((e, i) => {
       const x = enemyX(i, b.enemies.length);
-      label(x, 351, e.name, 27).setWordWrapWidth(
-        b.enemies.length >= 3 ? 220 : 290,
-      );
-      bar(x, shown(e.id, e.life, e.maxLife), e.maxLife);
-      label(
-        x,
-        710,
-        `${e.shield ? `${e.shield} shield · ` : ''}${e.mana} Qi`,
-        23,
-      );
-      if (e.life && window.innerWidth > 760) {
-        const intent = b.intents[e.id];
-        view.labels.push(
-          view.scene.add
-            .image(x, 225, 'ink-ui', 'button')
-            .setDisplaySize(232, 100),
-        );
-        intentIcon(view, intent.kind, x - 89, 211);
-        label(x + 15, 209, intent.name, 23).setWordWrapWidth(171);
-        label(
+      if (fieldHud)
+        bar(
+          e.id,
           x,
-          252,
-          `${intent.target === e.id ? 'Self' : `→ ${who(intent.target)}`}${intent.hits && intent.hits > 1 ? `  ×${intent.hits}` : ''}`,
-          19,
+          shown(e.id, e.life, e.maxLife),
+          e.maxLife,
+          enemyReach(b.enemies.length) * 2 - 14,
         );
-      }
+      // A name shows over the head of one enemy at most (see `named`);
+      // otherwise they are told apart by how they look.
+      if (e.life > 0 && view.named === e.id)
+        label(x, HOVER_NAME_Y, e.name, 24).setWordWrapWidth(
+          enemyReach(b.enemies.length) * 2,
+        );
+      if (fieldHud && e.life) fieldMarksArt(view, enemyMarks(e), x, MARKS_Y);
+      if (e.life)
+        intentBadgeArt(view, intentBadge(b.intents[e.id], e), x, INTENT_Y);
       if (b.selectedTarget === e.id && e.life > 0) {
         view.labels.push(
           view.scene.add
-            .image(x, 629, 'ink-ui', 'brush')
+            .image(x, FIGHTER_Y + 9, 'ink-ui', 'brush')
             .setDisplaySize(119, 15),
         );
-        g.lineStyle(2, 0xead7ad).lineBetween(x - 40, 630, x + 41, 628);
-        g.fillStyle(0xbc4432).fillTriangle(x - 10, 389, x + 10, 389, x, 401);
+        g.lineStyle(2, 0xead7ad).lineBetween(
+          x - 40,
+          FIGHTER_Y + 10,
+          x + 41,
+          FIGHTER_Y + 8,
+        );
+        const mark = AIM_Y;
+        g.fillStyle(0xbc4432).fillTriangle(
+          x - 10,
+          mark,
+          x + 10,
+          mark,
+          x,
+          mark + 12,
+        );
         g.lineStyle(2, 0x31241b).strokeTriangle(
           x - 10,
-          389,
+          mark,
           x + 10,
-          389,
+          mark,
           x,
-          401,
+          mark + 12,
         );
       }
     });
@@ -195,12 +351,12 @@ export function drawCanvas(view: CanvasView) {
     }
     // Props get a simple mark; their name and actions live on the card.
     for (const o of interactables[s.world.room])
-      if (!o.figures && !art?.props?.some((p) => p.depicts === o.id))
-        g.lineStyle(8, c.player).strokeCircle(
-          o.x,
-          o.y,
-          o.id === 'well' ? 35 : 48,
-        );
+      if (
+        o.actions.length &&
+        !o.figures &&
+        !art?.props?.some((p) => p.depicts === o.id)
+      )
+        g.lineStyle(8, c.player).strokeCircle(o.x, o.y, 48);
     if (Object.hasOwn(room.exits, 'up') && !paintedRoom) {
       const { x, y } = doorways.up;
       g.fillStyle(c.floor).fillRect(x - 45, y, 90, 130);

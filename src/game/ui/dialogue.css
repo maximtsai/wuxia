@@ -1,0 +1,204 @@
+/* Conversations (dialogueBox.ts): a visual-novel box over the room. The
+   speaker's portrait stands bottom left, their words run along the bottom,
+   and a click anywhere brings the next line. A choice puts its buttons in the
+   middle of the screen and dims everything but the box, the choices and the
+   top buttons. */
+.dialogue {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  font-size: clamp(13px, 1.25vw, 20px);
+}
+/* The top buttons stay above the conversation, and above its dim. */
+#interface:has(> .dialogue) > .world-tools {
+  z-index: 30;
+}
+/* Nothing else in the room asks for attention while someone is speaking. */
+#interface:has(> .dialogue)
+  > :is(.world-dock, .walk-hint, .world-notice:empty) {
+  display: none;
+}
+
+/* One surface over the whole stage: clicking anywhere moves on. */
+#interface button.dialogue-advance,
+#interface button.dialogue-advance:hover:not(:disabled),
+#interface button.dialogue-advance:active:not(:disabled),
+#interface button.dialogue-advance:focus-visible {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-image: none;
+  background: transparent;
+  outline: none;
+  transform: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.dialogue-dim {
+  position: absolute;
+  inset: 0;
+  background: #0a0705;
+  opacity: 0.5;
+  pointer-events: auto;
+  animation: dialogue-dim 0.25s ease-out both;
+}
+
+.dialogue-box {
+  position: absolute;
+  left: 2.5%;
+  right: 2.5%;
+  bottom: 3%;
+  min-height: 7.4em;
+  padding: 1.5em 2.6em 1.1em 10.6em;
+  background: #17110bf2;
+  border: 1px solid var(--info-line);
+  border-top-color: #7d6440;
+  border-radius: 10px;
+  box-shadow:
+    0 10px 34px #000a,
+    inset 0 1px 0 #ffffff0d;
+  pointer-events: none;
+}
+.dialogue.fresh .dialogue-box {
+  animation: dialogue-rise 0.18s ease-out both;
+}
+/* Taller than the box, so the speaker stands at its left end. */
+.dialogue-portrait {
+  position: absolute;
+  left: 1.1em;
+  bottom: 0.9em;
+  width: 8.2em;
+  height: 9em;
+  overflow: hidden;
+  background: linear-gradient(#e9dbb9, #cdb88c);
+  border: 2px solid #15100a;
+  border-radius: 8px;
+  box-shadow:
+    0 0 0 1px #8c7046,
+    0 6px 16px #0008;
+}
+.talk-portrait {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.dialogue-name {
+  position: absolute;
+  left: 10.6em;
+  top: -0.95em;
+  padding: 0.15em 0.9em 0.2em;
+  font-family: 'Marcellus', Georgia, serif;
+  font-size: 0.95em;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: var(--gold-bright);
+  background: #2a1f14;
+  border: 1px solid #7d6440;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.dialogue-line {
+  margin: 0;
+  max-width: 46em;
+  font-size: 1.4em;
+  line-height: 1.45;
+  color: var(--text);
+  text-wrap: pretty;
+}
+.dialogue.typing .dialogue-letters > span {
+  opacity: 0;
+  animation: dialogue-letter 0.01s linear both;
+}
+/* "There is more": a small mark that bobs at the box's corner. */
+.dialogue-more {
+  position: absolute;
+  right: 1.3em;
+  bottom: 0.9em;
+  width: 0.7em;
+  height: 0.7em;
+  border-right: 3px solid var(--gold);
+  border-bottom: 3px solid var(--gold);
+  transform: rotate(45deg);
+  animation: dialogue-more 0.9s ease-in-out infinite alternate;
+}
+.dialogue:has(.dialogue-advance:focus-visible) .dialogue-box {
+  outline: 2px solid var(--gold-bright);
+  outline-offset: 3px;
+}
+
+.dialogue-choices {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  gap: 0.7em;
+  min-width: min(22em, 80%);
+  pointer-events: auto;
+  animation: dialogue-rise 0.22s 0.12s ease-out both;
+}
+#interface .dialogue-choices button {
+  padding: 0.7em 1.6em;
+  font-size: 1.25em;
+  text-align: center;
+  justify-content: center;
+}
+
+@keyframes dialogue-dim {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes dialogue-rise {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+@keyframes dialogue-letter {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes dialogue-more {
+  to {
+    translate: 0 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dialogue *,
+  .dialogue.fresh .dialogue-box {
+    animation: none !important;
+  }
+  .dialogue.typing .dialogue-letters > span {
+    opacity: 1;
+  }
+}
+html.reduced-motion .dialogue *,
+html.reduced-motion .dialogue.fresh .dialogue-box {
+  animation: none !important;
+}
+html.reduced-motion .dialogue.typing .dialogue-letters > span {
+  opacity: 1;
+}
+/* A phone held sideways has little height: a lower box, a smaller portrait. */
+@media (max-height: 480px) {
+  .dialogue-box {
+    min-height: 5.6em;
+    padding: 1.1em 2.2em 0.8em 8.4em;
+  }
+  .dialogue-portrait {
+    width: 6.2em;
+    height: 6.8em;
+    bottom: 0.6em;
+  }
+  .dialogue-name {
+    left: 8.4em;
+  }
+}

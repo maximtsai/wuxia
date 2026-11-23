@@ -5,6 +5,7 @@
  * It reports numbers, never pass/fail, so balance changes do not break it.
  */
 import {
+  activeSkills,
   classes,
   encounters,
   skills,
@@ -27,18 +28,23 @@ import {
   addExperience,
   chooseStat,
   effectiveSkill,
+  allocateNode,
   freeSkillPoints,
-  learn,
+  pathTo,
+  techniqueNode,
   selectClass,
   skillRank,
   xpToNext,
 } from '../core/progression';
 import { basicAttack, calculateActionPower } from '../core/combat/actions';
+import { treeIndex } from '../content/tree';
+import type { Player } from '../core/types';
 
 /**
- * The order each class learns techniques in. Each is learned once, as soon as
- * it is allowed, in this order; leftover points then raise ranks round-robin.
- * Tree nodes are not taken.
+ * The order each class unlocks techniques in, through the skill tree: each is
+ * reached by the shortest path of nodes, as soon as points and level allow.
+ * Leftover points then take rank II nodes of known techniques, then anything
+ * reachable.
  */
 export const BUILDS: Record<ClassId, SkillId[]> = {
   balanced: [
@@ -132,18 +138,23 @@ export function simPlayer(stage: string, classId: ClassId, level: number) {
   addExperience(p, xp);
   const picks = ['strength', 'life', 'speed', 'mana'] as const;
   for (let i = 0; i < level - 1; i++) chooseStat(p, picks[i % picks.length]);
-  const build = BUILDS[classId];
-  for (let changed = true; changed;) {
-    changed = false;
-    for (const id of build)
-      if (!p.ranks[id] && learn(p, id)) {
-        changed = true;
-        break;
-      }
+  for (const id of BUILDS[classId]) if (!skillRank(p, id)) unlock(p, id);
+  // Rank II nodes of known techniques, then whatever is next to the path.
+  for (const node of treeIndex.nodes)
+    if (
+      node.effects.some(
+        (e) =>
+          e.type === 'grantSkill' &&
+          e.rank > 1 &&
+          skillRank(p, e.skill as SkillId) > 0,
+      )
+    )
+      allocateNode(p, node.id);
+  for (let spent = true; spent && freeSkillPoints(p) > 0;) {
+    spent = false;
+    for (const node of treeIndex.nodes)
+      if (allocateNode(p, node.id)) spent = true;
   }
-  const known = build.filter((id) => p.ranks[id]);
-  for (let i = 0; known.length && freeSkillPoints(p) > 0 && i < 500; i++)
-    learn(p, known[i % known.length]);
   p.life = p.maxLife;
   p.mana = p.maxMana;
   p.energy = p.maxEnergy;
@@ -154,6 +165,12 @@ export function simPlayer(stage: string, classId: ClassId, level: number) {
     if (at.portal === 'rift') s.world.cleared.human = portals.human.count;
   }
   return s;
+}
+
+/** Allocates the shortest unbought path of tree nodes to a technique's node. */
+function unlock(p: Player, skill: SkillId) {
+  const goal = techniqueNode(skill);
+  if (goal) for (const id of pathTo(p, goal)) if (!allocateNode(p, id)) return;
 }
 
 /** Menders first, then the enemy with the least Life. */
@@ -194,20 +211,21 @@ function playTurn(s: Session, random: () => number, potionBelow: number) {
   if (life < potionBelow)
     for (const slot of [0, 1] as const) {
       const id = slot ? 'potion1' : 'potion0';
-      if (slottedBottle(p, slot)?.type !== 'mana' && can(id))
+      if (slottedBottle(p, slot)?.type !== 'qi' && can(id))
         if (act(s, id, b.token, random)) return 'potion';
     }
-  if (life < 0.45 && p.ranks.heal && can('heal')) {
+  if (life < 0.45 && skillRank(p, 'heal') && can('heal')) {
     act(s, 'heal', b.token, random);
     return 'heal';
   }
-  const options = (['attack', ...Object.keys(p.ranks)] as CombatAction[])
+  const known = activeSkills.filter((id) => skillRank(p, id) > 0);
+  const options = (['attack', ...known] as CombatAction[])
     .filter((id) => id === 'attack' || skills[id as SkillId].kind !== 'passive')
     .filter(can)
     .map((id) => ({ id, power: score(s, id, target) }))
     .sort((a, c) => c.power - a.power);
   const best = options[0]?.id ?? 'attack';
-  if (best === 'attack' && p.ranks.charge && can('charge')) {
+  if (best === 'attack' && skillRank(p, 'charge') && can('charge')) {
     act(s, 'charge', b.token, random);
     return 'charge';
   }

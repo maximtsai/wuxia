@@ -1,0 +1,26 @@
+You are making interface sprites for a 2D browser game. Use your built-in image generation tool for the art, and your shell only to check and clean up the files. Do not write game code and do not change any existing file; only add new PNG files to the current folder.
+
+Two reference images are attached:
+1. reference-style.png: a mockup you made earlier of a Life bar (red, heart emblem) above a Qi bar (blue, swirl emblem). This is the style to keep: a frame that leans to the right, drawn by hand in warm dark-brown ink with a cream line just inside it, an emblem cell at the left end, and brushed paint for the fill.
+2. reference-too-shaky.png: an attempt to imitate that mockup in the game. Its outline is too shaky and ribbon-like: the lines wave and the corners are knobbly. Do not copy this; it shows what to avoid.
+
+I need the mockup's look as four separate sprites, each on a fully transparent background, so the game can layer them:
+
+A. life-frame.png: the Life bar's frame only. The dark-brown ink outline, the cream line inside it, and the emblem cell at the left with the painted red heart. The long window where the fill goes must be EMPTY and fully transparent, so paint placed behind the frame shows through it. No digits, no fill paint.
+B. life-fill.png: the red brushed paint only, as one long leaning bar shape with the same lean as the frame, a little longer and taller than the frame's window so it can sit behind it. No outline, no digits.
+C. qi-frame.png: the same as A for the Qi bar: slimmer, with the blue swirl emblem in its cell. Window empty and transparent.
+D. qi-fill.png: the same as B in the blue brushed paint.
+
+Make the outline steadier than in the references:
+- The long top and bottom lines straight, level and parallel, with an even weight from end to end. Hand-drawn, but by a steady hand: only slight roughness along the edge of the ink, no waves, no ribbon-like wobble, no knobs or blots at the corners.
+- The left and right ends lean at the same angle (about 20 to 25 degrees from upright, top to the right), with clean corners; the lines may cross by a hair at the corners, as a pen stroke does.
+- The middle stretch of each frame should be plain (just the straight lines), because the game stretches the middle to make the bar longer or shorter and keeps the two ends as they are.
+- The emblem cell is divided from the window by one cream line with the same lean.
+
+For all four files:
+- Real transparency (an alpha channel) everywhere outside the art, and inside the frames' windows. If your image tool gives you a flat background instead, remove it yourself and check the result: the corners of each file and the centre of each frame's window must have alpha 0.
+- Each sprite large and wide, filling most of the image width, on its own in the file. Trim each file to its art with a small even margin.
+- No text or numbers anywhere, no drop shadow, no glow, no background texture.
+- The same ink brown, cream, red and blue as the mockup.
+
+When done, reply with one line per file giving its pixel size and confirming its transparency checks.

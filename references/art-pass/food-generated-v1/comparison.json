@@ -1,0 +1,18 @@
+{
+  "viewport": {
+    "width": 1600,
+    "height": 900
+  },
+  "playerPosition": {
+    "x": 1140,
+    "y": 685
+  },
+  "room": "potions",
+  "seller": "food",
+  "gold": 75,
+  "selected": "riceBall",
+  "before": "before/in-game.png",
+  "after": "after/in-game.png",
+  "phone": "after/phone.png",
+  "beforeMethod": "Previous atlas PNG and metadata routed in test browser; all other game files current."
+}

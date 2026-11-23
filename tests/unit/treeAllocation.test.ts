@@ -7,6 +7,7 @@ import {
   respecPreview,
   selectClass,
   treeNodeReason,
+  xpToNext,
 } from '../../src/core/progression';
 import { newSession } from '../../src/core/session';
 import { decodeSave, save } from '../../src/platform/save';
@@ -26,8 +27,7 @@ describe('in-game tree allocation', () => {
     expect(freeSkillPoints(s.player)).toBe(0);
     expect(treeNodeReason(s.player, 'outer-warrior')).toBe('No Skill Points');
 
-    addExperience(s.player, 50 + 100);
-    expect(s.player.level).toBe(3);
+    addExperience(s.player, xpToNext(1) + xpToNext(2));
     expect(freeSkillPoints(s.player)).toBe(2);
     expect(treeNodeReason(s.player, 'capstone-warrior')).toContain('connected');
     expect(allocateNode(s.player, 'outer-warrior')).toBe(true);

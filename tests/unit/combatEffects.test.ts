@@ -8,7 +8,7 @@ import { enemyStats } from '../../src/content/enemies';
 import type { Fighter } from '../../src/core/types';
 
 describe('combat effect badges', () => {
-  it('distinguishes remaining turns from guarded hits and hides expired effects', () => {
+  it('distinguishes remaining turns from warded attacks and hides expired effects', () => {
     const statuses = statusBadges([
       { kind: 'burn', turns: 2, power: 4 },
       { kind: 'silence', turns: 0, power: 0 },
@@ -16,7 +16,7 @@ describe('combat effect badges', () => {
     expect(statuses).toContain('2 turns remaining');
     expect(statuses).toContain('data-ui="icon-burn"');
     expect(statuses).not.toContain('icon-silence');
-    expect(guardBadge(2)).toContain('next 2 hits');
+    expect(guardBadge(2)).toContain('next 2 enemy attacks');
     expect(guardBadge(0)).toBe('');
   });
 
@@ -35,5 +35,6 @@ describe('combat effect badges', () => {
     expect(badges).toContain('Void blessing');
     expect(badges).toContain('2 stacks');
     expect(badges).toContain('×2');
+    expect(badges).toContain('+20% damage for the rest of the fight');
   });
 });

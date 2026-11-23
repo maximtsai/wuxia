@@ -6,13 +6,36 @@
  *   ?fight=rift-3&class=caster&level=22   straight into a fight
  *   ?room=potions&gold=500                a room, with gold
  *   ?class=shadow&level=15&unlock=all     every gate open
+ *   ?fight=rift-3&life=0.2                start hurt (share of max Life)
+ *   ?room=human&seals=10&errand=answered  part-way through the gate and errand
  */
 import { classes, encounters, type ClassId } from '../content/phase2';
-import { portals, rooms, type PortalId, type RoomId } from '../content/world';
+import {
+  errandSteps,
+  SWORDSMAN_GIFT,
+  portals,
+  rooms,
+  type Errand,
+  type PortalId,
+  type RoomId,
+} from '../content/world';
 import { beginBattle, type Session } from '../core/session';
+import { giveItem } from '../core/progression';
 import { simPlayer } from './simulate';
 
-const KEYS = ['fight', 'room', 'class', 'level', 'gold', 'unlock'];
+const KEYS = [
+  'fight',
+  'room',
+  'class',
+  'level',
+  'gold',
+  'unlock',
+  'life',
+  'seals',
+  'errand',
+  'tea',
+  'sword',
+];
 
 /** A ready session for the link, or null when the URL has no jump options. */
 export function jumpSession(params: URLSearchParams): Session | null {
@@ -34,6 +57,24 @@ export function jumpSession(params: URLSearchParams): Session | null {
     for (const portal of Object.keys(portals) as PortalId[])
       if (unlock === 'all' || unlock === portal)
         s.world.cleared[portal] = portals[portal].count;
+  if (params.has('seals'))
+    s.world.cleared.human = Math.max(
+      0,
+      Math.min(portals.human.count, Number(params.get('seals'))),
+    );
+  // A cup of the Tea Lady's tea, waiting for the next fight.
+  if (params.has('tea')) s.world.tea = true;
+  // The Resting Swordsman's sword already given.
+  if (params.has('sword')) {
+    s.world.swordGiven = true;
+    giveItem(s.player, SWORDSMAN_GIFT);
+  }
+  const errand = params.get('errand');
+  if (errand) {
+    if (!errandSteps.includes(errand as Errand))
+      throw new Error(`Jump link: unknown errand step "${errand}"`);
+    s.world.errand = errand as Errand;
+  }
   const room = params.get('room');
   if (room) {
     if (!Object.hasOwn(rooms, room))
@@ -41,6 +82,11 @@ export function jumpSession(params: URLSearchParams): Session | null {
     s.world.room = room as RoomId;
   }
   if (params.has('gold')) s.player.gold = Number(params.get('gold'));
+  if (params.has('life'))
+    s.player.life = Math.max(
+      1,
+      Math.round(s.player.maxLife * Number(params.get('life'))),
+    );
   s.log = [`Jump link: ${params.toString()}. Saving is off.`];
   if (fight && !beginBattle(s, fight))
     throw new Error(`Jump link: could not start "${fight}"`);

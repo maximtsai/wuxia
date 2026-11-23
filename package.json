@@ -16,6 +16,7 @@
     "audio:generate": "node --env-file=.env scripts/audio/generate.mjs",
     "audio:review": "node --env-file=.env scripts/audio/review.mjs",
     "audio:finalize": "node scripts/audio/finalize.mjs",
+    "audio:music": "node --env-file=.env scripts/audio/music.mjs",
     "editor": "vite --open /editor.html",
     "build": "npm run typecheck && npm run build:bundle",
     "build:bundle": "vite build",

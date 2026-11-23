@@ -216,6 +216,7 @@
     [data-command='fight'],
     [data-command='buy'],
     [data-command='buy-weapon'],
+    [data-command='buy-shield'],
     [data-command='learn'],
     [data-command='tree-allocate'],
     [data-command='respec-confirm'],
@@ -231,6 +232,7 @@
     [data-command='fight'],
     [data-command='buy'],
     [data-command='buy-weapon'],
+    [data-command='buy-shield'],
     [data-command='learn'],
     [data-command='tree-allocate'],
     [data-command='respec-confirm'],
@@ -246,6 +248,7 @@
     [data-command='fight'],
     [data-command='buy'],
     [data-command='buy-weapon'],
+    [data-command='buy-shield'],
     [data-command='learn'],
     [data-command='tree-allocate'],
     [data-command='respec-confirm'],
@@ -530,6 +533,7 @@
 }
 .world-modal > h2,
 .tree-head > h2,
+.gear-shop-head > h2,
 .combat-head > h2 {
   display: inline-block;
   width: fit-content;
@@ -580,11 +584,12 @@
 .shop-intro p {
   margin: 0;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 15px;
 }
 .shop-wallet {
   flex: 0 0 auto;
   color: var(--gold);
+  font-size: 18px;
 }
 .shop-row {
   display: grid;
@@ -654,8 +659,7 @@
   justify-content: flex-end;
   gap: 4px;
 }
-#interface .shop-actions button,
-#interface .equipped-bottle button {
+#interface .shop-actions button {
   padding: 6px 9px;
   min-height: 34px;
   font-size: 12px;
@@ -667,97 +671,11 @@
   margin-top: 12px;
   width: 100%;
 }
-.equipped-bottles {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 14px;
-}
-.equipped-bottle {
-  position: relative;
-  display: grid;
-  grid-template-columns: 30px minmax(0, 1fr);
-  gap: 6px 8px;
-  padding: 24px 10px 10px;
-  border: 1px solid transparent;
-  border-image: var(--ui-slot) 20 fill / 7px / 0 stretch;
-  align-content: start;
-}
-.equipped-bottle .shop-bottle {
-  --sprite-size: 30px;
-}
-.shop-slot-number {
-  position: absolute;
-  left: 11px;
-  top: 6px;
-  color: var(--text-muted);
-  font-size: 10px;
-}
-.shop-slot-number::before {
-  content: 'SLOT ';
-}
-.equipped-bottle-info strong {
-  display: block;
-  font-size: 12px;
-  line-height: 1.45;
-}
-.equipped-bottle-info small {
-  font-size: 10px;
-  color: var(--text-muted);
-}
-.equipped-bottle .charge-pips {
-  display: flex;
-  gap: 4px;
-  margin: 6px 0;
-}
-.equipped-bottle .charge-pips .ui-sprite {
-  --sprite-size: 8px;
-}
-#interface .equipped-bottle button {
-  grid-column: 2;
-  justify-self: start;
-  min-height: 27px;
-  padding: 3px 8px;
-  font-size: 10px;
-}
-@media (min-width: 761px) {
-  .world-modal.shop-modal {
-    width: 480px;
-    max-width: 46%;
-    top: 13%;
-    max-height: 81%;
-  }
-}
-@media (max-width: 760px) {
-  .shop-row {
-    grid-template-columns: 32px minmax(0, 1fr) auto;
-    gap: 7px;
-  }
-  .shop-row > .ui-sprite {
-    --sprite-size: 30px;
-  }
-  .shop-item-info h3 {
-    font-size: 13px;
-  }
-  .shop-purchase {
-    max-width: 102px;
-  }
-  #interface .shop-actions button {
-    padding: 6px 7px;
-    font-size: 11px;
-    min-height: 44px;
-  }
-  #interface .equipped-bottle button {
-    min-height: 40px;
-  }
-  .equipped-bottle {
-    grid-template-columns: 23px minmax(0, 1fr);
-    padding-inline: 8px;
-    gap: 6px;
-  }
-  .equipped-bottle .shop-bottle {
-    --sprite-size: 23px;
-  }
+.world-modal.shop-modal {
+  width: 480px;
+  max-width: 46%;
+  top: 13%;
+  max-height: 81%;
 }
 #interface .target-button.selected {
   border-image-source: var(--ui-primary);
@@ -772,37 +690,6 @@
 }
 .intent-strip {
   display: none;
-}
-@media (max-width: 760px) {
-  .intent-strip {
-    display: flex;
-    gap: 10px;
-    padding: 8px 0;
-    color: var(--text-muted);
-    font-size: 12px;
-  }
-  .intent-strip > div {
-    flex: 1;
-    min-width: 0;
-  }
-  .intent-strip strong {
-    display: block;
-    color: var(--text);
-    font-size: 11px;
-  }
-  .intent-strip > div > span {
-    display: block;
-    margin-top: 4px;
-  }
-  .intent-strip .ico {
-    --sprite-size: 15px;
-    margin-right: 4px;
-  }
-  .intent-strip small {
-    display: block;
-    margin-top: 3px;
-    font-size: 10px;
-  }
 }
 #interface .interact-card .card-close {
   border: 0;
@@ -930,16 +817,6 @@
   }
   to {
     opacity: 0;
-  }
-}
-@media (max-width: 760px) {
-  .overworld #interface > .return-summary {
-    position: relative;
-    inset: auto;
-    transform: none;
-    grid-column: 1 / -1;
-    width: 100%;
-    max-width: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1207,23 +1084,21 @@
   transform: translate(-50%, -100%) translateY(1px) !important;
 }
 
-@media (min-width: 761px) {
-  .overworld #interface > .player-hud {
-    top: 0;
-    left: 0;
-  }
-  .overworld .world-tools {
-    top: 0;
-    right: 0;
-  }
-  .overworld .room-title {
-    top: 0;
-  }
-  .overworld .world-tools .options-menu {
-    top: calc(100% + 18px);
-  }
+.overworld #interface > .player-hud {
+  top: 0;
+  left: 0;
 }
-@media (min-width: 761px) and (max-width: 1000px) {
+.overworld .world-tools {
+  top: 0;
+  right: 0;
+}
+.overworld .room-title {
+  top: 0;
+}
+.overworld .world-tools .options-menu {
+  top: calc(100% + 18px);
+}
+@media (max-width: 1000px) {
   .overworld #interface > .player-hud {
     width: 30%;
     grid-template-columns: minmax(0, 1fr);
@@ -1255,60 +1130,6 @@
     height: 6px;
   }
 }
-@media (max-width: 760px) {
-  .overworld #interface {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .overworld #interface > .glass {
-    position: relative;
-    inset: auto;
-    transform: none;
-    min-width: 0;
-  }
-  .overworld #interface > .player-hud {
-    width: auto;
-    max-width: none;
-    grid-template-columns: 64px minmax(0, 1fr);
-  }
-  .player-hud .portrait-sprite {
-    --sprite-size: 64px;
-  }
-  .overworld .room-title {
-    white-space: normal;
-    font-size: 15px;
-    gap: 5px;
-    padding: 7px 10px;
-  }
-  .room-title .ico {
-    display: none;
-  }
-  .overworld .world-tools {
-    padding: 8px 10px;
-    gap: 7px;
-  }
-  #interface .options-toggle {
-    font-size: 14px;
-  }
-  .gold-counter {
-    font-size: 16px;
-  }
-  .gold-counter .ico {
-    --sprite-size: 20px;
-  }
-  .options-menu {
-    min-width: min(235px, calc(100vw - 32px));
-  }
-  .world-modal {
-    padding: 16px;
-  }
-  .world-modal > h2,
-  .tree-head > h2 {
-    max-width: 100%;
-  }
-  .context-prompt:active:not(:disabled) {
-    transform: translateY(1px) !important;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   #interface button {
     transition: none;
@@ -1322,134 +1143,302 @@
  * height. The room name and gold/Menu sit on the room view too, leaving the
  * panel for the stats card.
  */
-@media (max-width: 760px) {
-  main.overworld {
-    /* 100cqw is the room view's width; its height is 100cqw * 9 / 16. */
-    container-type: inline-size;
-    display: flex;
-    flex-direction: column;
-    min-height: 100svh;
-  }
-  .overworld #interface {
-    position: static;
-    margin-top: auto;
-    grid-template-columns: minmax(0, 1fr);
-    padding: 10px 12px 12px;
-  }
-  .overworld #interface > .interact-hint,
-  .overworld #interface > .room-title,
-  .overworld #interface > .world-tools,
-  .overworld #interface > .context-prompt,
-  .overworld #interface > .world-notice {
-    position: absolute;
-    z-index: 5;
-    margin: 0;
-  }
-  /* Bottom-left: prompts float above heads, higher up in the room. */
-  .overworld #interface > .room-title {
-    left: 6px;
-    top: calc(100cqw * 9 / 16 - 6px);
-    translate: 0 -100%;
-    max-width: 45cqw;
-    padding: 3px 9px;
-    font-size: 13px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .overworld #interface > .world-tools {
-    right: 6px;
-    top: 6px;
-    padding: 4px 6px;
-    gap: 6px;
-  }
-  .overworld .world-tools .gold-counter {
-    font-size: 14px;
-  }
-  .overworld .world-tools .options-toggle {
-    min-height: 32px;
-    padding: 4px 10px;
-    font-size: 13px;
-  }
-  /* Bottom-right of the room view: on a phone-sized room, a prompt above
-     someone's head would cover doorway signs. */
-  .overworld #interface > .context-prompt {
-    left: auto !important;
-    right: 6px;
-    top: calc(100cqw * 9 / 16 - 6px) !important;
-    translate: 0 -100%;
-    width: max-content;
-    padding: 4px 9px;
-    font-size: 11px;
-  }
-  .overworld #interface > .world-notice {
-    left: 50%;
-    top: calc(100cqw * 9 / 16 - 8px);
-    translate: -50% -100%;
-    transform: none;
-    width: max-content;
-    max-width: 92cqw;
-    padding: 4px 10px;
-    font-size: 12px;
-    text-align: center;
-    /* Never blocks a tap on a doorway underneath. */
-    pointer-events: none;
-  }
-  /* A shorter stats card: small portrait, slimmer bars, bottles at the side. */
-  .overworld #interface > .player-hud {
-    grid-template-columns: 44px minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 4px 10px;
-    padding: 8px 12px 12px;
-  }
-  .player-hud .portrait-sprite {
-    --sprite-size: 44px;
-  }
-  .player-hud .resource {
-    grid-template-columns: 22px minmax(0, 1fr);
-    gap: 5px;
-    margin: 3px 0;
-    min-height: 22px;
-  }
-  .player-hud .resource > span .ico {
-    --sprite-size: 21px;
-  }
-  .player-hud .resource-track {
-    height: 22px;
-  }
-  .player-hud .resource strong {
-    font-size: 12px;
-  }
-  .player-summary {
-    margin-top: 1px;
-  }
-  .player-hud .training-energy {
-    font-size: 12px;
-  }
-  .player-hud .training-energy .ico {
-    --sprite-size: 20px;
-  }
-  .player-summary > .player-name {
-    font-size: 12px;
-    padding: 2px 6px 3px;
-  }
-  .player-hud .bottle-dock {
-    grid-column: 3;
-    grid-row: 1;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .player-hud .bottle-slot {
-    min-width: 0;
-    min-height: 34px;
-    padding: 3px 8px;
-    gap: 6px;
-  }
-  .player-hud .potion-sprite {
-    --sprite-size: 20px;
-  }
-  .player-hud .charge-pips i {
-    width: 6px;
-    height: 6px;
-  }
+
+/* Feedback effects (src/game/ui/feedback.ts): an overlay that never takes clicks. */
+.fx-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 50;
+  overflow: hidden;
+}
+.fx-glow {
+  position: fixed;
+  border-radius: 8px;
+  box-shadow:
+    0 0 0 2px var(--fx),
+    0 0 18px 2px var(--fx);
+  background: color-mix(in srgb, var(--fx) 16%, transparent);
+  opacity: 0;
+}
+.fx-token {
+  position: fixed;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--fx);
+  font:
+    700 15px 'Noto Sans',
+    sans-serif;
+  white-space: nowrap;
+  text-shadow:
+    0 1px 2px #000c,
+    0 0 1px #000;
+  opacity: 0;
+}
+.fx-token .ico {
+  --sprite-size: 18px;
+  margin: 0;
+}
+.fx-reward {
+  font-size: 20px;
+}
+.fx-reward .ico {
+  --sprite-size: 24px;
+}
+.fx-stamp {
+  position: fixed;
+  opacity: 0;
+}
+.fx-stamp .ico {
+  --sprite-size: 34px;
+  margin: 0;
+  filter: drop-shadow(0 1px 2px #0009);
+}
+
+/* Weapons and shields for sale: square tiles with the item and its price. Stats show in
+   a floating box on hover, focus or long-press. */
+.item-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 10px 0 14px;
+}
+#interface .item-tiles > button.item-tile[data-command] {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  width: 84px;
+  height: 84px;
+  min-width: 0;
+  min-height: 0;
+  padding: 6px;
+  border-image-source: var(--ui-button);
+  transition: transform 0.12s ease;
+}
+#interface
+  .item-tiles
+  > button.item-tile[data-command]:is(:hover, :focus-visible) {
+  border-image-source: var(--ui-button-hover);
+  transform: translateY(-2px);
+}
+#interface .item-tiles > button.item-tile[aria-disabled='true'] {
+  border-image-source: var(--ui-button-disabled);
+  opacity: 0.6;
+  cursor: default;
+}
+#interface .item-tiles > button.item-tile.owned {
+  opacity: 0.75;
+}
+.item-tile .item-icon {
+  --sprite-size: 40px;
+}
+.item-tile .tile-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 16px;
+  color: var(--gold);
+}
+.item-tile .tile-price .ico {
+  --sprite-size: 18px;
+  margin: 0;
+}
+.float-info {
+  position: fixed;
+  z-index: 70;
+  display: none;
+  width: 300px;
+  max-width: calc(100vw - 16px);
+  pointer-events: none;
+}
+.float-info.showing-detail {
+  display: block;
+}
+.float-info > .combat-detail {
+  display: grid;
+  gap: 7px;
+  padding: 13px 15px;
+  background: #181a14f7;
+  border: 1px solid #a18e69;
+  border-radius: 2px;
+  box-shadow: 0 5px 18px #0008;
+  text-align: left;
+  color: var(--text);
+}
+.float-info .detail-effect,
+.float-info .detail-meta {
+  font-size: 14px;
+}
+.reduced-motion #interface .item-tiles > button.item-tile[data-command] {
+  transition: none;
+}
+
+/* Equipment shop and equipment menu: centred panels of square slots.
+   The shop puts its stock on the left and your gear on the right. */
+.overworld #interface > .world-modal:is(.shop-modal, .gear-modal) {
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  max-height: 92%;
+  max-width: 94%;
+  transform: none;
+}
+.overworld #interface > .world-modal.shop-modal {
+  width: 920px;
+  padding: 0;
+}
+.overworld #interface > .world-modal.gear-modal {
+  width: 380px;
+}
+.gear-shop-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  border-bottom: 1px solid #a18e6955;
+}
+.gear-shop-head h2 {
+  margin: 0;
+}
+.gear-shop-head .shop-wallet {
+  margin-left: auto;
+}
+#interface .gear-shop-head > button {
+  width: auto;
+  margin: 0;
+}
+.gear-shop-body {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 24px;
+  padding: 18px 20px 22px;
+}
+.gear-stock .item-tiles {
+  margin: 0 0 12px;
+}
+.gear-mine {
+  padding-left: 24px;
+  border-left: 1px solid #a18e6955;
+}
+.gear-panel {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+}
+.gear-doll {
+  display: grid;
+  grid-template-columns: repeat(3, 72px);
+  gap: 10px;
+}
+.gear-doll .slot-head {
+  grid-column: 2;
+}
+.gear-doll .slot-weapon {
+  grid-column: 1;
+}
+.gear-bag {
+  display: grid;
+  grid-template-columns: repeat(4, 64px);
+  gap: 8px;
+  padding: 10px;
+  background: #0f0e0b66;
+  border: 1px solid #a18e6944;
+  border-radius: 3px;
+}
+.gear-slot,
+#interface button.gear-slot,
+#interface button.gear-slot:is(:hover, :focus-visible, :active) {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  background: #14130f;
+  border: 2px solid #4f4535;
+  border-image: none;
+  border-radius: 3px;
+  box-shadow: inset 0 2px 6px #000a;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#interface button.gear-slot {
+  cursor: grab;
+  transition:
+    transform 0.12s ease,
+    border-color 0.12s ease;
+}
+#interface button.gear-slot:is(:hover, :focus-visible) {
+  border-color: #d8bf86;
+  transform: translateY(-2px);
+}
+#interface button.gear-slot.is-worn {
+  border-color: #a8894f;
+}
+#interface button.gear-slot.is-blocked .ui-sprite {
+  opacity: 0.45;
+  filter: grayscale(0.6);
+}
+.gear-slot .item-icon {
+  --sprite-size: 42px;
+}
+.gear-slot .slot-ghost {
+  opacity: 0.16;
+  filter: grayscale(1);
+}
+.gear-slot.is-dragging {
+  opacity: 0.35;
+}
+.gear-slot.is-drop-target,
+.gear-bag.is-drop-target,
+#interface .gear-sell.is-drop-target {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+#interface button.gear-sell,
+#interface button.gear-sell:is(:hover, :focus-visible, :active) {
+  justify-self: end;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  background: #2a2214;
+  border: 2px dashed #a8894f;
+  border-image: none;
+  border-radius: 50%;
+}
+#interface button.gear-sell .ico {
+  --sprite-size: 30px;
+  margin: 0;
+}
+#interface button.gear-sell.is-armed {
+  border-style: solid;
+  border-color: var(--gold);
+  box-shadow: 0 0 14px #e3c16e88;
+}
+.gear-panel.is-selling button.gear-slot[data-gear-item] {
+  cursor: pointer;
+  border-color: #c9a45a;
+}
+.gear-ghost {
+  position: fixed;
+  z-index: 60;
+  pointer-events: none;
+  transform: translate(-50%, -60%) rotate(-6deg);
+  filter: drop-shadow(0 8px 10px #000a);
+}
+.gear-ghost .ui-sprite {
+  --sprite-size: 56px;
+}
+.reduced-motion #interface button.gear-slot {
+  transition: none;
 }

@@ -1,4 +1,4 @@
-import { classes, skills, type SkillId } from '../content/phase2';
+import { skills, type SkillId } from '../content/phase2';
 import { icon, skillIcons } from './icons';
 import {
   skillModifierFields,
@@ -118,7 +118,7 @@ function bonusSummary(p: Player) {
     : '<p class="muted">No bonuses yet.</p>';
 }
 
-/** Overworld skill tree screen. Commands: tree-select, tree-allocate, ranks, skills. */
+/** Overworld skill tree screen. Commands: tree-select, tree-allocate, skills. */
 export function treeScreen(p: Player, selected: string | null) {
   const own = p.classId ? originNodeByClass[p.classId] : null;
   const owned = new Set([...p.tree.allocated, ...(own ? [own] : [])]);
@@ -174,15 +174,14 @@ export function treeScreen(p: Player, selected: string | null) {
         : `<button data-command="tree-allocate" data-value="${esc(focus.id)}"${reason ? ' disabled' : ''}>Allocate ${esc(focus.name)}</button><small>${esc(reason ?? 'Spends 1 Skill Point')}</small>`;
 
   const free = freeSkillPoints(p);
-  return `<div class="tree-head"><h2>Skill tree</h2><p>${plural(free, 'Skill Point')} · ${plural(p.tree.allocated.length, 'node')} allocated${p.classId ? ` · ${classes[p.classId].name} origin` : ''}</p><div class="controls"><button data-command="ranks" data-value="">Technique ranks</button><button data-command="skills" data-value="">Close skills</button></div></div>
+  return `<div class="tree-head"><h2>Skill tree</h2><p>${plural(free, 'Skill Point')}</p><div class="controls"><button data-command="skills" data-value="">Close skills</button></div></div>
   <ul class="tree-legend">${(['allocated', 'available', 'reachable', 'locked'] as NodeState[]).map((state) => `<li class="${state}"><span aria-hidden="true"></span>${stateLabels[state]}</li>`).join('')}</ul>
   <div class="tree-layout">
     <div class="tree-canvas"><div class="tree-board" style="aspect-ratio:${width.toFixed(2)} / ${height.toFixed(2)}"><svg viewBox="${minX} ${minY} ${width} ${height}" preserveAspectRatio="none" aria-hidden="true">${edges}</svg>${nodes}</div></div>
     <aside class="tree-details" aria-live="polite">
       <h3>${esc(focus.name)}</h3>
-      <p class="muted">${esc(focus.kind)} · ${esc(focus.region)}${focus.placeholder ? ' · placeholder' : ''} · ${stateLabels[focusState]}</p>
       ${focus.description ? `<p>${esc(focus.description)}</p>` : ''}
-      ${focus.effects.length ? `<ul class="tree-effects">${focus.effects.map((effect) => `<li>${esc(describeTreeEffect(effect))}</li>`).join('')}</ul>` : '<p class="muted">A stepping stone to what lies beyond.</p>'}
+      ${focus.effects.length ? `<ul class="tree-effects">${focus.effects.map((effect) => `<li>${esc(describeTreeEffect(effect))}</li>`).join('')}</ul>` : ''}
       ${action}
       <h3>Your tree bonuses</h3>
       ${bonusSummary(p)}

@@ -1,0 +1,32 @@
+{
+  "viewport": {
+    "width": 1600,
+    "height": 900
+  },
+  "playerPosition": {
+    "x": 800,
+    "y": 680
+  },
+  "room": "potions",
+  "before": "before/in-game.png",
+  "after": "after/in-game.png",
+  "beforeMethod": "Old food-table PNG routed in the test browser; all other game files and room-art data current.",
+  "counter": {
+    "x": 1115,
+    "y": 425,
+    "width": 557,
+    "height": 188
+  },
+  "captures": [
+    {
+      "phase": "before",
+      "errors": [],
+      "overflow": false
+    },
+    {
+      "phase": "after",
+      "errors": [],
+      "overflow": false
+    }
+  ]
+}

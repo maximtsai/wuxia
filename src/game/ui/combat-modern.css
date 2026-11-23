@@ -1,0 +1,471 @@
+/* Combat keeps the drawn ink frames. Phone play stays in the 16:9 stage. */
+body.in-combat {
+  grid-template-columns: minmax(0, 1fr);
+}
+body.in-combat main {
+  container-type: inline-size;
+}
+/* Inset the painted frame without changing the icon or the hit target. */
+body.in-combat #interface .combat-head .options-toggle {
+  position: relative;
+  isolation: isolate;
+  border-image: none;
+  background: transparent;
+  /* Include the existing 1px border so the painted corner stays put. */
+  translate: 6px -6px;
+}
+body.in-combat #interface .combat-head .options-toggle::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  z-index: -1;
+  border: 1px solid transparent;
+  border-image: var(--ui-button) 28 fill / 8px / 0 stretch;
+  pointer-events: none;
+}
+body.in-combat #interface .combat-head .options-toggle:hover::before,
+body.in-combat #interface .combat-head .options-toggle:focus-visible::before {
+  border-image-source: var(--ui-button-hover);
+}
+body.in-combat #interface .combat-head .options-toggle:active::before {
+  border-image-source: var(--ui-button-pressed);
+}
+body.in-combat #interface {
+  --combat-tile: clamp(44px, 5.2cqw, 76px);
+}
+.combat-dock,
+.offensive-actions,
+.potion-actions {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.combat-dock {
+  gap: 24px;
+  max-width: 96%;
+}
+.combat-dock .basic-actions {
+  display: flex;
+  gap: 8px;
+}
+body.in-combat #interface .combat-dock .skill-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--skill-columns), var(--combat-tile));
+  gap: 8px;
+  margin: 0;
+}
+body.in-combat #interface .combat-dock .skill-button {
+  flex: 0 0 var(--combat-tile);
+  width: var(--combat-tile);
+  height: var(--combat-tile);
+  min-height: 44px;
+  padding: 5px 4px;
+  filter: drop-shadow(0 3px 5px #0006);
+  transition:
+    opacity 0.18s ease,
+    transform 0.12s ease;
+}
+body.in-combat #interface .combat-dock .skill-button[aria-disabled='true'] {
+  border-image-source: var(--ui-button-disabled);
+  opacity: 0.5;
+  cursor: default;
+  transform: none;
+  filter: none;
+  scale: 1;
+}
+body.in-combat
+  #interface
+  .combat-dock
+  .skill-button[aria-disabled='false']:hover,
+body.in-combat
+  #interface
+  .combat-dock
+  .skill-button[aria-disabled='false']:focus-visible {
+  transform: translateY(-3px);
+}
+body.in-combat
+  #interface
+  .combat-dock
+  .skill-button[aria-disabled='true']:focus-visible {
+  opacity: 0.8;
+}
+.potion-pips.potion-vigor {
+  --charge: #e07565;
+}
+.potion-pips.potion-vicious {
+  --charge: #ec8a4c;
+}
+.potion-pips.potion-qi {
+  --charge: #88cddd;
+}
+.potion-pips.potion-balance {
+  --charge: #bc9cdf;
+}
+.potion-pips.potion-fortify {
+  --charge: #dfbf67;
+}
+.potion-pips.potion-cleansing {
+  --charge: #d7ece8;
+}
+.potion-pips.potion-acceleration {
+  --charge: #97d686;
+}
+.potion-pips.potion-fiery {
+  --charge: #ec5b3f;
+}
+.pips.potion-pips i.on {
+  background: var(--charge);
+  border-color: var(--charge);
+}
+.pips.potion-pips i:not(.on) {
+  border-color: var(--charge);
+  opacity: 0.55;
+}
+
+body.in-combat #interface > .last-log {
+  display: none;
+}
+body.in-combat #interface > .last-log.showing-detail {
+  display: block;
+  z-index: 12;
+  width: 310px;
+  max-width: calc(100cqw - 20px);
+  max-height: calc(100svh - 20px);
+  height: auto;
+  overflow: auto;
+  white-space: normal;
+  font-style: normal;
+  line-height: 1.45;
+  pointer-events: none;
+}
+body.in-combat #interface > .last-log.showing-detail > .combat-detail {
+  display: grid;
+  gap: 7px;
+  padding: 13px 15px;
+  background: #181a14f7;
+  border: 1px solid #a18e69;
+  border-radius: 2px;
+  box-shadow: 0 5px 18px #0008;
+  text-align: left;
+  color: var(--text);
+}
+.detail-name {
+  font:
+    21px 'Marcellus',
+    serif;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.detail-effect {
+  color: #c6c4b7;
+  font-size: 12px;
+}
+.detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+  padding-top: 7px;
+  border-top: 1px solid #645c47;
+  font-size: 12px;
+}
+.detail-reason {
+  color: #f0a18a;
+  font-size: 12px;
+}
+body.in-combat #interface > .combat-dock {
+  pointer-events: auto;
+}
+body.in-combat #interface .combat-dock > * {
+  opacity: 1;
+  transform: none;
+}
+body.in-combat .combat-turn {
+  position: absolute;
+  top: 3%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 5px 16px;
+  font:
+    clamp(14px, 1.5cqw, 21px) 'Marcellus',
+    serif;
+  color: var(--text-muted);
+  background: #171a14b8;
+  pointer-events: none;
+}
+body.in-combat .combat-turn.turn-ready {
+  color: #f2d58a;
+  animation: turn-arrives 2s ease both;
+}
+@keyframes turn-arrives {
+  0% {
+    opacity: 0;
+  }
+  12%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.combat-touch-hint {
+  display: none;
+}
+@media (hover: none), (pointer: coarse) {
+  body.in-combat .combat-touch-hint {
+    position: absolute;
+    top: 18%;
+    left: 3%;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 260px;
+    margin: 0;
+    padding: 3px 8px;
+    background: #171a14df;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  #interface .combat-touch-hint button {
+    min-width: 28px;
+    min-height: 28px;
+    padding: 0;
+  }
+}
+
+/* Compact landscape: readable cards replace the canvas resource labels. */
+@media (max-width: 999px), (max-height: 600px) {
+  body.in-combat #interface {
+    padding-bottom: 1%;
+  }
+  body.in-combat .combat-dock {
+    gap: 16px;
+    min-width: 0;
+  }
+  .combat-dock .offensive-actions {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 6px;
+  }
+  .combat-dock .basic-actions,
+  .combat-dock .potion-actions {
+    flex: 0 0 auto;
+    gap: 6px;
+  }
+  body.in-combat #interface .combat-dock .skill-grid {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 6px;
+    /* Room for the cost tags that sit over each button's corner. */
+    padding: 8px 7px 4px 0;
+    margin: -8px 0 -4px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #a18e69 #191d17;
+  }
+  #interface .combat-dock .skill-button .action-icon {
+    --sprite-size: 26px;
+  }
+  #interface .combat-dock .skill-button {
+    gap: 2px;
+    padding: 3px 4px;
+  }
+  #interface .combat-dock .potion-actions .action-icon {
+    --sprite-size: 18px;
+  }
+  .combat-dock .action-meta {
+    font-size: 10px;
+    gap: 3px;
+  }
+  #interface .combat-dock .skill-button .action-cost {
+    top: -6px;
+    right: -6px;
+    padding: 1px 3px 1px 2px;
+    font-size: 10px;
+  }
+  .combat-dock .pips {
+    gap: 2px;
+  }
+  .combat-dock .pips i {
+    width: 6px;
+    height: 6px;
+  }
+  body.in-combat #interface > .combat-stats,
+  body.in-combat #interface > .combat-stats:not(:has(> .strip-energy)) {
+    position: absolute;
+    top: 68%;
+    bottom: auto;
+    left: 20.3%;
+    transform: translateX(-50%);
+    display: grid;
+    gap: 3px;
+    width: max-content;
+    margin: 0;
+    padding: 4px 8px;
+    border: 0;
+    border-image: none;
+    background: #171a14eb;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+  body.in-combat #interface .strip-life,
+  body.in-combat #interface .strip-qi,
+  body.in-combat #interface .strip-shadow {
+    display: inline-flex;
+    align-items: center;
+  }
+  body.in-combat .combat-stats .ico {
+    --sprite-size: 16px;
+  }
+  body.in-combat #interface .combat-stats .strip-shadow {
+    position: absolute;
+    left: calc(100% + 5px);
+    top: 0;
+    padding: 4px 6px;
+    background: #171a14eb;
+    white-space: nowrap;
+  }
+  body.in-combat #interface > .combat-effects {
+    position: absolute;
+    top: 62%;
+    left: 20.3%;
+    transform: translateX(-50%);
+    display: flex;
+    margin: 0;
+    gap: 3px;
+  }
+  body.in-combat .effect-owner,
+  body.in-combat .combat-effects .effect-name {
+    display: none;
+  }
+  body.in-combat .combat-effects .effect-badges {
+    gap: 3px;
+  }
+  body.in-combat .combat-effects .combat-effect {
+    padding: 1px 3px;
+    font-size: 10px;
+    gap: 2px;
+  }
+  body.in-combat .combat-effects .combat-effect .ico {
+    --sprite-size: 14px;
+  }
+  body.in-combat #interface > .target-row {
+    display: contents;
+  }
+  body.in-combat #interface .target-button {
+    position: absolute;
+    left: var(--enemy-x);
+    top: 66%;
+    transform: translateX(-50%);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
+    align-items: center;
+    gap: 3px;
+    width: 13.5%;
+    min-width: 0;
+    margin: 0;
+    padding: 5px;
+    font-size: 11px;
+    line-height: 1.2;
+    text-align: left;
+  }
+  .target-life {
+    position: relative;
+    grid-column: 1 / -1;
+    display: block;
+    height: 18px;
+    background: #11150f;
+    border: 1px solid #9a8b6b;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .target-life > span {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: #bd503f;
+  }
+  .target-life > strong {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+    color: #fff0d0;
+    text-shadow: 0 1px 2px #000;
+  }
+  .target-button.defeated {
+    opacity: 0.45;
+  }
+  .target-effects {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 2px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .target-effects .combat-effect {
+    flex: 0 0 auto;
+    padding: 0 2px;
+    gap: 2px;
+    font-size: 10px;
+  }
+  .target-effects .combat-effect .ico {
+    --sprite-size: 12px;
+  }
+  .target-effects .effect-name {
+    display: none;
+  }
+  body.in-combat #interface > .last-log.showing-detail {
+    width: 280px;
+  }
+  body.in-combat #interface > .last-log.showing-detail > .combat-detail {
+    padding: 9px 11px;
+    gap: 5px;
+  }
+  .detail-name {
+    font-size: 18px;
+  }
+  .detail-effect,
+  .detail-meta {
+    font-size: 11px;
+  }
+  body.in-combat #interface > .training-exp {
+    bottom: auto;
+    top: 12%;
+    left: 3%;
+    font-size: 10px;
+  }
+  body.in-combat #interface > #notice {
+    white-space: normal;
+    max-width: 70%;
+    text-align: center;
+    font-size: 11px;
+  }
+  body.in-combat .combat-head .options,
+  body.in-combat #interface > details {
+    font-size: 12px;
+  }
+}
+@media (max-height: 350px) {
+  .target-button .target-effects {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.in-combat .combat-turn.turn-ready {
+    animation: none;
+  }
+  body.in-combat #interface .combat-dock .skill-button {
+    transition: none;
+  }
+}
+.reduced-motion body.in-combat .combat-turn.turn-ready {
+  animation: none;
+}
+.reduced-motion body.in-combat #interface .combat-dock .skill-button {
+  transition: none;
+}

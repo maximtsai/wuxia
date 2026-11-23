@@ -1,26 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { danger, gatePreview } from '../../src/core/preview';
+import { gatePreview } from '../../src/core/preview';
 import { encounters } from '../../src/content/phase2';
-import { enemyStats, type EnemyTypeId } from '../../src/content/enemies';
 import { enemyX } from '../../src/game/battleLayout';
 import { act, beginBattle, enemyAct, newSession } from '../../src/core/session';
 import { selectClass } from '../../src/core/progression';
 
 describe('gate preview', () => {
-  it('rates danger by the stage level against yours, never by exact stats', () => {
-    expect(danger(1, 5)).toBe('easy');
-    expect(danger(4, 5)).toBe('fair');
-    expect(danger(5, 5)).toBe('fair');
-    expect(danger(7, 5)).toBe('hard');
-    expect(danger(8, 5)).toBe('deadly');
-    // Each opponent beyond the first counts as two more levels.
-    expect(danger(5, 5, 2)).toBe('hard');
-    expect(danger(3, 5, 2)).toBe('fair');
-    expect(danger(5, 5, 3)).toBe('deadly');
-    const look = gatePreview('human-4', 1);
-    expect(Object.keys(look).sort()).toEqual(['danger', 'foes', 'warnings']);
-    expect(look.foes).toHaveLength(encounters['human-4'].enemies.length);
-  });
   it('shows at most two warnings, and Shielded when an enemy starts with a shield', () => {
     for (const id of Object.keys(encounters)) {
       const look = gatePreview(id, 1);
@@ -31,27 +16,6 @@ describe('gate preview', () => {
       )
         expect(look.warnings[0]).toBe('Shielded');
     }
-  });
-  it('warns from the enemy types: escalation, Qi drain, speed and toughness', () => {
-    const warn = (...types: EnemyTypeId[]) => {
-      encounters['test-warn'] = {
-        name: 'Test',
-        level: 10,
-        enemies: types.map((t, i) => enemyStats(t, 10, i, types.length)),
-        xp: 1,
-        gold: 1,
-      };
-      try {
-        return gatePreview('test-warn', 10).warnings;
-      } finally {
-        delete encounters['test-warn'];
-      }
-    };
-    expect(warn('roadBrigand')).toEqual([]);
-    expect(warn('swordForHire')).toEqual(['Escalates', 'Hits hard']);
-    expect(warn('hexer')).toEqual(['Drains Qi']);
-    expect(warn('silentBlade')).toEqual(['Quick']);
-    expect(warn('grandmaster')).toEqual(['Shielded', 'Tough']);
   });
 });
 

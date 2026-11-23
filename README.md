@@ -33,9 +33,10 @@ Escape closes menus or pauses. E interacts with a nearby object; otherwise it
 enters a nearby doorway when its approach hint appears, if unlocked.
 Hiding the tab or minimising pauses until explicitly resumed; clicking outside the window does not.
 
-Buy reusable bottles, equip up to two, and refill at the communal tonic station. The Keeper
-restores Life, Qi and Energy; bottle charges are separate. Save at the meditating monk; the game also autosaves to one
-separate slot after each won encounter. Older saves migrate when loaded.
+Each class starts with one draught of its own. Draughts you buy are kept; you carry two at a time and swap them at the seller. Bottles refill after gate fights;
+training does not refill them. The Keeper restores Life and Qi; food restores Energy. Save at the meditating monk; the game also autosaves to one
+separate slot after each won encounter. Saves from older builds are not
+converted; the next save replaces them.
 
 ```sh
 npx playwright install chromium
@@ -52,11 +53,11 @@ The Map follows `layout.png`. Clear 20 Human stages to unlock the ending below
 Entry and the optional Dark Rift; Monster has 10 optional stages and Rift has 5.
 Journey tracks clears and deliveries. Clicking a room service approaches it.
 
-The Keeper at Entry fully restores Life, Qi and Energy for 5 gold, with the fee
+The Keeper at Entry fully restores Life and Qi for 5 gold, with the fee
 waived if you have less. The meditating monk only saves progress. The upstairs Mentor handles
 respecs. Weapon shops occupy the merchant, advanced, and Rift rooms. Take merchant
-parcels to the Library for 35 gold each. Save v5 includes room, campaign, delivery,
-and empty shared-tree progress; v1–v4 migrate while preserving the character.
+parcels to the Library for 35 gold each. Saves include room, campaign, delivery
+and shared-tree progress.
 
 Wuxia theme: Warrior (red), Cultivator (icy blue-white), Windstep (yellow),
 and Wanderer (jade), displayed in that order. Portraits use rough, bold brushwork

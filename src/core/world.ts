@@ -8,8 +8,14 @@ import {
   portalStage,
   type RoomId,
   type PortalId,
+  ERRAND_FROM_SEALS,
+  ERRAND_REWARD,
+  SWORDSMAN_GIFT,
+  teaPrice,
+  roomObjects,
 } from '../content/world';
-import { weapons, type WeaponId } from '../content/catalog';
+import { itemPrice, type ItemId } from '../content/catalog';
+import { bagFull, giveItem, owns } from './progression';
 import type { Session } from './types';
 export function travelReason(s: Session, to: string): string | null {
   if (s.battle) return 'Return from combat first';
@@ -71,9 +77,9 @@ export function campaignReason(s: Session, id: string) {
     return 'Complete the Human Gateway first';
   if (stage.stage > s.world.cleared[stage.portal] + 1)
     return 'Clear the previous stage first';
-  // Human Gateway rewards settle exactly once; Monster Portal and Dark Rift replay.
-  if (stage.portal === 'human' && stage.stage <= s.world.cleared.human)
-    return 'Cleared · Human Gateway stages cannot be replayed';
+  // Every portal is a steady climb: each stage is cleared once, in order.
+  if (stage.stage <= s.world.cleared[stage.portal])
+    return 'Cleared · stages cannot be replayed';
   return null;
 }
 export function completeStage(s: Session, id: string) {
@@ -96,22 +102,138 @@ export function delivery(s: Session) {
   }
   return false;
 }
-export const shopStock: Partial<Record<RoomId, WeaponId[]>> = {
-  merchant: ['earned', 'swift'],
-  advanced: ['tempered', 'focus'],
-  rift: ['masterwork'],
-};
-export function buyWeapon(s: Session, id: WeaponId) {
+/**
+ * The Gate Guard's errand, one step per call, each only in the room of the
+ * person concerned: he hands over his letter once half the Human Gateway
+ * seals are broken, the Tea Lady takes it and sends an answer, and he pays
+ * for the answer. Then she sends a flask of tea down to him. It all happens
+ * once.
+ */
+export function errand(s: Session) {
+  if (s.battle || !s.player.classId) return false;
+  const w = s.world;
+  if (
+    w.room === 'human' &&
+    w.errand === 'none' &&
+    w.cleared.human >= ERRAND_FROM_SEALS
+  )
+    w.errand = 'carrying';
+  else if (w.room === 'upstairs' && w.errand === 'carrying')
+    w.errand = 'answered';
+  else if (w.room === 'human' && w.errand === 'answered') {
+    w.errand = 'done';
+    s.player.gold += ERRAND_REWARD;
+  }
+  // Her turn: a flask of tea goes down to him. From then her tea is free
+  // (`teaPrice`), and he comes up once every seal is broken.
+  else if (w.room === 'upstairs' && w.errand === 'done') w.errand = 'flask';
+  else if (w.room === 'human' && w.errand === 'flask') w.errand = 'served';
+  else return false;
+  return true;
+}
+/**
+ * A cup of the Tea Lady's tea, in her room: paid for now, and good for the
+ * start of the next fight (`beginBattle`). One cup at a time.
+ */
+export function tea(s: Session) {
+  const w = s.world,
+    price = teaPrice(w);
   if (
     s.battle ||
     !s.player.classId ||
-    !shopStock[s.world.room]?.includes(id) ||
-    s.player.inventory.includes(id) ||
-    s.player.gold < weapons[id].price
+    w.room !== 'upstairs' ||
+    w.tea ||
+    s.player.gold < price
   )
     return false;
-  s.player.gold -= weapons[id].price;
-  s.player.inventory.push(id);
+  s.player.gold -= price;
+  w.tea = true;
+  return true;
+}
+/**
+ * The Resting Swordsman's sword, handed over once, in his room, when every
+ * Human Gateway seal is broken. It goes into the inventory, not the hand.
+ */
+export function swordGift(s: Session) {
+  const w = s.world;
+  if (
+    s.battle ||
+    !s.player.classId ||
+    w.room !== 'human' ||
+    w.swordGiven ||
+    w.cleared.human < portals.human.count
+  )
+    return false;
+  w.swordGiven = true;
+  giveItem(s.player, SWORDSMAN_GIFT);
+  return true;
+}
+/**
+ * What each equipment seller sells, by their id, in shelf order: weapons,
+ * shields, armour, then head gear. In the Master Forge the Forge-smith sells
+ * iron and the Silk Hermit Qi gear.
+ */
+export const shopStock: Readonly<Record<string, readonly ItemId[]>> = {
+  merchant: [
+    'earned',
+    'scholarFan',
+    'oakCudgel',
+    'swift',
+    'woodenShield',
+    'buckler',
+    'compositeShield',
+    'silkRobe',
+    'lamellarCoat',
+    'clothHeadband',
+  ],
+  smith: [
+    'tempered',
+    'focus',
+    'ironMace',
+    'shieldbreaker',
+    'towerShield',
+    'bronzeMirror',
+  ],
+  hermit: [
+    'willowStaff',
+    'spiritOrb',
+    'spiritWard',
+    'cloudRobe',
+    'silkHeadband',
+    'jadeCirclet',
+  ],
+  masterwork: ['masterwork', 'templeMaul', 'riftAegis'],
+};
+/**
+ * The equipment seller being shopped with: `preferred` when they are in this
+ * room (the one the player stands by), else the room's first seller.
+ */
+export function sellerHere(s: Session, preferred?: string | null) {
+  const here = roomObjects(s.world.room, s.world).filter(
+    (o) => o.actions.includes('vendor') && Object.hasOwn(shopStock, o.id),
+  );
+  return here.find((o) => o.id === preferred) ?? here[0] ?? null;
+}
+/** Why an item cannot be bought from this seller, or null when it can. */
+export function buyReason(s: Session, seller: string | null, id: ItemId) {
+  const p = s.player;
+  if (s.battle || !p.classId) return 'Not now';
+  if (
+    !seller ||
+    sellerHere(s, seller)?.id !== seller ||
+    !shopStock[seller]?.includes(id)
+  )
+    return 'Not sold here';
+  if (owns(p, id)) return 'Owned';
+  if (bagFull(p)) return 'Your bag is full';
+  if (p.gold < itemPrice(id)) return 'Not enough gold';
+  return null;
+}
+/** Buys an item from a seller into your bag. */
+export function buyItem(s: Session, seller: string | null, id: ItemId) {
+  if (buyReason(s, seller, id)) return false;
+  s.player.gold -= itemPrice(id);
+  giveItem(s.player, id);
   return true;
 }
 export const portalIds = Object.keys(portals) as PortalId[];

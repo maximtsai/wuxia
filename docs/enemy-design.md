@@ -29,7 +29,7 @@ give each type a **profile** that tilts it:
 | `damage`      | × baseline damage                  | 0.7–1.4       |
 | `speed`       | + baseline Speed                   | −4 to +6      |
 | `defense`     | + physical defense                 | 0 to +6       |
-| `qiDefense`   | + qi defense                       | 0 to +6       |
+| `qiDefense`   | + qi resistance                    | 0 to +6       |
 | `shield`      | starting shield, × level           | 0–6           |
 | `qi`          | × baseline Qi (fuels its Qi moves) | 0.5–1.5       |
 
@@ -79,48 +79,48 @@ extra enemy mid-fight. Both are listed only where noted below.
 | **Alley Cutpurse**      | Life ×0.8, Speed +5               | Fast twin cuts               | **Twin cuts** (2 hits ×0.55), Slash                                              | Burst it down first; shields soak small hits |
 | **Iron-shirt Disciple** | Life ×1.2, Speed −3, defense +3   | Hardens over time            | Palm, **Iron shirt** (+3 defense, stacks to 3), Palm                             | Qi damage ignores its defense; kill it early |
 | **Spear Guard**         | shield ×4, defense +2             | Rebuilds its shield          | Thrust, Thrust, **Brace** (shield ×0.5 of start)                                 | Shield-breaking skills; burst between braces |
-| **Ink Diviner**         | Life ×0.8, qi defense +4          | Burns you                    | **Ink fire** (qi, Burn), Staff tap                                               | Kill fast or out-heal the burn               |
+| **Ink Diviner**         | Life ×0.8, qi resistance +4       | Burns you                    | **Ink fire** (qi, Burn), Staff tap                                               | Kill fast or out-heal the burn               |
 | **Herbalist**           | Life ×0.9, damage ×0.7            | Heals the weakest ally       | **Mend** when an ally is below 60%, otherwise Needle (Weaken)                    | Focus it first                               |
 | **Sword-for-hire**      | damage ×1.2                       | Escalates                    | Slash, Slash, **Battle focus** (+15% damage, stacks, no cap)                     | Don't stall; finish it                       |
 | **Silent Blade**        | Life ×0.75, Speed +6, damage ×1.1 | Marks, then executes         | **Mark** (Weaken), then **Execution cut** ×2.0 next turn                         | Guard on the cut, or kill before it lands    |
-| **Hexer**               | qi ×1.4, qi defense +3            | Starves your Qi              | **Qi leech** (drain 15 Qi), **Hex** (Silence), Staff tap                         | Physical attacks; Qi potions                 |
+| **Hexer**               | qi ×1.4, qi resistance +3         | Starves your Qi              | **Qi leech** (drain 15 Qi), **Hex** (Silence), Staff tap                         | Physical attacks; Qi potions                 |
 | **Wandering Monk**      | Life ×1.1, Speed +2               | Breaks shields               | **Shattering palm** (×3 vs shields), Palm, **Still water** (self-shield)         | Don't rely on the buckler; out-damage it     |
 | **Masked Duelist**      | Speed +4, damage ×1.1             | Combo that grows, then rests | 1 hit, 2 hits, 3 hits, **Rest** (no action)                                      | Defend through the combo, punish the rest    |
 | **Grandmaster** (boss)  | Life ×1.3, shield ×1.5            | Second wind                  | Mixed strikes; at 40% Life, one-and-done **Second wind** (heal 25%, +20% damage) | Save burst for after the second wind         |
 
 **Stage plan** (teach alone, then combine; a trio near the end):
 
-| Stage | Opponents                             | Teaches                        |
-| ----: | ------------------------------------- | ------------------------------ |
-|     1 | Road Brigand                          | Reading a telegraph            |
-|     2 | Alley Cutpurse                        | Fast enemies, small hits       |
-|     3 | Iron-shirt Disciple                   | Self-buffs that stack          |
-|     4 | Road Brigand + Alley Cutpurse         | First pair                     |
-|     5 | Spear Guard                           | Shields                        |
-|     6 | Ink Diviner                           | Burn                           |
-|     7 | Road Brigand + Herbalist              | Kill the healer first          |
-|     8 | Sword-for-hire                        | Escalation punishes stalling   |
-|     9 | Silent Blade                          | Mark, then a big hit           |
-|    10 | Spear Guard + Ink Diviner             | Shield and burn together       |
-|    11 | Hexer                                 | Qi pressure                    |
-|    12 | Iron-shirt Disciple + Herbalist       | Healer protecting a tank       |
-|    13 | Wandering Monk                        | Shield-breaking against you    |
-|    14 | Sword-for-hire + Hexer                | Escalation while starved of Qi |
-|    15 | Silent Blade + Alley Cutpurse         | Speed pressure                 |
-|    16 | Masked Duelist                        | Combo and rest                 |
-|    17 | Spear Guard + Herbalist + Ink Diviner | First trio                     |
-|    18 | Wandering Monk + Masked Duelist       | Two strong single threats      |
-|    19 | Masked Duelist + Hexer + Herbalist    | Trio before the finale         |
-|    20 | Grandmaster                           | Boss with a second phase       |
+| Stage | Opponents                             | Teaches                          |
+| ----: | ------------------------------------- | -------------------------------- |
+|     1 | Road Brigand                          | Reading a telegraph              |
+|     2 | Alley Cutpurse                        | Fast enemies, small hits         |
+|     3 | Iron-shirt Disciple                   | Self-buffs that stack            |
+|     4 | Road Brigand + Alley Cutpurse         | First pair                       |
+|     5 | Gate Captain (boss)                   | Shields, then a telegraphed blow |
+|     6 | Ink Diviner                           | Burn                             |
+|     7 | Road Brigand + Herbalist              | Kill the healer first            |
+|     8 | Sword-for-hire                        | Escalation punishes stalling     |
+|     9 | Silent Blade                          | Mark, then a big hit             |
+|    10 | Fan Dancer (boss)                     | Escalation and multi-hits        |
+|    11 | Hexer                                 | Qi pressure                      |
+|    12 | Iron-shirt Disciple + Herbalist       | Healer protecting a tank         |
+|    13 | Wandering Monk                        | Shield-breaking against you      |
+|    14 | Sword-for-hire + Hexer                | Escalation while starved of Qi   |
+|    15 | Iron Abbot (boss)                     | Silence behind high defense      |
+|    16 | Masked Duelist                        | Combo and rest                   |
+|    17 | Spear Guard + Herbalist + Ink Diviner | First trio                       |
+|    18 | Wandering Monk + Masked Duelist       | Two strong single threats        |
+|    19 | Masked Duelist + Hexer + Herbalist    | Trio before the finale           |
+|    20 | Grandmaster                           | Boss with a second phase         |
 
 ### Monster Portal — beasts and spirits (optional, levels 9–18)
 
-| Type               | Tilt                                 | Defining mechanic                                                         |
-| ------------------ | ------------------------------------ | ------------------------------------------------------------------------- |
-| **Venom Crawler**  | Speed +3, damage ×0.7                | Every hit Burns; a Burning lunge every third turn                         |
-| **Grave Revenant** | Life ×1.2                            | The first time it falls, it rises again at 30% Life                       |
-| **Lantern Wisp**   | Life ×0.7, qi defense +6, defense −3 | Drains Qi and Silences; fragile to physical attacks                       |
-| **Mountain Ogre**  | Life ×1.3, Speed −4                  | Ground smash every other turn; enrages once (+30% damage) below half Life |
+| Type               | Tilt                                    | Defining mechanic                                                         |
+| ------------------ | --------------------------------------- | ------------------------------------------------------------------------- |
+| **Venom Crawler**  | Speed +3, damage ×0.7                   | Every hit Burns; a Burning lunge every third turn                         |
+| **Grave Revenant** | Life ×1.2                               | The first time it falls, it rises again at 30% Life                       |
+| **Lantern Wisp**   | Life ×0.7, qi resistance +6, defense −3 | Drains Qi and Silences; fragile to physical attacks                       |
+| **Mountain Ogre**  | Life ×1.3, Speed −4                     | Ground smash every other turn; enrages once (+30% damage) below half Life |
 
 | Stage | Opponents                                     |
 | ----: | --------------------------------------------- |

@@ -26,15 +26,18 @@ full mechanics and [writing style](docs/writing-style.md) for player-facing copy
 
 5. **End temporary effects with the encounter.** Statuses, buffs, Guard, shields,
    summons and limited technique-use counters do not carry into exploration.
-   Fresh encounters and Retry prepared rebuild their own temporary state. Life,
+   Fresh encounters rebuild their own temporary state. Life,
    Qi, Energy and bottle charges persist under their normal recovery rules.
 
 6. **Offer dependable recovery.** Only the Keeper provides full recovery of
-   Life, Qi and Energy. Charge a small flat fee, waived entirely if the player
+   Life and Qi; Energy comes back from food, so each fight's 20-Energy entry
+   is a real cost. Defeat throws you out of the gate at 1 Life and 1 Qi,
+   limping until you recover. Charge a small flat fee, waived entirely if the player
    cannot afford it; keep their remaining gold. There is no lifetime use limit,
    and nothing is charged when already full. The monk only saves progress.
-   Bottle charges refill separately, for free, at the tonic station. Up to two
-   reusable bottles can be equipped.
+   All owned bottles refill for free on return from a gate fight, including defeat
+   or retreat. Training never refills bottles. Up to two reusable bottles can be
+   equipped; there is no refill station.
 
 7. **Communicate the return to peace.** Lower the character's guard, briefly
    reveal the room, stop combat sounds and resume quiet ambience. Respect sound
@@ -44,7 +47,62 @@ full mechanics and [writing style](docs/writing-style.md) for player-facing copy
 8. **Use concise, practical presentation.** Explain when and why a mechanic helps
    the player, alongside its effects and costs. Avoid clever or witty copy and
    decorative punctuation. Keep art simple, readable and easy to retheme.
-   E-prompt actions use ALL CAPS; the tonic station reads `REFILL POTIONS`.
+   E-prompt actions use ALL CAPS.
+
+9. **Animate combat so every blow reads.** A fight is watched at a glance, so
+   each action has to be legible before, during and after it lands. Spend the
+   time on the poses either side of a blow, not on the blow itself.
+   - **Anticipation.** Wind up in the opposite direction first, and further
+     than feels necessary. The wind-up tells the player what is coming and how
+     heavy it is, so heavier moves wind up longer.
+   - **Hold the pose.** Reach the wind-up early and stay in it. A held pose
+     keeps drifting a little in the same direction; a frozen one looks dead.
+   - **A short strike.** The blow itself is three or four frames and is
+     fastest as it lands. Never ease gently into a contact.
+   - **Contact.** Freeze the contact pose for a few frames (hit-stop) so the
+     eye catches the moment the blow lands. Damage shows on that frame.
+   - **Follow-through.** Carry on past the contact, overshoot, then settle.
+     The recovery is long and is where the weight of the move shows.
+   - **Smears and multiples.** A blow that crosses the screen in three frames
+     needs its path drawn: fill the arc the weapon swept and leave faint
+     copies of the arm and body behind it. Use them only on the fast frames.
+   - **Squash and stretch.** Compress in the wind-up and on landing, stretch
+     into the blow and in the air. Keep it slight, a few frames long, and
+     return to normal proportions.
+   - **Clear silhouettes.** Key poses should read as a black shape: weapon and
+     arms clear of the body, the line of the body pointing where the force
+     goes.
+   - **Arcs.** Hands, weapons and the body travel on curves. A blade raised
+     behind the head comes over the top, not straight through the body.
+   - **Reactions sell the hit.** Both fighters freeze on the contact frame.
+     The target flashes pale with a mark where the blow landed, then is thrown
+     back faster than the attacker moved and holds the recoil. A blocked blow
+     still jolts the defender and shows where it was stopped.
+   - **Announce the big moves.** A heavy attack shows a tell during its
+     wind-up: a glint on the blade, qi streaming into the hands. The tell ends
+     before the blow lands, so it reads as a warning, not decoration.
+   - **Let the world answer.** Dust rises where a foot drives off, lands or
+     skids, and where a weapon or body meets the floor. Cloth trails behind a
+     lunge and swings past on a stop. Small secondary motion is what makes a
+     figure feel like it has weight and is standing somewhere.
+   - **Ration the shake.** The screen shakes only for blows that should feel
+     heavy: the overhead cut, the ground slam, a big hit, the finishing blow.
+     Keep it to a few pixels for a tenth of a second. Shake on every hit stops
+     meaning anything.
+   - **Contrast gives weight.** Tell light and heavy moves apart by timing,
+     not just size: a quick slash, a slow overhead chop, a long slam.
+   - **Respect the player.** Fast combat shortens everything in proportion.
+     Reduced motion keeps the poses and the tells, and drops the smears,
+     multiples, leaps, flashes, dust and shake. Screen shake has its own
+     setting.
+     See [the rig notes](docs/character-rig.md) for how these are built.
+
+10. **Give each status one clear purpose.** A status, buff or mark does a single
+    thing that fits in a short sentence, such as Burn taking 6% of max Life each
+    turn, Weaken cutting damage dealt by 25%, or Silence stopping techniques
+    that cost Qi. No status carries a hidden second effect: a shield only
+    absorbs damage. When an idea needs two effects, it becomes two statuses or
+    a draught or technique that applies both.
 
 Balance values remain provisional. The current full-recovery fee is 5 gold;
 the fee can change without changing the affordability waiver or unlimited use.

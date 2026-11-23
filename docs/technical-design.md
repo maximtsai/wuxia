@@ -38,23 +38,48 @@ The canonical design is [../tdd.md](../tdd.md). The connected temple and campaig
 - `platform/save.ts`: explicit versioned validation with injected storage.
 - `game/sfx.ts`: recorded sound effects from `public/audio/`; which event plays
   which sound is listed in [tools.md](tools.md#where-each-sound-plays).
-- `platform/preferences.ts`: independently stored validated audio, motion, and
-  screen-shake preferences.
+- `platform/preferences.ts`: independently stored validated audio, motion,
+  screen-shake, fast-combat, outline, vibration and interface-size
+  preferences; `applyPreferences` puts the look-and-feel ones on the page root.
+  `game/ui/settingsPanel.ts` is the Settings dialog (in the options menu, rooms
+  and fights): music and sound sliders, switches, three interface sizes (0.85,
+  1, 1.18 times `--ui-scale` and `--panel-scale`) and full screen. It lives
+  beside `#interface`, so the panel's re-render never rebuilds a slider mid-drag.
+- `game/music.ts`: looping themes with crossfades, see
+  [tools.md](tools.md#music-npm-run-audiomusic).
+- `platform/device.ts`: on the first touch, full screen and a landscape lock;
+  in production, a service worker (`public/sw.js`) keeps an offline copy
+  (pages network-first, files cache-first refreshed in the background);
+  `buzz()` vibrates behind the Vibration setting (player hit, critical hit,
+  final blow, level-up). `public/manifest.webmanifest` makes the game
+  installable, full screen and landscape.
+- `game/gamepad.ts`: a standard-layout pad drives the game through its own keys
+  and focus: the stick and D-pad walk in the rooms and move focus by direction
+  elsewhere (staying inside the topmost open layer), A interacts or presses, B
+  is Escape, Start the menu, LB/RB step the target in a fight.
+- `game/ui/hints.ts`: first-time pointers, a pulsing ring and arrow with no
+  words, one at a time and once each (`wandering-path.hints` in
+  localStorage): a potion at low Life in a fight, the first fight's Attack,
+  unspent skill points, a locked door up close, the first person or object in
+  reach, and your two bottle slots on the first visit to the potion seller.
 
 Core modules have no browser or Phaser dependencies.
 
 ## Progression
 
 Choose Wanderer, Warrior, Caster, or Shadow. Class selection is permanent; existing
-saves can be loaded from the selection screen. Skills opens the shared tree, where
-nodes and technique ranks spend one Skill Point pool, and Progression allocates
-stats or previews a Mentor respec. Skills require levels and
-prerequisites and cap at rank 10. The class starter is free at rank 1 and bypasses
-its usual prerequisites. This rank system is temporary compatibility content. New
-sessions and migrated saves also carry an empty shared-tree allocation anchored to
-their chosen origin. Tree node effects (see Content editor) apply to derived stats
-and skills once allocated. Most shipped nodes are effect-free placeholders. The
-exceptions are the Avenger and Cut Down technique nodes and their child masteries.
+saves can be loaded from the selection screen. Skills opens the shared tree, the
+only way to learn techniques; Progression allocates stats or previews a Mentor
+respec. Each class origin grants its starter technique at rank 1. Every other
+technique has a technique node in its class branch (Warrior lower left, Qi up
+top, Windstep lower right), opening at the technique's level; most have a "II"
+node that raises them to rank 2. Other classes learn a starter from the "II"
+node beside its origin, at rank 2. Each allocated node spends one Skill Point;
+`techniqueNode` and `pathTo` in `core/progression.ts` find a technique's node and
+the path to it. The skills' `requires` field is no longer used: tree connections
+are the prerequisites. Tree node effects (see Content editor) apply to derived
+stats and skills once allocated. The passive nodes between origins are still
+effect-free placeholders.
 
 Each level requires 50 × current level EXP, grants one stat choice and one Skill
 Point, and adds 5 maximum Life, 5 Qi, and 3 Energy. Every fifth level adds 2
@@ -67,7 +92,8 @@ state, and empty resets cannot charge gold.
 ## Combat
 
 - Starting maximum Energy is 50. Walking is free at full speed. Normal entry costs
-  10 Energy once; Training instead charges 2/3/10 Energy per damaging hit.
+  20 Energy once (`ENTRY_ENERGY`); Training instead charges 2/3/10 Energy per
+  damaging hit. Only food restores Energy (and a level-up).
 - Speed decides only whether the player or enemy side opens the encounter; enemies
   win ties. That opening order becomes a fixed turn cycle and is not re-sorted.
   Summons join the following cycle immediately after the player.
@@ -75,8 +101,7 @@ state, and empty resets cannot charge gold.
   with floored 1.5× damage. No Blind ability or cooldowns are introduced.
 - Basic Attack costs no Qi and restores 10 Qi after resolving, capped at Max Qi.
 - A skill may declare `uses`, a per-encounter limit. A use is spent once, on a valid
-  commit alongside the Qi cost. Uses reset every encounter (including Retry
-  prepared) and never recharge mid-fight. Exhausted buttons stay in place and
+  commit alongside the Qi cost. Uses reset every encounter and never recharge mid-fight. Exhausted buttons stay in place and
   explain "No uses left". Tree `skillModifier` effects with `field: "uses"` add uses
   to limited skills only.
 - Avenger costs 0 Qi, has 2 uses, and its base power is 250% of the player's missing
@@ -97,11 +122,14 @@ state, and empty resets cannot charge gold.
   calculation. Multi-hit/all-target actions pay Qi once; invalid targets spend
   nothing. Enemy turns use a pauseable presentation delay.
 - Shields absorb damage before Life; shield-breaking bonuses affect shields only.
-  Burn, Weaken, and Silence count affected actor turns. Shadow Replicate adds an
+  Burn, Weaken, and Silence count affected actor turns. Burn takes 6% of the
+  burned fighter's max Life at the end of each of its turns, past defense
+  (`BURN_SHARE`; shields still soak it). Shadow Replicate adds an
   ally. Enemy striker/caster/healer behaviors publish intents; changed heal targets
   are announced before resolving. The combat log retains 40 entries.
-- Normal defeat offers Retry prepared, restoring the deep post-entry-fee snapshot
-  including charges, without another fee. Rewards settle once.
+- Defeat has no retry: you fall back out of the gate with 1 Life and 1 Qi (a
+  level-up from banked EXP still restores you), and walk 40% slower while at
+  1 Life (`WOUNDED_PACE`). Rewards settle once.
 - Wards give 3/5/20 EXP per paid hit, doubled only when the shield was already empty
   before that hit. Shadow hits follow the same rules. Insufficient Energy stops
   further hits. Training retains banked EXP and has no prepared rollback or bonus loot.
@@ -111,12 +139,27 @@ state, and empty resets cannot charge gold.
   summary when levels were gained. Training cannot level up or refill resources
   during its hits. Exhaustion ends training when another hit is unaffordable.
 - Statuses, Guard, shields, summoned allies, enemy buffs and limited-use counters
-  are cleared on exit. Life, Qi, Energy and bottle charges remain persistent
-  except for the existing level-up recovery. Fresh encounters and prepared retries
+  are cleared on exit. Life, Qi and Energy remain persistent except for level-up
+  recovery. Every owned bottle refills on return from a non-training fight;
+  training preserves bottle charges, including when its EXP grants a level. Fresh encounters and prepared retries
   rebuild their own temporary state. Combat effects never tick in the temple.
-- Two slots accept owned reusable bottles. Each drink costs one charge and turn.
-  Varieties include hybrid recovery and Guard. The free tonic station refills all owned
-  bottles; rest and battle entry do not refill them.
+- Draughts are bought once and kept; you carry two at most, one per slot. Each
+  class starts with one draught of its own in slot 1 (Warrior Vigor, Cultivator
+  Qi, Windstep Acceleration, Wanderer Balance). At the seller your two slots sit
+  above the table, and the table holds every draught you are not carrying (the Cleansing draught only
+  once both slots are filled, or once owned), six
+  at most, owned ones marked Owned. Clicking one you do not own asks to buy it;
+  one you own (or have just bought) goes into a free slot, or the slots glow and
+  ask which bottle to replace, and the bottle flies from the table into its
+  slot. Dragging (`ui/bottleDrag.ts`, pointer events, so touch works too) puts
+  a draught straight onto a chosen slot (asking to buy it first if it is not
+  owned), sets a carried bottle back on the table, or swaps the two slots,
+  which decides each bottle's combat button. A replaced bottle goes back on the
+  table, still owned. Hovering, focusing or long-pressing a draught or slot
+  shows the combat info box. Each drink costs one charge and, except Acceleration,
+  the turn. Gate returns refill all owned
+  bottles after victory, defeat or retreat. Training, rest, loading, equipment
+  changes and battle entry do not refill them.
 
 Damage coefficients, encounter stats, status values, and respec price are
 provisional successor balance, not verified original-game formulas. Automated introductory, level-5, and full-campaign balance simulations have been
@@ -124,18 +167,17 @@ removed while the design is in flux. Functional tests remain.
 
 ## Saves and checks
 
-Manual room saves use schema v5 and retain the `rpg.phase1.save` key. v1–v4 migrate
-resources, equipment, currency, bottles, EXP, world progress, and empty shared-tree
-state; legacy players choose a class.
+Saves use one format, `SAVE_VERSION` (9). The game is still in development, so
+saves from other builds are not converted: they fail to load and the next save
+replaces them.
 Saves also record `content`, a hash of `skills.json` and `tree.json`. A save made
 against different content loads leniently. Ranks whose prerequisites or levels no
 longer hold, and tree nodes that were removed or disconnected, are refunded.
-Derived stats are recomputed, and incompatible weapon and buckler equipment is
+Derived stats are recomputed, and incompatible weapon and shield equipment is
 unequipped. Saves with a matching or missing hash keep the strict checks.
-v1 disposable stock beyond bottle capacity converts to gold. Invalid/unknown saves
-are preserved. Loading never writes, and battle saves are blocked. There are two
-slots: the manual save made at the monk (`rpg.phase1.save`) and one autosave
-(`rpg.phase1.autosave`), written after EXP is applied on return from a won encounter
+Loading never writes, and battle saves are blocked. There are two
+slots: the manual save made at the monk (`wandering-path.save`) and one autosave
+(`wandering-path.autosave`), written after EXP is applied on return from a won encounter
 or any training exit with earned EXP. Each save records `savedAt`; "Continue saved game" loads the newer slot
 and offers the other beside it. No platform SDK is introduced.
 
@@ -153,9 +195,9 @@ one worker. `npm run test:e2e` is the standalone build-and-browser-test command;
 documentation-only work, use `npm run check:docs` rather than starting the build
 and browser suite. Tests cover all 16 actions,
 classes, progression, respecs, shields/statuses/summons, Energy, rewards, training,
-potions, migration, and retries. Unit tests read balance values from content
+potions, saves, and retries. Unit tests read balance values from content
 data rather than pinning them, so tuning does not break them. The browser suite
-is kept to one flow that needs a real page (touch combat on a phone layout);
+is kept to one flow that needs a real page (doorway plaques on a phone layout);
 game rules belong in unit tests. On Windows it renders through the GPU. Physical
 devices and other browsers remain release validation.
 
@@ -173,11 +215,63 @@ offers the same free transitions to neighbouring rooms.
 The upstairs Mentor hosts respecs. Stat and skill allocation remains portable.
 
 Human Gateway has 20 stages, Monster Portal 10, and Dark Rift 5. Clear each portal
-in order. Cleared Human Gateway stages cannot be replayed (the encounter list
-shows them disabled); cleared Monster Portal and Dark Rift stages can. Human 20
-unlocks the ending and Rift; Monster remains optional. The ending permits return to
-unfinished content. Victory settlement records new clearance once, while Monster
-and Rift replays grant the advertised normal rewards. Prepared retries retain world state and restore only paid preparation.
+in order, once each: no portal's stages can be replayed, so every portal is a
+steady climb. Human 20 unlocks the ending and Rift; Monster remains optional. The
+ending permits return to unfinished content. Victory settlement records new
+clearance once.
+
+Weapons (`weapons` in the catalog) have six stats: Physical damage and Qi
+damage are flat damage added to every physical or Qi attack; Physical scaling and
+Qi scaling are a % bonus on the total damage of those attacks (applied last, to
+every attack of that kind, before the target's defense); then the Strength needed
+to equip it and its price (0 is never sold). Sharp, thin weapons have high
+damage and low scaling; blunt ones low damage and high scaling. Physical
+scaling comes in steps of 10%. The blades are sharp and the merchant's Scholar's
+fan is a sharp Qi weapon; the blunt Oak cudgel (merchant), Iron mace (advanced
+shop) and Temple maul (Rift) trade damage for Physical scaling, and the Spirit
+orb (Silk Hermit) has little Qi damage but high Qi scaling, so blunt weapons
+and the orb pay off on big hits. A weapon's `shieldBreak` is a % more physical
+damage to an enemy's shield: the Shieldbreaker (advanced shop) has 50, so it
+strips shields faster, and whatever breaks through goes on to Life at the normal
+amount.
+
+Human Gateway stages 5, 10, 15 and 20 are bosses, each a single named enemy with
+one signature to answer: the Gate Captain (braces, then a huge shield-breaking
+sweep), the Fan Dancer (every dance stacks her damage; flurries hit three times),
+the Iron Abbot (a bell that Silences, high physical defense) and the
+Grandmaster. A boss stage's `reward` is equipment given on the first clear and
+shown on its gate card: the Gate captain's sabre, the Iron shield, the
+Seal-cutter and the Jade shield. Shields are items (`shields` in the catalog)
+that differ by price, a fixed shield amount at the start of each fight, and
+the shield's own Physical Defense and Qi Resistance, which protect only the shield; your
+own defense protects only your Life, and applies to whatever breaks through a
+shield. Higher-level and boss shields add one more bonus
+(Max Life, Max Qi or Speed). They do not scale with level. You start with none;
+the merchant sells the Wooden shield (Strength 9), Iron buckler (12) and
+Composite shield (14), the Forge-smith the Tower shield (Physical Defense) and Bronze mirror (little
+shield, high defense), the Silk Hermit the Spirit ward (Qi Resistance), the Rift the Rift-glass aegis, and the
+Human 10 and 20 bosses give the Iron and Jade shields. Enemies follow the same rule: their
+shields have no defense of their own and soak each blow whole, and an enemy's
+defense applies only to what breaks through to its Life.
+
+Gear sits in four equipment slots (`weapon`, `armour`, `shield`, `head` on
+`Player`) and an 8-slot bag (`bag`, `BAG_SIZE`) of owned items not being worn.
+Everyone starts with the Old knife (3 Physical damage) and nothing else; an
+empty weapon slot fights with `BARE_HANDS`. Armour and head gear (`armours`,
+`headGear`) add their Physical Defense and Qi Resistance to yours (they protect
+your Life, unlike a shield's) and may add Max Life, Max Qi or Speed, as shield
+bonuses do. The merchant sells the Silk robe (Qi), the Lamellar coat (heavy)
+and the Cloth headband (+2 Speed, +5 Max Qi). The Master Forge has two sellers:
+the Forge-smith (iron: blades, the mace, the Shieldbreaker, heavy shields) and
+the Silk Hermit, seated at the front (Qi gear: the Willow staff, Spirit orb,
+Spirit ward, Cloud-silk robe, Silk headband and Jade circlet). `shopStock` is
+keyed by seller id; the shop opens with the seller the player stands by
+(`sellerHere`). `progression.ts` holds the rules:
+`wear` swaps a bag item with whatever its slot held, `takeOff` needs a free bag
+slot, `sellItem` pays half the price (boss rewards, price 0, are keepsakes),
+and `dropTooHeavy` moves worn items to the bag when Strength falls (respec). A
+shop stops selling when the bag is full; a boss reward or a respec may still
+push it past eight. The first real victory gives the Balanced blade.
 
 Campaign EXP is 50 × suggested level, gold is 12 + 5 × suggested level. Three
 behavior archetypes and single/duo/shield variations generate the stage roster.
@@ -187,18 +281,16 @@ Weapon shops offer basic (25/65 gold), advanced (110/120 gold), and masterwork
 (250 gold) stock, with comparisons, ownership, and Strength checks. The first
 victory still awards the Balanced blade. Repeatable merchant-to-Library deliveries
 pay 35 gold once per parcel; portal rewards remain the primary income source.
-The Keeper at Entry offers unlimited full Life/Qi/Energy recovery for a flat
-5-gold fee. The full fee is waived if unaffordable, without taking the remaining
+The Keeper at Entry offers unlimited full Life and Qi recovery (not Energy) for
+a flat 5-gold fee. The full fee is waived if unaffordable, without taking the remaining
 gold; already-full or in-combat requests change nothing. The monk only saves.
-Old saves' lifetime restore counters are ignored and omitted from new saves.
 Food remains a separate partial-recovery option at the provision stand.
-The tonic station remains a separate free charge refill beside the seller.
+There is no refill station. All owned bottles refill free on return from gate
+fights; training leaves charges unchanged.
 
-Save v4 supersedes v3. It stores validated room, sequential portal clearance counts,
-active delivery/count, and ending state, plus player progression and equipment.
-v1–v3 migrate to Entry without inventing campaign clears from historical wins.
-Manual save/load is available in every room outside combat. Invalid saves remain
-untouched. Resume positions use the room's safe spawn rather than arbitrary saved
+Saves store the validated room, sequential portal clearance counts, active
+delivery/count, errand and ending state, plus player progression and equipment.
+Manual save/load is available in every room outside combat. Resume positions use the room's safe spawn rather than arbitrary saved
 coordinates. No SDK, autosave, or external assets were added.
 
 ## Class selection presentation
@@ -215,7 +307,7 @@ mark pops, the description fades in, and Begin journey glows once when it first
 becomes available. Cards rise in one after another on first arrival. Reduced
 motion turns all of this off. Keyboard and touch use the same flow; phones use two rows. World art
 remains independent. Balanced is now displayed as Wanderer; its stable save ID
-`balanced`, stats, and growth remain unchanged. Legacy saves need no migration.
+`balanced`, stats, and growth remain unchanged.
 
 Wuxia theme: Warrior (red), Cultivator (icy blue-white), Windstep (yellow),
 and Wanderer (jade), displayed in that order. Portraits use rough, bold brushwork
@@ -227,16 +319,13 @@ resource/class keys remain stable for save compatibility.
 The runtime carries and validates the shared tree's structural scaffold: a
 central Wanderer origin, specialist origins midway toward their edges, outward
 capstone space, bidirectional connections, free origin junctions, connected
-allocations, and mastery exclusivity support. Exact nodes and all move concepts
-remain placeholders. The old rank system still drives the playable prototype.
+allocations, and mastery exclusivity support. Technique nodes for every skill
+are in; the passive nodes between origins remain placeholders.
 **Skills** in the overworld dock opens the tree screen. It lays out every node
 with allocated, available, needs-a-point, and locked states, and a details panel
 shows the selected node's effects and the character's total tree bonuses.
-**Technique ranks** switches to the legacy rank list. Tree nodes spend the same
-Skill Point pool as ranks, so the initial point is never counted twice. A new
-character's single point already pays for the free starter rank, so the first
-tree point arrives at level 2. The Mentor respec refunds tree nodes together with
-ranks and stat choices.
+The first Skill Point arrives at level 2. The Mentor respec refunds tree nodes
+together with stat choices.
 Balance is measured with `npm run sim` (see [tools.md](tools.md)), not with
 tests; functional tests cover the topology, effects, content validation,
 command/event, preference, and persistence foundations.
@@ -285,12 +374,10 @@ every room in the table. Rooms not listed keep the placeholder floor.
 generating the remaining rooms is `docs/art-brief.md`.
 
 The Provision Hall (`potions`) uses local assets in `public/images/rooms/potions/`:
-`background.png`, `potion-table.png`, `food-table.png`, and `well.png`.
-The retained `well.png` asset now depicts a covered ceramic tonic urn on a wooden
-stand, with a bamboo dispenser and catch bowl, for the indoor free-refill station.
+`background.png`, `potion-table.png`, and `food-table.png`. The former tonic
+station has been removed from room data, interactions and shipped assets.
 The props retain transparency and are layered in front of seller characters.
-Potion seller is on the left, food seller on the right, tonic station near the
-potion stand. The market walking area begins at y=490, keeping the player in
+Potion seller is on the left and food seller on the right. The market walking area begins at y=490, keeping the player in
 front of counters while leaving all three exits reachable.
 
 The UI shows only what the immediate situation needs, and stays navigable by mouse
@@ -302,16 +389,148 @@ it; M/J/C/I/K and Esc still work directly; any click outside closes it).
 Character and Skill Tree buttons with badges appear bottom right only while stat
 choices or Skill Points are unspent. Interaction cards have a × close button.
 Two compact bottle slots with charge pips sit in the player panel under Life, Qi and Energy, keeping the bottom-centre doorway clear, showing Empty when a slot has no bottle; drinking is still a combat
-action. In combat the panel shows the turn, a Life/Qi strip (shield, Energy,
-guard and statuses only when present), target buttons only when two or more
-enemies live, the turn order when three or more fighters act, the latest log
-line, and the actions. Enemy Qi stays on the canvas because enemy moves cost Qi. Both potion slots always
+action. In combat the panel treats every word as weight: it shows the player's
+Qi and the actions, and almost nothing is written. An action button is a tile
+with its icon, its Qi cost and pips for bottle charges or uses left; its name,
+what it does and, when it cannot be used, why, appear in the detail line on
+hover, focus or long-press (a cost the player cannot pay also reads red). The
+target is the enemy marked on the field, chosen by clicking it or with the left
+and right arrow keys. Whose turn it is shows as a breathing gold ring under the
+player while they can act and in the greyed buttons otherwise; the turn title
+is kept for screen readers and shown only for Paused, Victory and Defeat. There
+is no turn-order line. The log and the menu are icon buttons. Both potion slots always
 appear: filled ones show charges and can be drunk even at full Life and Qi
 (potions may gain other effects); empty ones point to the potion seller. Pause
 and Retreat sit behind ☰ and the full log is collapsed. Hovering, focusing or
 long-pressing (touch) an action shows its details in place of the latest log line.
-Combat fits one screen: the battlefield takes the height the panel leaves, and its
-Life bars and labels are sized to stay legible when it shrinks. Victory and the end
+Conversations play like a visual novel. Talking to a character (the `dialogue`
+command, which is also the `dialogue` menu state, so pause, movement and Esc
+behave as for any menu) opens a box along the bottom of the room with the
+speaker's portrait at its left end and their name on a tab; a click anywhere,
+or E, Space or Enter, brings the next line, and the last click closes it. What
+people say lives in `content/dialogue.ts`: a `Talk` is a few lines, optionally
+ending in choices, each of which may run a scene command (`effect`, such as
+opening the Character screen or accepting a job) and lead into a further talk
+(`then`). `talks` maps a character's object id to a function of the world
+state, so lines can follow progress. `core/dialogue.ts` is the pure state
+(`beginTalk`, `advanceTalk`, `chooseTalk`) and `ui/dialogueBox.ts` the markup,
+including the portrait, which is drawn as SVG from the character's headband
+colour and held object, so a new speaker needs no art. When a choice is on
+offer its buttons stand in the middle of the screen (number keys pick one),
+the click-anywhere surface is left out, and a dim covers everything except the
+box, the choices and the top-right buttons (`ui/dialogue.css`). A new line
+types itself out word by word (`typedLine`, `WORD_SECONDS`). Punctuation
+pauses by itself: longer after the end of a sentence (`STOP_SECONDS`), shorter
+after a comma, colon or semicolon (`COMMA_SECONDS`). A `#` in a line adds a
+further brief pause (`PAUSE_SECONDS`) before the next word and is never shown. A
+click while a line is still typing shows the rest of it at once; the next
+click moves on. The scene keeps when the line began, so a redraw mid-line
+carries on from where the typing had reached. The Gate Guard
+beside the Human Gateway uses this: `gateGuardLines` has one two-line talk per
+stage, chosen by how many seals are broken, a greeting first, a welcome back
+second and from the third on a hint about the opponents behind the next seal
+(a unit test checks each hint against that stage's enemies). Just after each
+boss, at 5, 10 and 15 seals, a line from `gateGuardReactions` comes first: what
+he thinks of the player, which rises. Once he has come up to the Mentor's Loft
+he thanks the player for the errand, and asked again offers a cup. The Resting
+Swordsman on the mat in the same room speaks to the player's level instead:
+`talks` functions also receive a `TalkContext` (level, potion slots filled, and
+how often this speaker has been heard this session, which the scene counts).
+`swordsmanLines` covers potions at level 1, skill points at 2, Energy at 3,
+enemy intents at 4, the fifth-level bonus point and the Mentor's refund at 5,
+and a send-off after that; at level 1, asked again, he remarks on whether one
+potion slot is filled or both. He is burned out: the advice comes as
+critique and as what the last novice got wrong, in short plain sentences, and
+from level 5 he warms a little and encourages. When all twenty seals are
+broken he is replaced by `swordsman-rested` (the same `when` mechanism as the
+Gate Guard): turned to face the room, in the `lounge` pose with one leg
+stretched out, congratulating the player and saying that he sits because his
+leg was ruined behind the gate. His last line hints that the novices of his
+warnings were himself. Two talks set that up on the way: from ten seals and
+from fifteen he has something new to say, once a visit (`swordsmanTen`,
+`swordsmanFifteen`), a slip of "When I..." and then where the last novice
+fell. The ending talk closes with the `gift` effect: `swordGift()` in
+`core/world.ts` puts his sword (`SWORDSMAN_GIFT`, a weapon that is never sold)
+in the bag and sets `world.swordGiven`, which is what the talk and the
+sword on his mat go by; leaving the talk early changes nothing. Where two
+people in one room can be talked to (the Mentor and the Tea Lady), the one the
+player stands beside answers: a service command goes to whoever in reach
+offers it, and only otherwise walks the player to the first in the room who
+does. The Gate Guard's errand is the first quest built on this. `world.errand`
+steps through `none`, `carrying`, `answered` and `done`, and `errand()` in
+`core/world.ts` takes one step per call, each only in the room of the person
+concerned: once `ERRAND_FROM_SEALS` seals are broken the guard's talk becomes
+an offer (declining leads into his usual hint), accepting hands over his
+letter, the Tea Lady takes it and sends back an answer, and the guard pays
+`ERRAND_REWARD` gold for it. A choice's `errand` effect leaves the speaker's
+answer showing; a talk's own `effect` runs when its last line is clicked away,
+so leaving with Esc changes nothing. The Journey screen says what the player
+is carrying and for whom. The errand has a second half, hers: once the guard
+has paid, the Tea Lady asks for a flask of tea to be taken down to him
+(`flask`), and when he has it (`served`) her tea is free. She sells that tea
+through a choice in her talk (`tea()` in `core/world.ts`, `TEA_PRICE`): one cup
+at a time, and at the start of the next fight that is not practice
+`beginBattle` adds `TEA_BONUS` to Life and to Qi, over their limits if need
+be; recovery in a fight never takes that surplus away. Objects in a room may
+come and go with the world: an `Interactable` with `when` is present only
+while it holds, and `roomObjects(room, world)` is the list to draw, walk to
+and talk to (`nearestInteractable` and `serviceSpot` take the world too). The
+Gate Guard uses it: when every seal is broken and the flask delivered
+(`guardOffDuty`) he is gone from the gate and stands beside the Tea Lady in
+the Mentor's Loft, as the `guard-visit` object, without his spear.
+Combat fits one screen. On a desktop-shaped window (at least 1000 px wide and
+5:4 or wider) the battlefield fills the window, as rooms do, and no panel boxes
+it in: the panel is a clear sheet over the field. The actions float over the
+bottom edge as a centred row of tiles, on screen only while the player can act
+(they sink and fade as a turn is spent and return when the next one opens; a
+registered `--tiles` property carries the fade across panel re-renders). The
+log and the options menu are two icons in the top right corner and open
+downward. Life and Qi are bars on the field under the player, so the panel
+shows neither; training Energy is a small chip bottom left. An action's details
+show as a tag over the tile being hovered, focused or long-pressed, and an
+enemy's next move as a tag over its intent badge. Paused, Victory and Defeat
+stand as a title, a line and a button over a soft shade, not in a box.
+`battleLayout.ts` holds the
+battlefield heights and keeps everything a turn needs (intent badges, names,
+fighters, marks, Life and Qi bars) above those tiles. The field itself says what the
+panel used to (`ui/fieldMarks.ts`). An enemy's next move is a badge with no
+words: its icon is the kind of move, its size and a red rim say how hard it
+hits next to that enemy's ordinary blow (light, ordinary, heavy), pips count
+the blows, a small second icon shows what else it does (a status, a shield
+bite, a buff) and a clone mark means it is aimed at the shadow. Under each
+fighter a row of icon-and-number marks shows what is in play: shield, Qi for
+enemies that spend it, statuses with turns left, buff stacks, and the player's
+guard. An enemy's name shows under its Life bar, and only while the pointer is
+on that enemy; pointing at an enemy also names its next move, in the tag over
+its badge on a desktop and in the detail line otherwise. The stage
+plaque shows as the fight opens and fades after about two seconds.
+Blows report when they land on screen (`CharacterStage`'s `onLanded`):
+a critical hit pushes the whole stage in 3.5% toward its target for about
+0.4 s (the stage, HUD included, so markers over fighters stay on them; off
+with Screen shake or Reduce motion), and the blow that fells the last enemy
+plays at a third of the speed for 0.6 s. While the player's Life on screen
+is at or under a quarter, a red edge breathes round the field
+(`body.low-life`). Rooms breathe too (`RoomAtmosphere`): dust motes drift
+and glint in the air, each footstep raises a small puff, and a standing NPC
+on its own turns to look at a player who comes close, then back (meditating
+and working NPCs keep to their task).
+The game is 16:9 only: the stage is letterboxed to fit any window, centred,
+and every screen (rooms, shops, menus, fights) is drawn over it, so nothing
+reflows when screens change. Phones play in landscape; a phone held upright
+shows a rotate icon instead (`pointer: coarse` in portrait). The HUD scales with
+the square root of the stage's width over 1600 (`--ui-scale`, 0.6–1.25, set in
+`SliceScene`), so a phone's small stage keeps readable controls; shops and
+menus shrink to fit whole below a 1280-wide stage (`--panel-scale`, CSS
+`zoom`). The fight layout floats over the stage at every size
+(`floatingUi()` in `battleLayout.ts`). Damage shows on the field as it lands: `damageNotes.ts`
+turns each combat event into a short note with no words (the amount, a larger
+gold `12!` for a critical hit, a shield icon with what the shield soaked up, a
+wind icon for an avoided attack, a Life icon with `+30` for Life restored) and
+`FloatingNotes` floats it beside the fighter on the frame the blow connects. The damage event
+carries a `crit` flag for this. Enemy turns hand over as soon as the previous
+blow has landed (`CharacterStage.engaged`), without waiting for that fighter to
+recover and hop home, so a three-enemy round takes about five seconds rather
+than eight. Victory and the end
 of training summarise loot, pending EXP and a first clear. On return, EXP is
 applied and any level gains appear in one native modal dialog with Continue and
 Skill Tree buttons. The dialog shows gained points, stat increases and restored
@@ -331,7 +550,7 @@ used (a move is illegal without the Qi, after a one-and-done use, or at its
 buff cap). Move kinds: strike and qi hits (multi-hit, statuses including Weaken,
 shield-breaking), heal, guard, persistent stacking buffs, Qi drain, and rest.
 Heavy blows (×1.6 or more) target a summoned shadow first. Stacks, steps and
-one-and-done uses live on the fighter and reset with Retry prepared. All portal stages use
+one-and-done uses live on the fighter and reset when the fight ends. All portal stages use
 authored types (twelve Human, four Monster, four Rift); practice and training use
 generic types (brawler, qi-user, mender, ward). A type may revive once (`revive`),
 buff every ally (`buff.allies`), or regain shield after a move (`selfShield`).
@@ -344,8 +563,7 @@ Escalates for an uncapped buff, Drains Qi, Hits hard at ×1.2 damage, Quick at +
 Speed, Tough at ×1.3 Life).
 Exact stats and moves stay hidden. Combat supports up to three enemies
 (`game/battleLayout.ts` places them). Groups share Life (and starting shield) at 72% each in
-a pair and 48% in a trio, and damage at 70% and 30%. Encounter lists show the cleared count and the next stage; cleared Monster
-and Dark Rift stages follow as replays. The Character menu shows stat choices as
+a pair and 48% in a trio, and damage at 70% and 30%. Encounter lists show the cleared count and the next stage. The Character menu shows stat choices as
 buttons while some wait, otherwise just the stats, and the respec section only
 upstairs. Notices fade after about four seconds. A new game shows a key-cap
 walking hint (WASD, arrows, or a click; a tap icon on touch) until the player first
@@ -375,6 +593,19 @@ Reusable room dressing uses `RoomProp.shared` to resolve files from
 pulse; the scene stops their clock on pause, hides them during combat, and
 cleans them up on shutdown. Reduced motion leaves the original static art.
 
-Shop markup lives in `game/ui/shops.ts`. Purchases, food and bottle assignment
-still use the existing commands. Numbered equipped slots stay at the top of the
-potion shop; item rows keep stats, prices and actions in consistent columns.
+Shop markup lives in `game/ui/shops.ts`. An equipment shop is a centred panel:
+the stock on the left in square tiles (icon and price, a row each for weapons,
+shields, armour and head gear), your gear on the right (`gearPanel` in
+`game/ui/gear.ts`: equipment slots, the bag and a sell slot). The Equipment menu
+shows the same `gearPanel` without the sell slot. Clicking a bag item puts it
+on, a worn one takes it off; dragging (`gearDrag`) does the same, and onto the
+sell slot asks to sell. Clicking the sell slot arms it, so the next item clicked
+is offered instead. Hovering or focusing any tile or slot shows its stats in a
+`.float-info` box on `document.body`, so the panel's scrolling never clips it.
+Food and
+potions use a full table view with separate inspect and transaction buttons.
+`foodSelected` and `potionSelected` are transient presentation state. Inspecting
+does not change player resources. Purchases, food and bottle assignment still
+use the existing commands, proximity rules and save format. Numbered equipped
+slots stay at the top of the potion screen. Closing or pressing Escape returns
+to the room. Both table layouts retain native keyboard and touch controls.

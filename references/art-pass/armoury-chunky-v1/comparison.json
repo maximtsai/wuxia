@@ -1,0 +1,15 @@
+{
+  "viewport": {
+    "width": 1600,
+    "height": 900
+  },
+  "playerPosition": {
+    "x": 800,
+    "y": 700
+  },
+  "positionMethod": "Test-browser response override of jumpSession only; game files unchanged.",
+  "room": "merchant",
+  "title": "Armoury",
+  "before": "before/in-game.png",
+  "after": "after/in-game.png"
+}

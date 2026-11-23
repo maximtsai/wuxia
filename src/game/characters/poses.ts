@@ -1,6 +1,17 @@
 import type { ClassId } from '../../content/phase2';
 import { smooth } from './kinematics';
-import { applyKeys, isKeyed, keyedDuration, type KeyedMotion } from './strikes';
+import {
+  applyKeys,
+  contactTimes,
+  fixedDuration,
+  isKeyed,
+  isStrike,
+  keyedDuration,
+  READY_ARMS,
+  strikeTiming,
+  travelWindow,
+  type KeyedMotion,
+} from './strikes';
 
 type PosedMotion =
   | 'idle'
@@ -13,6 +24,7 @@ type PosedMotion =
   | 'qi'
   | 'defeat'
   | 'meditate'
+  | 'lounge'
   | 'watch'
   | 'read'
   | 'work'
@@ -26,12 +38,13 @@ const motionDuration: Record<PosedMotion, number> = {
   ready: Infinity,
   walk: Infinity,
   run: Infinity,
-  hit: 0.4,
+  hit: 0.55,
   guard: 1.0,
   drink: 1.4,
   qi: 1.25,
   defeat: 1.1,
   meditate: Infinity,
+  lounge: Infinity,
   watch: Infinity,
   read: Infinity,
   work: Infinity,
@@ -109,7 +122,8 @@ const runGait = (stride: number): Gait => {
     front: 24 + 8 * s,
     back: 40 + 6 * s,
     duty: 0.4 - 0.08 * s,
-    lift: 30 + 16 * s,
+    // A light jog: the knees come up only a little.
+    lift: 23 + 10 * s,
     skew: 0.62,
     land: 0.4,
   };
@@ -183,6 +197,50 @@ export type Foot = { x: number; y: number; toe: number };
 /** Explicit hip/knee angles, for folded poses the two-bone solver cannot reach. */
 export type LegAngles = { thigh: number; shin: number };
 
+/**
+ * Fraction of the guard at which the blow it answers lands. The stage starts
+ * a block this long (0.12 s of the one-second motion) before the impact.
+ */
+export const GUARD_LEAD = 0.12;
+/** Seconds a struck fighter is frozen on the contact before the recoil. */
+export const HIT_STOP = 0.045;
+
+/**
+ * Moments a motion kicks up dust, in seconds from its start: `where` is the
+ * foot that drove or landed, both, the whole body, or a distance ahead of the
+ * root for a blow that reaches the ground; `size` scales the puff.
+ */
+export type GroundCue = {
+  at: number;
+  where: 'near' | 'far' | 'both' | 'body' | number;
+  size: number;
+};
+export function groundCues(motion: Motion, hits = 1): GroundCue[] {
+  if (isStrike(motion)) {
+    const { stop, follow } = strikeTiming[motion];
+    return contactTimes(motion, hits).map((c): GroundCue => {
+      // The lead foot stamps as the blow lands; the heavy cut and the ground
+      // slam also throw dust up where they come down.
+      if (motion === 'chop')
+        return { at: c + stop + follow * 0.6, where: 105, size: 1.2 };
+      if (motion === 'burst') return { at: c, where: 78, size: 1.6 };
+      return { at: c, where: 'near', size: motion === 'thrust' ? 1 : 0.7 };
+    });
+  }
+  if (motion === 'dash' || motion === 'retreat') {
+    const { start, end } = travelWindow[motion],
+      length = fixedDuration[motion],
+      size = motion === 'dash' ? 1 : 0.7;
+    return [
+      { at: start * length, where: 'both', size: size * 0.9 },
+      { at: end * length, where: 'both', size: size * 1.1 },
+    ];
+  }
+  if (motion === 'hit') return [{ at: HIT_STOP, where: 'far', size: 0.7 }];
+  if (motion === 'defeat')
+    return [{ at: motionDuration.defeat * 0.64, where: 'body', size: 1.5 }];
+  return [];
+}
 /** Arms hanging at the sides, as when standing about or mid-gesture. */
 const RELAXED = {
   near: { upper: 8, lower: -10 },
@@ -215,8 +273,11 @@ export function samplePose(
     /** Near shoulder pushed forward by this much; the near hip counter-rotates. */
     twist: 0,
     arms: {
-      near: { upper: -32 - stance * 0.4, lower: -88 } as Limb,
-      far: { upper: 2, lower: -105 } as Limb,
+      near: {
+        upper: READY_ARMS.near.upper - stance * 0.4,
+        lower: READY_ARMS.near.lower,
+      } as Limb,
+      far: { ...READY_ARMS.far } as Limb,
     },
     feet: {
       near: { x: 24 + stance * 0.2, y: GROUND, toe: 0 } as Foot,
@@ -227,9 +288,15 @@ export function samplePose(
       } as Foot,
     },
     cloth: Math.sin(time * 1.8 + 0.6) * 1.2,
-    wrist: -8,
+    wrist: READY_ARMS.wrist,
     slash: 0,
     glow: 0,
+    /** Squash and stretch: extra arm and torso length, as fractions. */
+    stretch: 0,
+    squash: 0,
+    /** Wind-up tells: qi drawn toward the hands, and a glint on the weapon. */
+    charge: 0,
+    glint: 0,
     bottle: false,
     palm: false,
     alpha: 1,
@@ -284,7 +351,8 @@ export function samplePose(
       p.head = 7;
       p.lean = 5;
       p.arms.near = { upper: -50, lower: -45 };
-      p.arms.far = { upper: 15, lower: 50 };
+      // The other hand is held low toward the work, not out behind him.
+      p.arms.far = { upper: -20, lower: -30 };
     } else if (motion === 'instruct') {
       p.arms.near = { upper: -38, lower: -65 };
       p.arms.far = { upper: 9, lower: -75 };
@@ -394,41 +462,59 @@ export function samplePose(
       strikeY +
       RUN_BOUNCE *
         (Math.cos(Math.PI * 4 * (cycle - low)) - Math.cos(Math.PI * 4 * low));
-    p.lean = 9 + 6 * s;
+    p.lean = 6 + 4 * s;
     p.spine = 2;
     p.head = -(p.lean + p.spine) * 0.7;
-    // Elbows stay near a right angle and pump from the shoulder: the fist
-    // comes up toward the chin in front and back to the hip behind.
-    const pump = 28 + 12 * s;
-    p.arms.near = { upper: -8 + swing * pump, lower: -90 + swing * 12 };
-    p.arms.far = { upper: -8 - swing * pump, lower: -90 - swing * 12 };
+    // Relaxed arms for a light jog: elbows loosely bent, a small swing from
+    // the shoulder rather than a sprinter's pump.
+    const pump = 13 + 5 * s;
+    p.arms.near = { upper: -6 + swing * pump, lower: -72 + swing * 6 };
+    p.arms.far = { upper: -6 - swing * pump, lower: -72 - swing * 6 };
     p.wrist = -30;
     p.cloth = Math.sin(cycle * Math.PI * 4 - 0.5) * 5 - 5;
   } else if (motion === 'hit') {
-    // The blow lands fast and the body gives way from the chest: head and
-    // shoulders snap back, the arms are thrown open, the rear foot catches.
+    // The blow freezes the fighter for `HIT_STOP`, the same few frames the
+    // attacker holds its contact pose, then throws the body back within a
+    // couple more: head and chest snap away, the arms fly open, the lead foot
+    // comes off the floor and the rear foot catches. The recoil hangs before
+    // the guard returns.
+    const since = clamp01((time - HIT_STOP) / (motionDuration.hit - HIT_STOP));
     const recoil =
-      phase < 0.22 ? smooth(phase / 0.22) : 1 - smooth((phase - 0.22) / 0.78);
-    p.x = -recoil * 11;
-    p.y += recoil * 5;
-    p.lean -= recoil * 15;
-    p.spine = -recoil * 9;
-    p.head -= recoil * 11;
-    p.arms.near.upper -= recoil * 22;
-    p.arms.near.lower += recoil * 38;
-    p.arms.far.upper += recoil * 26;
-    p.arms.far.lower += recoil * 45;
-    p.feet.far.x -= recoil * 7;
-    p.cloth -= recoil * 5;
+      (1 - (1 - clamp01(since / 0.12)) ** 3) *
+      (1 - smooth((since - 0.42) / 0.58));
+    p.x = -recoil * 16;
+    p.y += recoil * 7;
+    p.lean -= recoil * 21;
+    p.spine = -recoil * 12;
+    p.head -= recoil * 15;
+    p.arms.near.upper -= recoil * 28;
+    p.arms.near.lower += recoil * 46;
+    p.arms.far.upper += recoil * 32;
+    p.arms.far.lower += recoil * 52;
+    p.feet.near.y -= recoil * 5;
+    p.feet.near.toe = -recoil * 14;
+    p.feet.far.x -= recoil * 9;
+    p.cloth -= recoil * 6;
+    p.squash = -recoil * 0.1;
+    p.stretch = recoil * 0.08;
   } else if (motion === 'guard') {
-    // Sink behind a high block: lead forearm upright before the face, rear
-    // forearm across the chest, chin tucked.
-    reach({ upper: -72, lower: -98 }, { upper: -38, lower: -104 }, hold);
-    p.y += hold * 6;
-    p.lean -= hold * 6;
-    p.spine -= hold * 2;
-    p.head += hold * 5;
-    p.wrist += hold * 18;
+    // Snap up into a high block: lead forearm upright before the face, rear
+    // forearm across the chest, chin tucked. The blow arrives `GUARD_LEAD`
+    // in and jolts the whole stance back before it settles.
+    const up =
+      (1 - (1 - clamp01(phase / GUARD_LEAD)) ** 3) *
+      (1 - smooth((phase - 0.75) / 0.25));
+    const since = (phase - GUARD_LEAD) / 0.3,
+      jolt = since >= 0 && since < 1 ? (1 - since) ** 2 : 0;
+    reach({ upper: -72, lower: -98 }, { upper: -38, lower: -104 }, up);
+    p.x = -jolt * 9;
+    p.y += up * 6 + jolt * 4;
+    p.lean -= up * 6 + jolt * 7;
+    p.spine -= up * 2 + jolt * 3;
+    p.head += up * 5 + jolt * 4;
+    p.feet.far.x -= jolt * 5;
+    p.squash = -jolt * 0.08;
+    p.wrist += up * 18;
   } else if (motion === 'drink') {
     // Bottle to the lips, head tipped back.
     p.arms.near.upper += (-67 - p.arms.near.upper) * hold;
@@ -450,6 +536,7 @@ export function samplePose(
     p.head += gather * 7 - lift * 8;
     p.palm = hold > 0.5;
     p.glow = hold * (0.45 + 0.4 * lift);
+    p.charge = Math.max(0, gather);
     p.cloth -= lift * 5;
   } else if (motion === 'meditate') {
     // Seated cross-legged: hips on the floor, thighs forward along it and
@@ -468,6 +555,25 @@ export function samplePose(
     // Hands rest on the thighs, just short of the knees.
     p.arms.near = { upper: -13, lower: -38 };
     p.arms.far = { upper: -2, lower: -56 };
+    p.cloth = breathe * 0.8;
+  } else if (motion === 'lounge') {
+    // Sitting at ease: one leg folded under as in the seated pose, the other
+    // stretched out along the floor in front, the body leaning back on one
+    // arm. Leg angles are set directly, as for the seated pose.
+    p.y = 88;
+    p.lean = -11; // back, onto the arm behind
+    p.spine = 3;
+    p.head = 8 + breathe * 0.5; // level again, looking ahead
+    p.breath = breathe * 1.6;
+    p.legs = {
+      near: { thigh: -84, shin: 4 },
+      far: { thigh: -86, shin: 170 },
+    };
+    p.feet.near.toe = -70; // toes up
+    p.feet.far.toe = 20;
+    // One hand on the outstretched thigh; the other props him up behind.
+    p.arms.near = { upper: -22, lower: -34 };
+    p.arms.far = { upper: 34, lower: 6 };
     p.cloth = breathe * 0.8;
   } else if (motion === 'defeat') {
     // Staggers back off the blow, the knees give, and the body drops onto its

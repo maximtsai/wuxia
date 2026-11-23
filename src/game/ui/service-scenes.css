@@ -1,0 +1,472 @@
+/* A close-up table takes the place of a shop list. Text stays native HTML. */
+.game-brand {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.game-brand > .ui-sprite {
+  --sprite-size: 48px;
+}
+.game-brand p {
+  margin: 0 0 4px;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+.overworld #interface > .service-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #241e16;
+  color: var(--text);
+  pointer-events: auto;
+}
+.overworld
+  #interface:has(.service-scene)
+  > :is(.player-hud, .room-title, .world-tools, .world-dock, .return-summary) {
+  display: none;
+}
+.service-scene-head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 15px 22px;
+  background: #1d1e1a;
+  border-bottom: 2px solid #a88a5f;
+}
+.service-scene-head h2 {
+  margin: 2px 0 0;
+  font:
+    34px / 1.15 'Marcellus',
+    Georgia,
+    serif;
+}
+.service-scene-head > div > small {
+  font-size: 13px;
+  letter-spacing: 0.09em;
+  color: var(--text-muted);
+}
+.service-vitals {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-left: auto;
+  font-size: 24px;
+}
+.service-vitals > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.service-vitals .ico {
+  --sprite-size: 28px;
+  margin: 0;
+}
+.service-wallet {
+  color: var(--gold);
+  font-size: 24px;
+  font-weight: 700;
+}
+.service-wallet .ico {
+  --sprite-size: 26px;
+}
+#interface .service-scene-head > button {
+  font-size: 19px;
+}
+.service-table {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 260px;
+  container-type: inline-size;
+  background: #b7793a var(--service-table-image) center / 100% 100% no-repeat;
+}
+#interface button.table-item,
+#interface button.table-item:is(:hover, :focus-visible, :active) {
+  position: absolute;
+  left: var(--item-x);
+  top: var(--item-y);
+  width: 17cqw;
+  max-width: 255px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 0;
+  border-image: none;
+  background: none;
+  box-shadow: none;
+  color: #2c2015;
+  text-align: center;
+}
+#interface button.table-item:focus-visible {
+  outline: none;
+}
+.table-item .table-object {
+  display: block;
+  --sprite-size: min(17cqw, 255px);
+  margin: 0 auto;
+  transition: transform 0.15s ease-out;
+}
+.table-bottle .table-object {
+  --sprite-size: min(8cqw, 112px);
+}
+/* Seven bottles share the table, so each takes a narrower spot. */
+#interface button.table-item.table-bottle {
+  width: 14cqw;
+}
+.table-item-label {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 4px auto 0;
+  padding: 6px 11px 8px;
+  border: 1px solid transparent;
+  border-image: var(--ui-paper) 28 fill / 7px / 0 stretch;
+  font-size: clamp(14px, 1.5cqw, 22px);
+  line-height: 1.35;
+}
+.table-item-label strong {
+  display: block;
+  font-weight: 650;
+}
+.table-item-label > span {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.9em;
+}
+.table-item-label .gold-amount {
+  display: inline-flex;
+}
+.table-item.is-selected .table-item-label,
+.table-item:focus-visible .table-item-label {
+  border-image: var(--ui-primary) 28 fill / 7px / 0 stretch;
+  color: #fff0cf;
+}
+.table-item:is(:hover, :focus-visible, .is-selected) .table-object {
+  transform: translateY(-5px);
+}
+/* Your two bottles: square combat-style slots above the table. */
+.carried-slots {
+  position: absolute;
+  top: 3%;
+  left: 50%;
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  transform: translateX(-50%);
+}
+.carried-row {
+  display: flex;
+  gap: 14px;
+}
+.carried-slot,
+#interface button.carried-slot {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  width: clamp(64px, 8.5cqw, 112px);
+  aspect-ratio: 1;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid transparent;
+  border-image: var(--ui-button) 28 fill / 9px / 0 stretch;
+  background: none;
+  box-shadow: none;
+  filter: drop-shadow(0 4px 6px #0008);
+  transition:
+    transform 0.12s ease,
+    filter 0.2s ease;
+}
+.carried-slot .bottle-art {
+  --sprite-size: clamp(30px, 4.2cqw, 56px);
+}
+.carried-slot .pips {
+  gap: 3px;
+}
+.carried-slot .pips i {
+  width: 8px;
+  height: 8px;
+}
+.carried-slot.empty .bottle-art {
+  opacity: 0.4;
+}
+/* Choosing which bottle to replace, or dragging onto one: the slots glow. */
+#interface button.carried-slot.is-choosing,
+.potion-table.is-dragging .carried-slot {
+  cursor: pointer;
+  animation: slot-glow 1.1s ease-in-out infinite alternate;
+}
+#interface button.carried-slot.is-choosing:is(:hover, :focus-visible),
+.carried-slot.is-drop-target {
+  transform: translateY(-4px) scale(1.06);
+  border-image-source: var(--ui-button-hover);
+}
+@keyframes slot-glow {
+  from {
+    filter: drop-shadow(0 0 4px #f2d58a88);
+  }
+  to {
+    filter: drop-shadow(0 0 16px #f2d58a);
+  }
+}
+.carried-hint {
+  margin: 0;
+  padding: 6px 14px;
+  background: #171a14e6;
+  color: #f2d58a;
+  font-size: 19px;
+  white-space: nowrap;
+}
+#interface .carried-slots > button[data-command='shop-cancel'] {
+  font-size: 16px;
+}
+/* Draughts and carried bottles can be dragged, by touch too. */
+.table-bottle,
+.carried-slot.has-bottle {
+  touch-action: none;
+}
+.carried-slot.has-bottle {
+  cursor: grab;
+}
+.carried-slot.is-dragging .bottle-art {
+  opacity: 0.35;
+}
+/* A carried bottle dragged off its slot can be set back on the table. */
+.potion-table.is-dragging-slot::after {
+  content: '';
+  position: absolute;
+  inset: 34% 2% 6%;
+  border: 3px dashed #f2d58a66;
+  border-radius: 12px;
+  pointer-events: none;
+}
+.potion-table.is-dragging-slot.is-drop-target::after {
+  border-color: #f2d58a;
+  background: #f2d58a1a;
+}
+.potion-table.is-dragging-slot .carried-slot:not(.is-dragging) {
+  animation: slot-glow 1.1s ease-in-out infinite alternate;
+}
+/* The bottle flying from the table into its slot. */
+.bottle-flight {
+  position: fixed;
+  z-index: 60;
+  pointer-events: none;
+  transform-origin: center;
+  filter: drop-shadow(0 8px 10px #000a);
+}
+.bottle-flight .ui-sprite {
+  --sprite-size: var(--flight-size);
+}
+/* What a draught does, on hover, focus or long-press: the combat info box. */
+.overworld #interface .shop-info {
+  position: absolute;
+  z-index: 6;
+  display: none;
+  width: 320px;
+  max-width: calc(100% - 20px);
+  margin: 0;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.overworld #interface .shop-info.showing-detail {
+  display: block;
+}
+.shop-info > .combat-detail {
+  display: grid;
+  gap: 7px;
+  padding: 13px 15px;
+  background: #181a14f7;
+  border: 1px solid #a18e69;
+  border-radius: 2px;
+  box-shadow: 0 5px 18px #0008;
+  text-align: left;
+  color: var(--text);
+}
+.shop-info .detail-effect,
+.shop-info .detail-meta {
+  font-size: 15px;
+}
+.table-bottle[data-owned] .table-item-label > span {
+  color: #3f6b39;
+  font-weight: 700;
+}
+.table-bottle[data-owned]:is(.is-selected, :focus-visible)
+  .table-item-label
+  > span {
+  color: #d8f0c8;
+}
+.table-item.is-dragging .table-object {
+  opacity: 0.35;
+}
+.bottle-ghost {
+  position: fixed;
+  z-index: 60;
+  pointer-events: none;
+  transform: translate(-50%, -60%) rotate(-6deg);
+  filter: drop-shadow(0 8px 10px #000a);
+}
+.bottle-ghost .ui-sprite {
+  --sprite-size: 72px;
+}
+/* Dragging never selects label text. */
+.potion-table {
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* The buy question, over a dimmed table. */
+.shop-popup {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  background: #0f0d0a99;
+  animation: popup-in 0.16s ease-out both;
+}
+.shop-popup-card {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: min(460px, 88%);
+  padding: 22px 26px 20px;
+  border: 1px solid transparent;
+  border-image: var(--ui-panel, var(--ui-button)) 28 fill / 12px / 0 stretch;
+  background: #1d1e1a;
+  text-align: center;
+  font-size: 18px;
+}
+.shop-popup-art {
+  --sprite-size: 84px;
+}
+.shop-popup-card h3 {
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  font:
+    28px / 1.2 'Marcellus',
+    Georgia,
+    serif;
+}
+.shop-popup-card .shop-stats {
+  justify-content: center;
+  font-size: 18px;
+}
+.shop-popup-card .shop-stats .ico {
+  --sprite-size: 24px;
+}
+.shop-popup-card p {
+  margin: 4px 0 0;
+  font-size: 20px;
+}
+.shop-popup-short {
+  color: #f08a6c;
+  font-size: 16px;
+}
+.shop-popup-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 6px;
+}
+#interface .shop-popup-actions button {
+  font-size: 18px;
+  min-height: 48px;
+  padding: 8px 20px;
+}
+@keyframes popup-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .carried-slot,
+  #interface button.carried-slot.is-choosing,
+  .potion-table.is-dragging .carried-slot,
+  .shop-popup {
+    animation: none;
+    transition: none;
+  }
+}
+.reduced-motion .carried-slot,
+.reduced-motion #interface button.carried-slot.is-choosing,
+.reduced-motion .potion-table.is-dragging .carried-slot,
+.reduced-motion .shop-popup {
+  animation: none;
+  transition: none;
+}
+.service-detail {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr auto;
+  align-items: center;
+  gap: 24px;
+  flex: 0 0 auto;
+  padding: 16px 24px;
+  border-top: 2px solid #a88a5f;
+  background: #1d1e1a;
+}
+.service-detail h3 {
+  margin: 0 0 5px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  font:
+    28px / 1.2 'Marcellus',
+    Georgia,
+    serif;
+}
+.service-detail p,
+.service-detail small {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.service-detail .shop-stats {
+  font-size: 18px;
+  margin: 0 0 8px;
+}
+.service-detail .shop-stats .ico {
+  --sprite-size: 26px;
+}
+.service-actions {
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+}
+.service-actions > strong {
+  color: var(--gold);
+  font-size: 19px;
+}
+.service-actions > div {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.service-feedback {
+  flex: 0 0 auto;
+  min-height: 26px;
+  margin: 0;
+  padding: 4px 24px 8px;
+  background: #1d1e1a;
+  color: var(--gold);
+  font-size: 15px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .table-item .table-object {
+    transition: none;
+  }
+}
+.reduced-motion .table-item .table-object {
+  transition: none;
+}

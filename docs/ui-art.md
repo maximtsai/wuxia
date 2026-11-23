@@ -8,22 +8,26 @@ Follow [Writing style](writing-style.md) for player-facing copy, labels and punc
 
 The game loads all static UI artwork from one shared atlas:
 
-- `public/images/ui/ink-ui.png`: 82 sprites in a transparent 1024×1136 sheet.
+- `public/images/ui/ink-ui.png`: 132 sprites in a transparent 1024×2032 sheet.
 - `public/images/ui/ink-ui.json`: named frame rectangles, sizes and slice guides;
   compatible with Phaser's JSON atlas frame format.
 
-Editable SVG shapes and palette live in `scripts/ui/ink-art.mjs`. Rebuild with
+Editable SVG shapes, palette and generated artwork references live in
+`scripts/ui/ink-art.mjs` and `scripts/ui/service-art.mjs`. Rebuild with
 `npm run art:ui`. The exporter uses Playwright's Chromium, or installed Chrome
 when Chromium is unavailable. The vector sheet is also exported to
-`references/ui/atlas/ink-ui.svg` for inspection. No AI generation is used for
-these production sprites; they are deliberately authored vector shapes based
-on the approved concept.
+`references/ui/atlas/ink-ui.svg` for inspection. It embeds the five dish PNGs
+and the two generated potion masters in `references/service-scenes/` as well as
+the Merchant and Master Forge equipment artwork in `references/ui/atlas/`.
+The exporter crops the eight draughts, seven Merchant stock items, eight
+Master Forge stock items, and Old Knife into their existing atlas frames.
+The empty bottle and charge pips use vector shapes.
 
 The sheet contains shared panel/HUD/menu frames, normal/hover/pressed/disabled
 buttons, primary button states, a paper label, resource and potion frames, a red
-brush selection, divider, resource/navigation/technique icons, five bottle and
-charge-bead colours, four class portrait badges, six distinct weapon images and
-a buckler. Status symbols cover Burn, Silence, Weaken, Shield, Guard, damage buffs
+brush selection, divider, resource/navigation/technique icons, eight draughts,
+charge beads, four class portrait badges, weapons and shields.
+Status symbols cover Burn, Silence, Weaken, Shield, Guard, damage buffs
 and defense buffs. No text is baked in.
 
 Shop headings, purchase buttons and equipment controls use the same item images.
@@ -77,20 +81,62 @@ returning clears queued cues and old effects. No third-party audio is loaded.
 Desktop docking follows the game viewport. Mobile keeps its inset layout,
 wraps long room names, and retains accessible touch controls. Bottle beads are
 the only visible charge indicator in the HUD; exact counts remain in the focus
-label and tooltip. Combat potion buttons retain their numeric counts.
+label and tooltip. Combat potions use matching coloured charge beads; inspection
+and accessible descriptions retain exact counts.
 
 ## Visual polish
 
 Combat selection uses the existing cinnabar brush sprite beneath the selected
-enemy and a small pointer above their head. Battlefield Life bars use the HUD's
-ink frame, inset red fill, bold centred numbers and Life icon. Encounter titles
+enemy and a small pointer above their head. Battlefield Life and Qi bars are
+ink bars (`scenes/inkBar.ts`): a frame leaning 22 degrees, drawn by hand in
+warm brown ink with a cream line inside it and an emblem cell (a heart or a
+swirl) at its left end, and brushed red or blue paint for the fill. The frame
+and the paint are generated sprites with real transparency, the frame's
+window clear so the paint shows through: masters `life-frame`, `life-fill`,
+`qi-frame` and `qi-fill` in `references/ui/bars`, with the prompt that made
+them (`codex-prompt.txt`) and the mockup they follow. `scripts/ui/ink-art.mjs`
+enters them on the atlas as `bar-life`, `bar-qi` and their `-paint` pieces at
+twice the size shown. The game shows each as a three-slice, so the leaning
+ends keep their shape at any width, lays the paint under the frame, covers the
+spent part in the frame's brown, and writes the value in cream italic digits
+(Noto Sans at weight 800, slightly condensed on its width axis, so no extra
+font). For about 0.7 seconds after a blow a pale chunk shows what it took,
+then fades; reduced motion leaves it out. The player's Qi bar is shorter and
+slimmer than Life and sits under it. `inkBar.ts` holds each window's measured
+position and lean, taken from the master's transparency; measure again if a
+master is regenerated. An earlier hard-edged take, `scenes/slashBar.ts`, is
+kept unused while the look is being settled. Encounter titles
 use the parchment label and Marcellus face. Intent cards use shared button frames
-and icons; on phones their readable text moves to the combat panel.
+and icons. On small landscape stages, native cards under the enemies show names,
+Life and intent badges. The player's Life and Qi remain readable in a compact
+resource block. The 16:9 stage and portrait rotate prompt are retained.
 
-Potion, food and equipment shops share item rows with an image, useful stats,
-coin price and action column. The potion shop keeps both equipped bottles at the
-top with numbered slots, exact charges and beads. Keyboard focus starts with an
-available purchase rather than a clear-slot control.
+The combat action row groups Attack with learned techniques and separates the two
+potions. It stays visible but dims during enemy turns. Small stages keep Attack
+and potions in place and scroll excess techniques horizontally. Each technique
+has its own silhouette in the shared UI atlas. Hover, focus or a touch hold shows
+its name, practical use, rules, cost and target. Enemy inspection explains the
+announced move's additional effects without forecasting damage. Holding never
+uses an action; a dismissible first-use hint explains the gesture. Inspection
+cards stay within the stage and clear on resize. Turn cues respect reduced motion.
+
+Equipment uses compact item rows. Food and potions use full table scenes, with
+five plated dishes or bottle silhouettes placed on a wooden counter. Inspecting
+an item updates its effects, coin price and explicit Eat, Buy or Equip controls
+without spending resources. Both equipped bottles remain visible with numbered
+slots, exact charges and beads. Phone layouts arrange the objects in two rows.
+The table backdrop is `public/images/services/table.png`; its darker wall keeps
+attention on the items. The original bright version remains in
+`references/service-scenes/table-before.png`.
+
+Every draught has its own silhouette everywhere, including the HUD and combat
+controls; the Vicious draught is a jagged diamond flask. `foodFrames`, `potionFrames` and `potionPips` provide
+the shared mappings. The five plated dishes use generated transparent PNG masters
+in `references/art-pass/food-generated-v1/after/`, packed into the shared atlas at
+256×200 by `npm run art:ui`. Their original vector source and atlas remain in
+`references/art-pass/food-generated-v1/before/`. Bottles remain vector art. Both
+scale down for smaller uses. The title emblem uses the same vector
+master as `public/favicon.svg`, which is also exported by `npm run art:ui`.
 
 Four small barracks props are hand-authored flat drawings: a kit bench, mess
 crate, travel bundle and scroll basket. Transparent PNGs live under
@@ -98,6 +144,9 @@ crate, travel bundle and scroll basket. Transparent PNGs live under
 `references/room-details/`. Rebuild them with
 `node scripts/build-room-details.mjs`. They add no ground shadows, and the
 existing room backgrounds remain the source of the warm palette.
+The same exporter also supplies the Monster Gate portal and training posts.
+All 13 connected rooms now have backgrounds. Monster Gate's portal stands to the
+right of its central passage so the doorway to training stays clear.
 
 `RoomAtmosphere` adds faint lantern flicker, small furnace flames and a slow rift
 pulse. Motion stops while paused, is disabled for reduced motion, and hides during

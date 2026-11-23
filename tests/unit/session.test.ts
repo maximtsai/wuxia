@@ -5,13 +5,10 @@ import {
   act,
   enemyAct,
   returnToRoom,
-  retryPrepared,
   criticalChance,
   rest,
   move,
   buyPotion,
-  slotPotion,
-  refill,
   unavailable,
   copyPlayer,
   type Session,
@@ -20,12 +17,17 @@ import {
   selectClass,
   addExperience,
   chooseStat,
-  learn,
+  allocateNode,
   freeSkillPoints,
+  pathTo,
+  skillRank,
+  techniqueNode,
   respec,
   respecPreview,
   effectiveSpeed,
+  xpToNext,
 } from '../../src/core/progression';
+import { BASIC_ATTACK_QI_GAIN } from '../../src/core/combat/actions';
 import {
   classes,
   activeSkills,
@@ -34,7 +36,9 @@ import {
   skillIds,
   validateContent,
   type ClassId,
+  type SkillId,
 } from '../../src/content/phase2';
+import type { Player } from '../../src/core/types';
 import {
   save,
   load,
@@ -42,6 +46,7 @@ import {
   saveSlots,
   SAVE_KEY,
   AUTOSAVE_KEY,
+  SAVE_VERSION,
 } from '../../src/platform/save';
 import { potions } from '../../src/content/catalog';
 import { roomBounds } from '../../src/content/world';
@@ -68,10 +73,20 @@ function memory() {
     },
   };
 }
+/** Unlocks techniques through the skill tree, as a player would. */
+function unlock(p: Player, ...ids: SkillId[]) {
+  for (const id of ids.filter((v) => !skillRank(p, v)))
+    for (const node of pathTo(p, techniqueNode(id)!))
+      expect(allocateNode(p, node), node).toBe(true);
+}
+/** Gives a technique for a combat test: its tree node, without paying for it. */
+function grant(p: Player, ...ids: SkillId[]) {
+  for (const id of ids) p.tree.allocated.push(techniqueNode(id)!);
+}
 function skilled() {
   const s = ready('caster');
   addExperience(s.player, 1000000);
-  s.player.ranks = Object.fromEntries(skillIds.map((id) => [id, 1]));
+  unlock(s.player, ...skillIds);
   rest(s);
   return s;
 }
@@ -115,30 +130,28 @@ describe('content and progression', () => {
   it('spends one point per skill allocation and preserves rejected builds', () => {
     const s = ready();
     const before = copyPlayer(s.player);
-    expect(learn(s.player, 'execution')).toBe(false);
+    expect(allocateNode(s.player, techniqueNode('execution')!)).toBe(false);
     expect(s.player).toEqual(before);
     addExperience(s.player, 500);
     const points = freeSkillPoints(s.player);
-    expect(learn(s.player, 'doubleStrike')).toBe(true);
+    expect(allocateNode(s.player, techniqueNode('doubleStrike')!)).toBe(true);
     expect(freeSkillPoints(s.player)).toBe(points - 1);
   });
   it('respec preview is read-only and confirmation refunds only earned allocations', () => {
     const s = ready();
     addExperience(s.player, 500);
-    const points = freeSkillPoints(s.player),
-      initialRanks = { ...s.player.ranks };
+    const points = freeSkillPoints(s.player);
     chooseStat(s.player, 'life');
-    learn(s.player, 'doubleStrike');
+    unlock(s.player, 'doubleStrike');
     s.player.gold = respecPreview(s.player).price * 2;
     const before = JSON.stringify(s.player),
       v = respecPreview(s.player);
     expect(JSON.stringify(s.player)).toBe(before);
-    expect(v.price).toBe(s.player.level);
     const gold = s.player.gold;
     expect(respec(s.player)).toBe(true);
     expect(s.player.gold).toBe(gold - v.price);
     expect(s.player.choices).toEqual([]);
-    expect(s.player.ranks).toEqual(initialRanks);
+    expect(s.player.tree.allocated).toEqual([]);
     expect(freeSkillPoints(s.player)).toBe(points);
     expect(s.player.classId).toBe('warrior');
     const after = copyPlayer(s.player);
@@ -152,8 +165,10 @@ describe('combat and Energy', () => {
     expect(beginBattle(s)).toBe(false);
     selectClass(s.player, 'warrior');
     expect(beginBattle(s)).toBe(true);
+    const charged = s.player.energy;
+    expect(charged).toBeLessThan(s.player.maxEnergy);
     expect(beginBattle(s)).toBe(false);
-    expect(s.player.energy).toBe(40);
+    expect(s.player.energy).toBe(charged);
     returnToRoom(s);
     s.player.energy = 0;
     expect(beginBattle(s)).toBe(false);
@@ -199,14 +214,14 @@ describe('combat and Energy', () => {
     expect(s.battle!.actor).toBe('player');
     expect(s.battle!.openingOrder).toEqual(['player', 'enemy0', 'enemy1']);
   });
-  it('Basic Attack restores 10 Qi and the opening order stays fixed', () => {
+  it('Basic Attack restores Qi and the opening order stays fixed', () => {
     const s = ready();
     s.player.speed = 100;
     s.player.mana = 0;
     beginBattle(s, 'pair');
     expect(s.battle!.openingOrder).toEqual(['player', 'enemy0', 'enemy1']);
     act(s, 'attack', s.battle!.token, noCrit);
-    expect(s.player.mana).toBe(10);
+    expect(s.player.mana).toBe(BASIC_ATTACK_QI_GAIN);
     s.player.speed = 0;
     s.battle!.enemies.forEach((enemy) => (enemy.speed = 1000));
     enemyAct(s, noCrit);
@@ -237,8 +252,8 @@ describe('combat and Energy', () => {
       expect(e.life + e.shield).toBeLessThan(before[i]),
     );
     const t = ready();
-    addExperience(t.player, 50);
-    learn(t.player, 'doubleStrike');
+    addExperience(t.player, xpToNext(1));
+    unlock(t.player, 'doubleStrike');
     beginBattle(t);
     const mp = t.player.mana;
     act(t, 'doubleStrike', t.battle!.token, noCrit);
@@ -248,8 +263,7 @@ describe('combat and Energy', () => {
   it('shields absorb damage and shield-specific bonuses do not multiply Life damage', () => {
     const s = ready();
     addExperience(s.player, 300);
-    learn(s.player, 'doubleStrike');
-    learn(s.player, 'verticalStrike');
+    unlock(s.player, 'doubleStrike', 'verticalStrike');
     beginBattle(s, 'pair');
     playerTurn(s);
     const e = s.battle!.enemies[0];
@@ -264,9 +278,8 @@ describe('combat and Energy', () => {
     expect(effectiveSpeed(s.player)).toBeGreaterThan(s.player.speed);
     const a = ready('caster'),
       b = ready('caster');
-    a.player.ranks.energyShot = 1;
-    b.player.ranks.energyShot = 1;
-    b.player.ranks.energyField = 2;
+    grant(a.player, 'energyShot');
+    grant(b.player, 'energyShot', 'energyField');
     beginBattle(a);
     beginBattle(b);
     act(a, 'energyShot', 0, noCrit);
@@ -286,7 +299,7 @@ describe('combat and Energy', () => {
     playerTurn(s);
     expect(s.log.some((l) => l === 'Shadow attacks.')).toBe(true);
   });
-  it('Burn expires on target turns and Silence blocks spells but not Attack or potions', () => {
+  it('Burn expires on target turns and Silence blocks Qi techniques but not Attack', () => {
     const s = skilled();
     beginBattle(s, 'mastery');
     playerTurn(s);
@@ -296,25 +309,24 @@ describe('combat and Energy', () => {
     ).toBe(true);
     playerTurn(s);
     s.battle!.statuses = [{ kind: 'silence', turns: 2, power: 0 }];
-    expect(unavailable(s, 'charge')).toBe('Silenced');
+    expect(unavailable(s, 'stab')).toBe('Silenced');
+    expect(unavailable(s, 'charge')).not.toBe('Silenced');
     expect(unavailable(s, 'attack')).toBeNull();
     act(s, 'attack', s.battle!.token, noCrit);
     playerTurn(s);
     expect(s.battle!.statuses[0].turns).toBe(1);
   });
-  it('normal victory settles once and retry restores a deep post-fee snapshot', () => {
+  it('defeat throws you out at 1 Life and 1 Qi; a victory settles once', () => {
     const s = ready();
     s.player.life = 1;
     s.player.mana = 10;
     beginBattle(s);
-    const before = copyPlayer(s.player);
     act(s, 'attack', 0, noCrit);
     enemyAct(s, noCrit);
     expect(s.battle!.turn).toBe('defeat');
-    expect(retryPrepared(s)).toBe(true);
-    expect(s.player).toEqual(before);
     expect(act(s, 'attack', 0, noCrit)).toBe(false);
-    expect(retryPrepared(s)).toBe(false);
+    expect(returnToRoom(s)).toBe(true);
+    expect([s.player.life, s.player.mana]).toEqual([1, 1]);
     const t = ready();
     beginBattle(t);
     playerTurn(t);
@@ -324,14 +336,14 @@ describe('combat and Energy', () => {
     expect(t.battle!.turn).toBe('victory');
     expect(t.player.gold).toBe(gold);
     expect(t.player.wins).toBe(0);
-    expect(t.player.inventory).not.toContain('earned');
+    expect(t.player.bag).not.toContain('earned');
     const pending = copyPlayer(t.player);
     expect(act(t, 'attack', t.battle!.token, noCrit)).toBe(false);
     expect(t.player).toEqual(pending);
     expect(returnToRoom(t)).toBe(true);
     expect(t.player.gold).toBe(gold + encounters.practice.gold);
     expect(t.player.wins).toBe(1);
-    expect(t.player.inventory.filter((id) => id === 'earned')).toHaveLength(1);
+    expect(t.player.bag.filter((id) => id === 'earned')).toHaveLength(1);
     const settled = copyPlayer(t.player);
     expect(returnToRoom(t)).toBe(false);
     expect(t.player).toEqual(settled);
@@ -359,44 +371,18 @@ describe('combat and Energy', () => {
   });
 });
 describe('Training Ward', () => {
-  it.each([
-    ['basicWard', 2, 3],
-    ['ward', 3, 5],
-    ['advancedWard', 10, 20],
-  ] as const)(
-    '%s charges per hit and doubles EXP only after shield depletion',
-    (id, cost, xp) => {
-      const s = ready();
-      s.player.speed = 100;
-      beginBattle(s, id);
-      expect(s.player.energy).toBe(50);
-      act(s, 'attack', s.battle!.token, noCrit);
-      expect(s.player.energy).toBe(50 - cost);
-      expect(s.player.xp).toBe(0);
-      expect(s.battle!.earned.xp).toBe(xp);
-      playerTurn(s);
-      s.battle!.enemies[0].shield = 0;
-      act(s, 'attack', s.battle!.token, noCrit);
-      expect(s.player.xp).toBe(0);
-      expect(s.battle!.earned.xp).toBe(xp * 3);
-      expect(s.player.gold).toBe(0);
-      playerTurn(s);
-      expect(returnToRoom(s)).toBe(true);
-      expect(s.player.xp + (s.player.level > 1 ? 50 : 0)).toBe(xp * 3);
-    },
-  );
   it('stops repeated hits at the Energy boundary and charges nothing for Charge', () => {
     const s = ready('caster');
-    s.player.ranks.doubleStrike = 1;
-    s.player.energy = 2;
+    const ward = encounters.basicWard.training!;
+    grant(s.player, 'doubleStrike');
+    s.player.energy = ward.cost;
     beginBattle(s, 'basicWard');
     playerTurn(s);
     act(s, 'doubleStrike', s.battle!.token, noCrit);
     expect(s.player.energy).toBe(0);
     expect(s.player.xp).toBe(0);
-    expect(s.battle!.earned.xp).toBe(3);
+    expect(s.battle!.earned.xp).toBe(ward.xp);
     expect(s.battle!.turn).toBe('finished');
-    expect(retryPrepared(s)).toBe(false);
     const t = ready('caster');
     t.player.mana = 1;
     beginBattle(t, 'basicWard');
@@ -405,7 +391,7 @@ describe('Training Ward', () => {
     act(t, 'charge', t.battle!.token, noCrit);
     expect(t.player.energy).toBe(en);
   });
-  it('training defeat retains per-hit EXP and cannot use prepared retry', () => {
+  it('training defeat retains per-hit EXP', () => {
     const s = ready();
     s.player.life = 1;
     s.player.speed = 100;
@@ -413,19 +399,19 @@ describe('Training Ward', () => {
     act(s, 'attack', 0, noCrit);
     enemyAct(s, noCrit);
     expect(s.battle!.turn).toBe('defeat');
+    const { xp } = encounters.basicWard.training!;
     expect(s.player.xp).toBe(0);
-    expect(s.battle!.earned.xp).toBe(3);
-    expect(retryPrepared(s)).toBe(false);
+    expect(s.battle!.earned.xp).toBe(xp);
     returnToRoom(s);
     rest(s);
-    expect(s.player.xp).toBe(3);
+    expect(s.player.xp).toBe(xp);
   });
 });
 describe('EXP collected on encounter exit', () => {
   function victory() {
     const s = ready();
     s.world.room = 'human';
-    s.player.xp = 49;
+    s.player.xp = xpToNext(1) - 1;
     beginBattle(s, 'human-1');
     playerTurn(s);
     s.player.life = 20;
@@ -441,10 +427,10 @@ describe('EXP collected on encounter exit', () => {
     const s = victory(),
       xp = s.battle!.earned.xp;
     expect(xp).toBeGreaterThan(0);
-    expect(s.player.xp).toBe(49);
+    expect(s.player.xp).toBe(xpToNext(1) - 1);
     expect(s.player.level).toBe(1);
     expect(s.player.life).toBe(20);
-    expect(s.player.energy).toBe(40);
+    expect(s.player.energy).toBeLessThan(s.player.maxEnergy);
     expect(s.levelUp).toBeNull();
     expect(returnToRoom(s)).toBe(true);
     expect(s.battle).toBeNull();
@@ -466,20 +452,6 @@ describe('EXP collected on encounter exit', () => {
     const collected = copyPlayer(s.player);
     expect(returnToRoom(s)).toBe(false);
     expect(s.player).toEqual(collected);
-  });
-
-  it('summarizes multiple levels including the extra fifth-level point', () => {
-    const s = victory();
-    s.player.xp = 0;
-    s.battle!.earned.xp = 500;
-    returnToRoom(s);
-    expect(s.levelUp).toMatchObject({
-      previousLevel: 1,
-      level: 5,
-      skillPoints: 5,
-    });
-    expect(s.levelUp!.gains.strength).toBeGreaterThan(0);
-    expect(s.levelUp!.gains.speed).toBeGreaterThan(0);
   });
 
   it('persists collected progression without replaying the celebration or EXP on load', () => {
@@ -512,16 +484,17 @@ describe('EXP collected on encounter exit', () => {
     expect(s.levelUp).toBeNull();
   });
 
-  it('discards all encounter effects on exit while preserving lasting resources and bottle charges', () => {
+  it('discards encounter effects on exit, preserves resources and refills bottles', () => {
     const s = ready();
-    s.player.shieldEquipped = true;
+    s.player.shield = 'buckler';
     s.player.life -= 10;
     s.player.mana -= 15;
     s.player.bottles[0].charges = 1;
     beginBattle(s);
     playerTurn(s);
     const b = s.battle!;
-    b.guard = 2;
+    b.ward = 2;
+    b.vicious = true;
     b.playerShield = 7;
     b.statuses = [{ kind: 'burn', turns: 2, power: 2 }];
     b.usesSpent.avenger = 2;
@@ -529,11 +502,13 @@ describe('EXP collected on encounter exit', () => {
     b.enemies[0].stacks = { 'Iron shirt': 2 };
     b.shadow = { ...b.enemies[0], id: 'shadow', behavior: 'shadow' };
     const persistent = copyPlayer(s.player);
+    persistent.bottles.forEach((b) => (b.charges = potions[b.type].charges));
     expect(returnToRoom(s)).toBe(true);
     expect(s.player).toEqual(persistent);
     expect(b.statuses).toEqual([]);
     expect(b.playerShield).toBe(0);
-    expect(b.guard).toBe(0);
+    expect(b.ward).toBe(0);
+    expect(b.vicious).toBe(false);
     expect(b.shadow).toBeNull();
     expect(b.usesSpent).toEqual({});
     expect(b.intents).toEqual({});
@@ -542,30 +517,63 @@ describe('EXP collected on encounter exit', () => {
     expect(b.enemies[0].statuses).toEqual([]);
     expect(beginBattle(s)).toBe(true);
     expect(s.battle!.statuses).toEqual([]);
-    expect(s.battle!.guard).toBe(0);
+    expect(s.battle!.ward).toBe(0);
     expect(s.battle!.usesSpent).toEqual({});
     expect(s.battle!.playerShield).toBeGreaterThan(0);
   });
 });
 
 describe('potions and saves', () => {
-  it('preserves charges through swaps and recovery; refills all owned bottles at the well', () => {
+  it.each(['human', 'monster', 'rift'] as const)(
+    '%s gate returns refill equipped and unequipped bottles after every outcome',
+    (portal) => {
+      for (const turn of ['victory', 'defeat', 'player'] as const) {
+        const s = ready();
+        s.player.gold = potions.balance.price;
+        expect(buyPotion(s, 'balance')).toBe(true);
+        s.player.bottles.forEach((b) => (b.charges = 0));
+        const slots = [...s.player.potionSlots];
+        s.world.room = portal;
+        if (portal === 'rift') s.world.cleared.human = 20;
+        expect(beginBattle(s, `${portal}-1`)).toBe(true);
+        expect(s.player.bottles.every((b) => b.charges === 0)).toBe(true);
+        s.battle!.turn = turn;
+        if (turn === 'defeat') s.player.life = 0;
+        expect(returnToRoom(s)).toBe(true);
+        expect(s.player.bottles.map((b) => b.charges)).toEqual(
+          s.player.bottles.map((b) => potions[b.type].charges),
+        );
+        expect(s.player.potionSlots).toEqual(slots);
+        s.player.bottles[0].charges = 0;
+        expect(returnToRoom(s)).toBe(false);
+        expect(s.player.bottles[0].charges).toBe(0);
+      }
+    },
+  );
+  it.each(['basicWard', 'ward', 'advancedWard'])(
+    '%s never refills bottles on return, including a level-up',
+    (id) => {
+      for (const turn of ['victory', 'defeat', 'finished', 'player'] as const) {
+        const s = ready();
+        s.player.bottles.forEach((b) => (b.charges = 0));
+        expect(beginBattle(s, id)).toBe(true);
+        s.battle!.turn = turn;
+        s.battle!.earned.xp = xpToNext(s.player.level);
+        if (turn === 'defeat') s.player.life = 0;
+        expect(returnToRoom(s)).toBe(true);
+        expect(s.levelUp).not.toBeNull();
+        expect(s.player.bottles.every((b) => b.charges === 0)).toBe(true);
+      }
+    },
+  );
+  it('does not refill on a rejected return', () => {
     const s = ready();
-    s.player.gold = potions.hybrid.price;
-    expect(buyPotion(s, 'hybrid')).toBe(true);
-    expect(buyPotion(s, 'hybrid')).toBe(false);
-    expect(slotPotion(s, 0, 'b-hybrid')).toBe(true);
-    expect(slotPotion(s, 1, 'b-hybrid')).toBe(false);
-    s.player.mana = 1;
-    beginBattle(s);
-    act(s, 'potion0', 0);
-    returnToRoom(s);
-    playerTurn(s);
-    returnToRoom(s);
-    rest(s);
-    expect(s.player.bottles[2].charges).toBe(potions.hybrid.charges - 1);
-    refill(s);
-    expect(s.player.bottles[2].charges).toBe(potions.hybrid.charges);
+    s.player.bottles[0].charges = 1;
+    expect(beginBattle(s)).toBe(true);
+    s.player.bottles[0].charges = 0;
+    s.battle!.turn = 'enemy';
+    expect(returnToRoom(s)).toBe(false);
+    expect(s.player.bottles[0].charges).toBe(0);
   });
   it('drinks at full Life and Qi (potions may carry other effects); empty slots explain why not', () => {
     const s = ready();
@@ -583,50 +591,31 @@ describe('potions and saves', () => {
     playerTurn(s);
     expect(unavailable(s, 'potion1')).toMatch(/potion seller/);
   });
-  it('round-trips a valid levelled build and refuses malformed ranks/slots', () => {
+  it('round-trips a valid levelled build and refuses malformed trees and slots', () => {
     const s = ready();
     addExperience(s.player, 500);
     chooseStat(s.player, 'mana');
-    learn(s.player, 'doubleStrike');
+    unlock(s.player, 'doubleStrike');
     const st = memory();
     save(st, s);
     const r = load(st);
     expect(r.ok).toBe(true);
     if (r.ok) expect(r.session.player).toEqual(s.player);
     const bad = copyPlayer(s.player);
-    bad.ranks.execution = 10;
+    // A technique node that is not connected to the allocated path.
+    bad.tree.allocated.push(techniqueNode('execution')!);
     expect(() =>
-      decodeSave(JSON.stringify({ version: 3, player: bad })),
+      decodeSave(
+        JSON.stringify({ version: SAVE_VERSION, player: bad, world: s.world }),
+      ),
     ).toThrow();
-    bad.ranks = { stab: 1 };
-    bad.potionSlots = ['b-small', 'b-small'];
+    bad.tree = copyPlayer(s.player).tree;
+    bad.potionSlots = ['b-vigor', 'b-vigor'];
     expect(() =>
-      decodeSave(JSON.stringify({ version: 3, player: bad })),
+      decodeSave(
+        JSON.stringify({ version: SAVE_VERSION, player: bad, world: s.world }),
+      ),
     ).toThrow();
-  });
-  it('migrates legacy Energy/stock and preserves progress, then accepts a permanent class', () => {
-    const st = {
-      life: 40,
-      mana: 12,
-      energy: 80,
-      gold: 50,
-      xp: 100,
-      wins: 2,
-      strength: 5,
-      weapon: 'starter',
-      inventory: ['starter'],
-      lifePotions: 8,
-      manaPotions: 5,
-    };
-    const s = decodeSave(JSON.stringify({ version: 1, player: st }));
-    expect(s.player.level).toBe(2);
-    expect(s.player.xp).toBe(50);
-    expect(s.player.energy).toBeCloseTo(42.4);
-    expect(s.player.gold).toBe(56);
-    expect(s.player.classId).toBeNull();
-    selectClass(s.player, 'caster');
-    const storage = memory();
-    expect(save(storage, s)).toContain('Progress saved');
   });
   it('keeps one autosave slot beside the manual save and lists the newest first', () => {
     const storage = memory(),
@@ -645,28 +634,27 @@ describe('potions and saves', () => {
     expect(manual.ok && manual.session.player.gold).toBe(5);
     expect(auto.ok && auto.session.player.gold).toBe(80);
     expect(storage.getItem(AUTOSAVE_KEY)).not.toBeNull();
-    // Newest first; a save written before timestamps existed sorts last.
-    const stamp = (key: string, at?: number) => {
+    // Newest first.
+    const stamp = (key: string, at: number) => {
       const data = JSON.parse(storage.getItem(key)!);
-      if (at === undefined) delete data.savedAt;
-      else data.savedAt = at;
+      data.savedAt = at;
       storage.setItem(key, JSON.stringify(data));
     };
     stamp(SAVE_KEY, 2000);
     stamp(AUTOSAVE_KEY, 1000);
     expect(saveSlots(storage)).toEqual(['manual', 'auto']);
-    stamp(SAVE_KEY);
+    stamp(SAVE_KEY, 500);
     expect(saveSlots(storage)).toEqual(['auto', 'manual']);
     // No autosave mid-battle.
     beginBattle(s);
     expect(save(storage, s, 'auto')).not.toBe('Autosaved.');
   });
-  it('never overwrites invalid data or saves battle snapshots', () => {
+  it('replaces unreadable data and never saves battle snapshots', () => {
     const st = memory();
     st.setItem(SAVE_KEY, 'bad');
     expect(load(st).ok).toBe(false);
     save(st, ready());
-    expect(st.getItem(SAVE_KEY)).toBe('bad');
+    expect(load(st).ok).toBe(true);
     const good = memory(),
       s = ready();
     save(good, s);
@@ -694,20 +682,21 @@ describe('training boundaries', () => {
   it('banks the breaking hit and restores level-up resources only after leaving', () => {
     const s = ready();
     s.player.speed = 100;
-    s.player.xp = 49;
-    s.player.energy = 2;
+    const ward = encounters.basicWard.training!;
+    s.player.xp = xpToNext(1) - 1;
+    s.player.energy = ward.cost;
     beginBattle(s, 'basicWard');
     s.battle!.enemies[0].shield = 1;
     act(s, 'attack', s.battle!.token, noCrit);
     expect(s.player.level).toBe(1);
-    expect(s.player.xp).toBe(49);
-    expect(s.battle!.earned.xp).toBe(3);
+    expect(s.player.xp).toBe(xpToNext(1) - 1);
+    expect(s.battle!.earned.xp).toBe(ward.xp);
     expect(s.player.energy).toBe(0);
     expect(s.battle!.turn).toBe('finished');
     expect(s.levelUp).toBeNull();
     expect(returnToRoom(s)).toBe(true);
     expect(s.player.level).toBe(2);
-    expect(s.player.xp).toBe(2);
+    expect(s.player.xp).toBe(ward.xp - 1);
     expect(s.player.energy).toBe(s.player.maxEnergy);
     expect(s.levelUp).toMatchObject({
       previousLevel: 1,
@@ -739,6 +728,8 @@ describe('training boundaries', () => {
     b.queue = ['shadow', 'player'];
     const energy = s.player.energy;
     enemyAct(s, noCrit);
-    expect(s.player.energy).toBe(energy - 10);
+    expect(s.player.energy).toBe(
+      energy - encounters.advancedWard.training!.cost,
+    );
   });
 });

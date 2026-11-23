@@ -1,0 +1,31 @@
+{
+  "viewport": {
+    "width": 1600,
+    "height": 900
+  },
+  "playerPosition": {
+    "x": 500,
+    "y": 740
+  },
+  "room": "human",
+  "before": "before/in-game.png",
+  "after": "after/in-game.png",
+  "beforeMethod": "Original background and lantern data routed in test browser; current gate, mat and actors retained. File watching disabled during captures.",
+  "captures": [
+    {
+      "phase": "original",
+      "errors": [],
+      "overflow": false
+    },
+    {
+      "phase": "door-before",
+      "errors": [],
+      "overflow": false
+    },
+    {
+      "phase": "after",
+      "errors": [],
+      "overflow": false
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "viewport": {
+    "width": 1600,
+    "height": 900
+  },
+  "playerPosition": {
+    "x": 500,
+    "y": 740
+  },
+  "room": "human",
+  "before": "before/in-game.png",
+  "after": "after/in-game.png",
+  "beforeMethod": "Original background and room-art data routed in test browser; portal, guard, game code and UI unchanged. File watching disabled during capture.",
+  "restingMat": {
+    "x": 300,
+    "y": 710,
+    "width": 280,
+    "height": 145,
+    "behind": true
+  },
+  "captures": [
+    {
+      "phase": "before",
+      "errors": [],
+      "overflow": false
+    },
+    {
+      "phase": "after",
+      "errors": [],
+      "overflow": false
+    }
+  ]
+}

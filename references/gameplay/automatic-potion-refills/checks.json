@@ -1,0 +1,15 @@
+{
+  "fixture": "Gate/training end states and depleted bottles seeded through test-browser jump response only.",
+  "verified": [
+    "No refill station requests or actions in Provision Hall",
+    "Updated potion seller guidance",
+    "Gate return shows full equipped bottles",
+    "Training return shows empty equipped bottles"
+  ],
+  "trainingBottles": [
+    "Slot 1: Vigor draught, 0 of 2 charges",
+    "Slot 2: Qi draught, 0 of 2 charges"
+  ],
+  "pageErrors": [],
+  "stationRequests": []
+}

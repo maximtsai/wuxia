@@ -1,19 +1,21 @@
 import { enemyTypes } from '../../content/enemies';
+import { VICIOUS_MULTIPLIER, WARD_REDUCTION } from '../../content/catalog';
 import type { Fighter, Status } from '../../core/types';
+import { BURN_SHARE, WEAKEN_FACTOR } from '../../core/combat/actions';
 import { icon, type IconKind } from '../icons';
 
 export const statusArt = {
   burn: {
     name: 'Burn',
-    detail: 'Takes damage each turn. Recover Life if it is running low.',
+    detail: `Loses ${BURN_SHARE * 100}% of max Life each turn.`,
   },
   silence: {
     name: 'Silence',
-    detail: 'Blocks Qi and support techniques. Basic attacks remain available.',
+    detail: "Can't use techniques that cost Qi.",
   },
   weaken: {
     name: 'Weaken',
-    detail: 'Attacks deal less damage until this wears off.',
+    detail: `Deals ${Math.round((1 - WEAKEN_FACTOR) * 100)}% less damage.`,
   },
 } as const satisfies Record<Status['kind'], { name: string; detail: string }>;
 
@@ -27,10 +29,8 @@ const buffArt = new Map(
               move.name,
               {
                 kind: move.buff.stat === 'damage' ? 'damage-up' : 'defense-up',
-                detail:
-                  move.buff.stat === 'damage'
-                    ? 'Deals more damage for the rest of this fight.'
-                    : 'Takes less physical damage for the rest of this fight.',
+                stat: move.buff.stat,
+                amount: move.buff.amount,
               },
             ] as const,
           ]
@@ -75,13 +75,46 @@ export function shieldBadge(amount: number) {
     : '';
 }
 
-export function guardBadge(hits: number) {
-  return hits > 0
+export function guardBadge(attacks: number) {
+  return attacks > 0
     ? badge(
         'guard',
-        'Guard',
-        `${hits} hit${hits === 1 ? '' : 's'}`,
-        `Halves damage from the next ${hits} hit${hits === 1 ? '' : 's'}.`,
+        'Ward',
+        String(attacks),
+        `Takes ${WARD_REDUCTION * 100}% less damage from the next ${attacks} enemy attack${attacks === 1 ? '' : 's'}.`,
+      )
+    : '';
+}
+
+export function viciousBadge(ready: boolean) {
+  return ready
+    ? badge(
+        'damage-up',
+        'Vicious',
+        `×${VICIOUS_MULTIPLIER}`,
+        `Your next attack deals ${VICIOUS_MULTIPLIER}× damage.`,
+      )
+    : '';
+}
+
+export function cleanseBadge(turns: number) {
+  return turns > 0
+    ? badge(
+        'cleanse',
+        'Cleansed',
+        `${turns}t`,
+        `Burn, Silence and Weaken have no effect for ${turns} more turn${turns === 1 ? '' : 's'}.`,
+      )
+    : '';
+}
+
+export function accelerateBadge(turns: number) {
+  return turns > 0
+    ? badge(
+        'fast',
+        'Accelerated',
+        `+${turns}`,
+        `You act again before the enemies.`,
       )
     : '';
 }
@@ -95,7 +128,10 @@ export function buffBadges(fighter: Fighter) {
         art?.kind ?? 'rank',
         name,
         `×${n}`,
-        `${n} stack${n === 1 ? '' : 's'}. ${art?.detail ?? 'Lasts for the rest of this fight.'}`,
+        `${n} stack${n === 1 ? '' : 's'}: ` +
+          (art
+            ? `+${art.stat === 'damage' ? `${Math.round(art.amount * n * 100)}% damage` : `${art.amount * n} Physical Defense`} for the rest of the fight.`
+            : 'lasts for the rest of the fight.'),
       );
     })
     .join('');

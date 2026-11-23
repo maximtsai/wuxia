@@ -139,7 +139,10 @@ try {
                     const text =
                       document.querySelector('#interface')?.textContent ?? '';
                     return (
-                      text.includes('Your turn') && !text.includes('Wait for')
+                      text.includes('Your turn') &&
+                      !!document.querySelector(
+                        '[data-command="use"]:not([disabled])',
+                      )
                     );
                   },
                   null,

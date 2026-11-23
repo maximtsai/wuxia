@@ -1,0 +1,27 @@
+{
+  "viewport": {
+    "width": 1600,
+    "height": 900
+  },
+  "playerPosition": {
+    "x": 500,
+    "y": 740
+  },
+  "before": "before/in-game.png",
+  "after": "after/in-game.png",
+  "detailBefore": "before/right-door.png",
+  "detailAfter": "after/right-door.png",
+  "beforeMethod": "Only the pre-repair compact-room background routed in the test browser.",
+  "captures": [
+    {
+      "phase": "door-before",
+      "errors": [],
+      "overflow": false
+    },
+    {
+      "phase": "after",
+      "errors": [],
+      "overflow": false
+    }
+  ]
+}

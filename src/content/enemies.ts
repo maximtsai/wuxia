@@ -405,6 +405,75 @@ export const enemyTypes = {
     },
     pattern: ['strike', 'heavy', 'strike', 'brace'],
   },
+  // ---- Human Gateway bosses (stages 5, 10 and 15; the Grandmaster is 20) ----
+  // Each has one signature to answer, and gives equipment on the first clear.
+  /** Braces behind his shield, then sweeps everything off the gate. */
+  gateCaptain: {
+    name: 'Gate Captain',
+    role: 'ward',
+    look: {
+      cloth: 0x6b4f2e,
+      accent: 0xe0b867,
+      weapon: 'spear',
+      scale: 1.15,
+      accessory: 'cap',
+    },
+    profile: { life: 1.6, shield: 3, defense: 2 },
+    moves: {
+      jab: strike('Halberd jab', 1, { motion: 'thrust' }),
+      brace: { name: 'Brace for the sweep', kind: 'guard', power: 0.6 },
+      sweep: strike('Gate-clearing sweep', 2.2, {
+        motion: 'chop',
+        shieldBreak: 1,
+      }),
+    },
+    pattern: ['jab', 'brace', 'sweep'],
+  },
+  /** Every dance makes her faster flurries hit harder; end it quickly. */
+  fanDancer: {
+    name: 'Fan Dancer',
+    role: 'striker',
+    look: {
+      cloth: 0xb2456e,
+      accent: 0xf2b6cc,
+      weapon: 'knives',
+      accessory: 'hood',
+    },
+    profile: { life: 1.7, speed: 3, damage: 0.9 },
+    moves: {
+      flurry: strike('Fan flurry', 0.45, { hits: 3 }),
+      dance: {
+        name: 'Quickening dance',
+        kind: 'buff',
+        buff: { stat: 'damage', amount: 0.2, cap: 5 },
+      },
+    },
+    pattern: ['flurry', 'dance'],
+  },
+  /** Rings a bell that Silences you, behind a body that shrugs off blades. */
+  ironAbbot: {
+    name: 'Iron Abbot',
+    role: 'caster',
+    look: {
+      cloth: 0x8a6a3a,
+      accent: 0xd8c17a,
+      weapon: 'staff',
+      scale: 1.15,
+      accessory: 'topknot',
+    },
+    profile: { life: 1.5, defense: 5, qi: 1.2 },
+    moves: {
+      bell: {
+        name: 'Temple bell',
+        kind: 'qi',
+        power: 0.8,
+        cost: 8,
+        status: 'silence',
+      },
+      palm: strike('Iron palm', 1.3),
+    },
+    pattern: ['bell', 'palm', 'palm', 'palm'],
+  },
 
   // ---- Monster Portal — beasts and spirits ---------------------------------
   venomCrawler: {

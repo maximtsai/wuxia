@@ -1,0 +1,572 @@
+/*
+ * Overworld UI, modern pass: a compact HUD cluster, chips, a menu drawer,
+ * toasts, a full-stage map, tactile buttons and entry animations. Loaded
+ * after ink-ui.css and service-scenes.css, so it wins ties.
+ *
+ * Landscape: everything sits over the 16:9 stage and scales with it through
+ * --ui-scale (stage width / 1600, set by SliceScene). Portrait: the panel
+ * under the stage keeps its own layout from ink-ui.css.
+ */
+
+/* ---------- Tactile controls (both orientations) ---------- */
+#interface button:not(:disabled) {
+  transition:
+    transform 0.1s,
+    scale 0.08s ease-out,
+    filter 0.12s,
+    color 0.1s;
+}
+#interface button:hover:not(:disabled) {
+  filter: brightness(1.08) drop-shadow(0 0 6px #e8c25a40);
+}
+#interface button:active:not(:disabled) {
+  scale: 0.96;
+  filter: brightness(0.95);
+}
+
+/* ---------- Entry animations (applied only on the render something opens) ---------- */
+@keyframes fx-enter {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+@keyframes fx-enter-side {
+  from {
+    opacity: 0;
+    translate: 40px 0;
+  }
+}
+@keyframes fx-enter-down {
+  from {
+    opacity: 0;
+    translate: 0 -10px;
+  }
+}
+.fx-enter {
+  animation: fx-enter 0.16s ease-out;
+}
+.fx-enter-side {
+  animation: fx-enter-side 0.18s ease-out;
+}
+.fx-enter-down {
+  animation: fx-enter-down 0.18s ease-out;
+}
+
+/* ---------- Effects layer pieces (src/game/ui/feedback.ts) ---------- */
+.fx-wipe {
+  position: fixed;
+  background: radial-gradient(ellipse at 30% 50%, #1b140e 0%, #0d0a07 100%);
+}
+.fx-banner {
+  position: fixed;
+  translate: none;
+  padding: 0.3em 1.1em 0.38em;
+  color: var(--ink-0, #21190e);
+  font-family: 'Marcellus', Georgia, serif;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  border-image: var(--ui-paper) 28 fill / 10px / 0 stretch;
+  filter: drop-shadow(0 3px 6px #0008);
+  opacity: 0;
+}
+
+/* Drawer rows keep their own height instead of stretching to fill it. */
+.overworld .options-drawer > button {
+  flex: 0 0 auto;
+}
+/* The gold and ☰ chip stays above the drawer, so ☰ also closes it. */
+.overworld #interface > .world-tools {
+  z-index: 7;
+}
+
+/* ---------- Doorway signs rest dim; full strength as you approach ---------- */
+.doorway-signs .doorway-plaque {
+  transition: opacity 0.25s ease-out;
+}
+.doorway-signs
+  .doorway-sign:not(.doorway-close, :hover, :focus-visible)
+  .doorway-plaque {
+  opacity: 0.55;
+}
+
+/* ---------- Landscape: everything over the stage, scaled with it ---------- */
+/* Compact HUD cluster, top-left. */
+.overworld #interface > .player-hud.hud-cluster {
+  top: 1.4%;
+  left: 1%;
+  width: auto;
+  max-width: none;
+  display: grid;
+  grid-template-columns: auto 190px;
+  grid-template-rows: auto auto;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 8px 14px 9px 9px;
+  scale: var(--ui-scale, 1);
+  transform-origin: top left;
+}
+.hud-cluster .hud-portrait {
+  grid-row: 1 / 3;
+  position: relative;
+  width: 70px;
+  height: 70px;
+  display: grid;
+  place-items: center;
+}
+.hud-cluster .hud-portrait .portrait-sprite {
+  display: block;
+  --sprite-size: 50px;
+  width: 50px;
+  border-radius: 50%;
+  overflow: hidden;
+  align-self: center;
+}
+.hud-cluster .xp-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  rotate: -90deg;
+}
+.hud-cluster .xp-ring-track {
+  fill: none;
+  stroke: #00000066;
+  stroke-width: 5;
+}
+.hud-cluster .xp-ring-fill {
+  fill: none;
+  stroke: var(--gold-bright, #e8c25a);
+  stroke-width: 5;
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.6s ease-out;
+}
+.hud-cluster .hud-level {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 5px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: #21190e;
+  border: 2px solid var(--gold-bright, #e8c25a);
+  color: #fff0ce;
+  font:
+    700 13px 'Noto Sans',
+    sans-serif;
+}
+.hud-cluster .player-resources {
+  display: grid;
+  gap: 3px;
+}
+.hud-cluster .resource {
+  margin: 0;
+  min-height: 20px;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 6px;
+}
+.hud-cluster .resource > span .ico {
+  --sprite-size: 19px;
+}
+.hud-cluster .resource-track {
+  height: 18px;
+}
+.hud-cluster .resource strong {
+  font-size: 11px;
+}
+.hud-cluster .hud-energy {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 11px;
+}
+.hud-cluster .hud-energy .ico {
+  --sprite-size: 17px;
+  margin: 0;
+}
+.hud-energy-track {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: #111611;
+  box-shadow: inset 0 0 0 1px #00000080;
+  overflow: hidden;
+}
+.hud-energy-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--gold-bright, #e8c25a);
+  border-radius: 3px;
+}
+/* Bottles: round icons with pips, under the bars. */
+.hud-cluster .bottle-dock {
+  grid-column: 2;
+  justify-content: flex-start;
+  gap: 8px;
+}
+.hud-cluster .bottle-slot {
+  min-width: 0;
+  min-height: 0;
+  padding: 3px 9px 3px 4px;
+  gap: 5px;
+  border-radius: 18px;
+  border: 1px solid #00000080;
+  border-image: none;
+  background: #00000045;
+}
+.hud-cluster .potion-sprite {
+  --sprite-size: 22px;
+}
+.hud-cluster .charge-pips i {
+  width: 6px;
+  height: 6px;
+}
+
+/* Gold and menu: small chips, top-right. */
+.overworld #interface > .world-tools {
+  top: 1.4%;
+  right: 1%;
+  gap: 8px;
+  padding: 6px 7px 6px 12px;
+  scale: var(--ui-scale, 1);
+  transform-origin: top right;
+}
+.overworld .world-tools .gold-counter {
+  font-size: 18px;
+}
+.overworld .world-tools .gold-counter .ico {
+  --sprite-size: 22px;
+}
+#interface .world-tools .options-toggle {
+  min-width: 40px;
+  min-height: 38px;
+  padding: 4px 10px;
+  font-size: 20px;
+  line-height: 1;
+}
+
+/* The menu as a drawer down the stage's right edge. */
+.overworld #interface > .options-drawer-wrap {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: calc(260px * var(--ui-scale, 1));
+  z-index: 6;
+}
+.overworld .options-drawer {
+  position: absolute;
+  inset: 0;
+  min-width: 0;
+  padding: calc(70px * var(--ui-scale, 1)) 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: linear-gradient(90deg, #17110ce6, #1d1610f5 30%);
+  border-left: 2px solid #6b5333;
+  border-image: none;
+  box-shadow: -12px 0 30px #0009;
+}
+
+/* Notices: a toast near the top of the stage that clears itself. */
+.overworld #interface > .world-notice {
+  top: 9%;
+  left: 50%;
+  translate: -50% 0;
+  max-width: 46%;
+  padding: 7px 16px;
+  border: 1px solid #6b5333;
+  border-radius: 18px;
+  background: #17110ce6;
+  box-shadow: 0 6px 18px #0008;
+  text-align: center;
+  scale: var(--ui-scale, 1);
+  transform-origin: top center;
+}
+
+/* The map fills most of the stage, on paper. */
+.overworld #interface > .world-modal.map-modal {
+  inset: 5% 6%;
+  width: auto;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  transform: none;
+  padding: 2.5% 3%;
+  color: var(--ink-0, #21190e);
+  border-image: var(--ui-paper) 28 fill / 18px / 0 stretch;
+  box-shadow: 0 16px 50px #000a;
+}
+.overworld .map-modal > h2,
+.overworld .map-modal p {
+  color: var(--ink-0, #21190e);
+}
+
+/* ---------- Portrait: the panel under the stage ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-enter,
+  .fx-enter-side,
+  .fx-enter-down {
+    animation: none;
+  }
+  #interface button:active:not(:disabled) {
+    scale: none;
+  }
+}
+
+/* ---------- One 16:9 stage ---------- */
+/* The stage keeps 16:9 at any window shape: letterboxed left and right in
+   wide windows, top and bottom in tall ones, always centred. */
+body.in-overworld,
+body.in-combat {
+  min-height: 100svh;
+  display: grid;
+  align-content: center;
+  overflow: hidden;
+}
+/* Phones play in landscape; held upright, they show a rotate sign instead. */
+@media (orientation: portrait) and (pointer: coarse) {
+  body.in-overworld > main,
+  body.in-combat > main,
+  body.choosing-class > main {
+    visibility: hidden;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background:
+      center / 96px no-repeat
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96' fill='none' stroke='%23e8c25a' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='30' y='14' width='36' height='60' rx='6'/%3E%3Cpath d='M44 66h8'/%3E%3Cpath d='M14 58a34 34 0 0 1 4-30'/%3E%3Cpath d='M10 34l8-6 6 8'/%3E%3Cpath d='M82 38a34 34 0 0 1-4 30'/%3E%3Cpath d='M86 62l-8 6-6-8'/%3E%3C/svg%3E"),
+      #130e09;
+  }
+}
+
+/* Big panels shrink to fit a small stage whole; --panel-scale is 1 on a
+   stage 1280 or wider (see SliceScene). */
+.overworld #interface > .service-scene,
+.overworld #interface > .world-modal,
+.overworld #interface > .return-summary,
+.level-up-dialog {
+  zoom: var(--panel-scale, 1);
+}
+
+/* ---------- Settings (src/game/ui/settingsPanel.ts) ---------- */
+.settings-panel button {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  box-shadow: none;
+  border-image: none;
+}
+.settings-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  background: #0a0806a8;
+}
+.settings-panel {
+  zoom: var(--panel-scale, 1);
+  width: 520px;
+  padding: 26px 34px 30px;
+  color: var(--ink-0, #21190e);
+  border: 1px solid transparent;
+  border-image: var(--ui-paper) 28 fill / 18px / 0 stretch;
+  filter: drop-shadow(0 16px 30px #000b);
+}
+.settings-panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.settings-panel h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font:
+    400 31px 'Marcellus',
+    Georgia,
+    serif;
+}
+.settings-panel .ico {
+  --sprite-size: 26px;
+  filter: brightness(0.2) sepia(1) saturate(2) hue-rotate(-10deg);
+}
+.settings-close {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #21190e14;
+  cursor: pointer;
+}
+.settings-row {
+  display: grid;
+  grid-template-columns: 26px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  border-top: 1px solid #21190e22;
+  font:
+    600 17px 'Noto Sans',
+    sans-serif;
+}
+.settings-row input[type='range'] {
+  width: 200px;
+  accent-color: #8c2f22;
+  cursor: pointer;
+}
+.settings-switch {
+  position: relative;
+  width: 48px;
+  height: 26px;
+  border: 0;
+  border-radius: 13px;
+  background: #21190e40;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.settings-switch i {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff8e6;
+  box-shadow: 0 1px 3px #0006;
+  transition: translate 0.15s ease-out;
+}
+.settings-switch[aria-checked='true'] {
+  background: #8c2f22;
+}
+.settings-switch[aria-checked='true'] i {
+  translate: 22px 0;
+}
+.settings-sizes {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+}
+.settings-sizes button {
+  width: 40px;
+  height: 34px;
+  border: 1px solid #21190e40;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-family: 'Marcellus', Georgia, serif;
+  line-height: 1;
+  cursor: pointer;
+}
+.settings-sizes button:nth-child(1) {
+  font-size: 13px;
+}
+.settings-sizes button:nth-child(2) {
+  font-size: 17px;
+}
+.settings-sizes button:nth-child(3) {
+  font-size: 22px;
+}
+.settings-sizes button[aria-checked='true'] {
+  background: #8c2f22;
+  border-color: #8c2f22;
+  color: #fff3dc;
+}
+.settings-panel button:focus-visible,
+.settings-panel input:focus-visible {
+  outline: 2px solid #8c2f22;
+  outline-offset: 2px;
+}
+
+/* ---------- Combat impact ---------- */
+/* A red edge that breathes while the player's Life is low. */
+@keyframes low-life {
+  50% {
+    opacity: 0.55;
+  }
+}
+body.low-life #game::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 55%,
+    #a3140c55 82%,
+    #8a0b05b8 100%
+  );
+  animation: low-life 1.4s ease-in-out infinite;
+}
+.reduced-motion body.low-life #game::after {
+  animation: none;
+  opacity: 0.8;
+}
+
+/* ---------- First-time hints (src/game/ui/hints.ts) ---------- */
+@keyframes hint-ring {
+  0% {
+    scale: 0.92;
+    opacity: 0.95;
+  }
+  100% {
+    scale: 1.25;
+    opacity: 0;
+  }
+}
+@keyframes hint-bob {
+  50% {
+    translate: -50% -8px;
+  }
+}
+.hint-pointer {
+  position: fixed;
+  z-index: 35;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.hint-pointer[hidden] {
+  display: none;
+}
+.hint-ring {
+  position: absolute;
+  left: calc(var(--hint-w) / -2);
+  top: calc(var(--hint-h) / -2);
+  width: var(--hint-w);
+  height: var(--hint-h);
+  border: 3px solid #f3cf6a;
+  border-radius: 14px;
+  box-shadow: 0 0 14px #f3cf6a99;
+  animation: hint-ring 1.3s ease-out infinite;
+}
+.hint-arrow {
+  position: absolute;
+  left: 0;
+  top: calc(var(--hint-h) / -2 - 34px);
+  width: 26px;
+  height: 26px;
+  translate: -50% 0;
+  background: #f3cf6a;
+  clip-path: polygon(30% 0, 70% 0, 70% 45%, 100% 45%, 50% 100%, 0 45%, 30% 45%);
+  filter: drop-shadow(0 2px 2px #000a);
+  animation: hint-bob 0.9s ease-in-out infinite;
+}
+.reduced-motion .hint-ring,
+.reduced-motion .hint-arrow {
+  animation: none;
+}

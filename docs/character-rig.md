@@ -2,10 +2,102 @@
 
 Service NPCs use small role-specific poses from `npcPresentation.ts`: the Keeper
 stands with hands behind their back, the smith holds a hammer, the archivist
-reads a scroll, the Mentor gestures, sellers offer a bowl or bottle, and guards
-hold staves. The monk keeps the seated pose. Held objects are simple Phaser
+reads a scroll, the Mentor gestures, and guards hold staves; the Gate Guard's long spear stands upright with its butt on the
+floor. The monk keeps the seated pose, and so does the Resting Swordsman on
+the mat by the Human Gateway, his sheathed sword laid on the mat before him.
+Once every seal is broken he sits at ease instead (`lounge`): one leg folded
+under, the other stretched out along the floor, leaning back on one arm, and
+turned toward the room (`faces` on the room object). In both poses he has a
+`habit` (`npcPresentation.ts`, `setHabit`): now and then he bends to his bad
+leg and runs a hand along the thigh and back (`legRub` in `outfitMotion.ts`),
+on the same timer as the outfits' fidgets. The sword is gone from the mat once
+he has given it away. People who wait on the player (`front`
+in `npcPresentation.ts`: the Keeper, merchant, Mentor, sellers and guards)
+stand facing the viewer, in the square view a turn passes through
+(`setFacingViewer`), with `FRONT_ARMS` giving the poses that hold something an
+arm that reads from the front; those busy at a task (the smith, the archivist,
+the monk) stay side-on. A forward-facing character may also wear an `outfit`
+(`setOutfit`), in place of the arms, headband and sash. A `robe` goes over the
+standard figure (`drawRobe`, then `drawRobeHead` over the head): a top with
+wide sleeves and a long skirt in a darker shade, in one of two cuts. The
+`lady` (the Tea Lady) folds her hands inside the sleeves, with hair down the
+back, a braid over one shoulder and a flower in her hair. The `sage` (the
+potion seller) hangs one sleeve and raises the other arm to hold up an elixir
+gourd, under a scholar's cap with a pin through it, with a long beard. A
+`cook` (the food seller) is drawn whole by `drawCook` in place of the standard
+figure, since the build itself differs: a round belly on wide-set legs, no
+neck, a stained apron and a cook's cap, one hand on the belly and a ladle held
+up in the other. A third cut, `physician`, is the Keeper: a pale robe and a
+head cloth, a herb satchel on a strap, and a steaming bowl of medicine held at
+the chest, held out a little to someone in reach and swirled now and then.
+The Meditating Monk is a `scribe`, drawn whole by `drawScribe` like the cook:
+seated cross-legged facing the viewer, an open scroll across his knees, a
+brush in one hand, an inkstone and spare scrolls on the floor beside him. He
+writes a line every little while and lifts the brush for a visitor. A seated
+pose never turns to the viewer, so the scribe is the one outfit worn in a
+seated pose: it is drawn whenever its figure is held facing the viewer. The
+Mentor wears a fourth cut, `master`: a dark robe with both sleeves hanging,
+his hands behind his back, a grey topknot and a wooden practice sword at his
+hip; he nods as someone comes within reach. The Merchant is a `dealer`
+(`drawDealer`): a studded jerkin and a round cap over the standard figure,
+two sheathed swords crossed on his back (`drawDealerBack`, behind everything)
+and a bare one stood point-down on the floor at arm's length, a hand resting
+on its pommel; now and then he tips it a little and sets it straight. Like a robe, the
+dealer draws his own arms in place of the rig's. The Forge-smith's `smith` is
+the one outfit worn side-on, since he works at his anvil: the standard figure
+drawn thicker in the chest, neck and limbs (`bulk` in `draw`), with a leather
+apron down his front (`drawSmithApron`), a short beard and a sledge for the
+hammer prop. His arms are the rig's own, the usual length. In the `work` pose
+the far hand is held low toward the work; every few seconds the hammer comes
+down three times (`hammerTaps`). The
+lady reacts too, more quietly: she dips her head as
+someone comes within reach and again as they leave, and left alone she now and
+then shakes out her sleeves, her braid swaying with them. A `watch` (the Gate
+Guard) is the lightest: the standard
+figure keeps its stance, sash and spear and gains a short mantle over the
+shoulders (`drawMantle`, under the arm that holds the spear) and a bamboo hat
+in place of the headband (`drawWatchHat`); his spear carries a red tassel.
+Every several seconds he eases the spear a few units off the floor, holds it a
+moment and sets it back down (`spearLift`), the hand on it rising with it;
+unlike the sellers' fidgets this plays whether or not the player is near.
+Dressed characters react to the player (`setAttentive`,
+set by the stage for whoever is in reach, eased over `ATTENTION_SECONDS`): the
+cook's ladle arm hangs at his side until someone comes up to the stall, then
+swings up and out, and the sage lifts his gourd a little higher. Left alone
+they fidget every few seconds instead: the cook scratches his belly, and the
+sage's moustache twitches and the tip of his beard sways. The numbers are in
+`outfitMotion.ts` (`ladleArm`, `gourdHand`, `fidgetWave`, `FIDGET_PAUSE`);
+reduced motion snaps the reaction and leaves the fidgets out. Sellers stand
+behind stalls that hide them below the waist,
+so what identifies them is on the head, chest and hands. Curved pieces are
+polygons (`fillPoints`), which the rim grows like any other solid shape. An
+outfit is worn only squarely facing the viewer, and none of them can walk or
+fight; cloth is the one place a figure carries more colour than its accent, so
+it is kept to people who stand and wait. Held objects are simple Phaser
 shapes, with the same thick limbs and round hands as the player. These looping
 poses breathe gently and become still under reduced motion.
+
+## Drawing cost
+
+Every figure is redrawn each frame, and Phaser replays a Graphics object's
+commands each frame too. Its circles are expensive there: each is rebuilt from
+a hundred points and triangulated again, and a line is stroked through a path.
+A figure is mostly round-ended limbs, so in a three-enemy fight that was about
+21 ms of script a frame, and beside a robed seller about 28 ms. The rig's ink
+wrapper (`rimmed` in `HumanoidRig.ts`) therefore draws circles, ellipses and
+lines as plain triangles (`disc` and `bar` in `inkShapes.ts`), on the ink
+layer and on the rim alike, which the renderer batches directly. A limb is one
+round-ended shape (`capsule`, through the wrapper's own `capsule` method that
+`stroke` and `trace` call), a third to a half fewer triangles than a bar with a circle at
+each end, and with no circle drawn twice where two limbs meet; the same
+scenes then measured 4 to 9 ms across runs, with the rim a few milliseconds
+of that at most (headless Chromium, five-second samples).
+Rarer shapes (rounded rectangles, stroked circles, the outfits' polygons)
+still go through Phaser. When adding to a figure, prefer `capsule`,
+`fillCircle`, `fillEllipse`, `lineBetween` and `fillTriangle` through the
+wrapper; anything
+drawn on a bare Graphics object with Phaser's own circles pays the old price
+every frame it is on screen.
 
 Open `/?rigPreview=1` to inspect all four palettes and the idle, ready, walk,
 run, attack, hit, guard, drink, qi, and defeat animations against colored
@@ -17,7 +109,21 @@ spine is hips -> chest -> shoulders -> neck, so the torso can curve, breathe and
 counter-rotate instead of pivoting as one rigid bar. Near and far limbs hang
 from their own hip and shoulder points, offset by a few units of depth plus the
 pose's `twist`; three ink values (near limbs darkest, torso a step lighter, far
-limbs lightest) keep an overlapping near arm readable. No generated textures or
+limbs lightest) keep an overlapping near arm readable. A pale rim runs round the
+whole silhouette, weapon and headwear included, so the near-black ink still
+reads against dark wood or a textured floor and against another fighter: every
+solid shape of the figure is drawn again, a little larger and in cream, on a
+layer under the ink (`rimmed` in `HumanoidRig.ts`), and the union of those shows
+as one edge with no lines where limbs overlap. It is about 3 px on screen at
+fight size and 2 px on small figures, turns dark for the pale hit-stop frame,
+fades faster than the ink on ghosts and fading figures, and leaves out effects
+(smears, multiples, glows, shots, dust). Each figure can show or drop its rim (`setOutline`; it grows out or draws in
+over about a sixth of a second), and `CharacterStage` uses that to pick out who
+matters: every fighter in a fight, and in a room the player plus the character
+they are close enough to use (the same reach as its interaction card), so a
+shopkeeper lights up as you step up to them. The `outline` preference turns it
+off (`data-outline` on the document, read each frame), and `?outline=off` or
+`?outline=on` in the address overrides the saved setting for one visit. No generated textures or
 external rig editor are required. The old `wuxia-parts.png` is kept in
 `references/character-rig/` as a reference; it is not shipped or loaded.
 
@@ -57,19 +163,23 @@ pump from the shoulder.
 World stride phase follows actual distance, compensated for character scale:
 one cycle per `cycleDistance(stride)` (walk) or `runCycleDistance(stride)` (run)
 travelled. Driving it by anything else is what makes feet skate, so those
-exports are the single source of truth and the unit tests assert the planted
-foot sweeps exactly that far. Each gait has a target cadence (`WALK_CADENCE`
+exports are the single source of truth: the planted foot must sweep exactly
+that far, which shows by eye as feet that never slide. Each gait has a target cadence (`WALK_CADENCE`
 1.15 and `RUN_CADENCE` 1.5 cycles per second, about two and three steps a
 second) and lengthens its stride with speed to hold it, as a person does; only
 once the stride is at full reach does the cadence climb, and above
 `MAX_CADENCE` the feet skate. Above `RUN_ON` (smoothed, with hysteresis down to
 `RUN_OFF`) the rig switches from walk to run. Those thresholds are in unscaled
 rig units (about two leg lengths a second), so drawing a character larger slows
-it in those terms: at the overworld's 270 px/s and a scale of 0.93 the player
-jogs at about three steps a second; the walk shows at slower speeds and in the
-workshop. Setting off takes the right gait and stride at once rather than
-easing into them. Turning around narrows the figure through side-on over
-`TURN_TIME` instead of flipping in one frame. Room transitions do not count as
+it in those terms: at the overworld's 378 px/s and a scale of 0.93 the player
+jogs at about 3.3 steps a second, a light jog with low knees and a relaxed arm
+swing; the walk shows at slower speeds and in the workshop. Setting off takes the right gait and stride at once rather than
+easing into them. Turning around is a pivot over `TURN_TIME`
+(0.2 s): the figure turns to face the viewer (no lean or twist, hips and
+shoulders spread, arms at the sides, both feet planted, headband knot behind
+the head) and on round to the new side. The drawing mirrors at the midpoint,
+where the pose is symmetrical, so it never visibly flips. A turn reversed
+partway picks up from the same moment. Room transitions do not count as
 steps. The workshop plays gaits in place at `IN_PLACE_CADENCE`. Transitions
 blend briefly; reduced motion holds a still mid-stride contact or standing pose
 and suppresses accessory/effect motion.
@@ -82,23 +192,81 @@ target is how many hits the skill really landed (including early stops), and
 each target's flinch or block is scheduled for the moment that blow visibly
 lands. A dying target falls after the last blow on its way, not before:
 `defeat` staggers back off the blow and drops onto its back, one knee up and
-the weapon on the ground. `hit` snaps the head and chest back and throws the
-arms open; `guard` sinks behind a high block; `qi` gathers between the hands
-at the belly, then rises and lifts it on a raised palm. Skills
+the weapon on the ground. `qi` gathers between the hands at the belly, then
+rises and lifts it on a raised palm. Skills
 map to motions in `actionMotions` (player skills by id, enemy intents by name,
 falling back on the skill's kind); the mapping is presentation only.
 
-`strikes.ts` holds the keyframed actions. Each blow is a cock pose snapping into
-a hit pose; repeated blows follow `strikeTiming` (wind-up, interval, recovery),
-so `contactTimes` and `impactTimes` say exactly when every blow lands and the
-tests pin that. Melee (`attack` slash, `thrust`, `chop`) leaps to a stand-off
-point short of the target (`dash`), strikes, and hops home (`retreat`); the
-root travels in screen space while the contact shadow stays on the floor.
-Repeated slashes alternate forehand and backhand. Ranged motions fire from
-where they stand and land when the projectile arrives: `throw` spins blades,
-`bolt` drives both palms out level with the shoulders to push a qi orb, `burst` slams a ground wave that reaches each target in
-turn. The blade leaves a short fading trail through each blow. Arm channels
-blend the short way round, so a chop from behind the head comes over the top.
+`strikes.ts` holds the keyframed actions. Each blow is four beats, timed by
+`strikeTiming`: a wind-up that is reached early and then held, still sinking a
+little (`wind`); a `snap` of three or four frames into the contact pose, eased
+so it is fastest as it lands; a `stop` that freezes the contact; and a `follow`
+that overshoots the contact before the stance comes back over `recover`. The
+wind-up and recovery are several times longer than the snap. Repeated blows are
+`interval` apart, so `contactTimes` and `impactTimes` say exactly when every
+blow lands. Damage, shake and sound fire on `impactTimes`, so the unit tests
+check those; how a blow looks is judged by eye. Key poses are written with `pose()` as they
+should look on screen (arm and blade directions, body lean) and converted to
+offsets from the ready stance, so class stances still show through.
+
+Because the snap is so short, the rig draws what happened inside it. It samples
+the strike's own pose over the last `SMEAR_SECONDS` (from the motion, not from
+past frames, so the result is the same at any frame rate) and, when the hand
+has travelled far enough, draws a smear (the area the weapon swept, as a
+crescent that is brightest at the blade; a thrust thickens into a lance) and
+multiples (fainter copies of the striking arm, and of the head and torso when
+the whole body lunged). Poses also carry a slight squash and stretch: `stretch`
+lengthens the arms into a blow and `squash` shortens or lengthens the torso,
+compressing in a wind-up or a landing and stretching in a leap. Both are a few
+frames either side of the contact and return to zero. Reduced motion drops the
+smears and multiples.
+
+The moment of contact has its own effects, all drawn by the rig that takes the
+blow so they need no wiring between fighters. `hit` holds the struck fighter
+still for `HIT_STOP` (the same few frames the attacker holds its contact pose),
+drawn pale, with an impact mark of uneven spikes where the blow landed; the
+recoil follows. `guard` draws a pair of arcs where the block meets the blow.
+`CharacterStage` adds a short camera shake for blows that should feel heavy: a
+chop or burst that does damage, any hit of `HEAVY_HIT` or more, and the blow
+that finishes an enemy. It is a few pixels for about a tenth of a second,
+follows the screen-shake setting and is off under reduced motion.
+
+`groundCues` lists when a motion meets the floor (a dash taking off and
+landing, the lead foot under each blow, a chop or burst coming down, a struck
+fighter's rear foot, a body falling) and the rig kicks up a few puffs of dust
+there. Dust is drawn in screen space on its own graphics, so it stays where it
+was raised while the figure moves on.
+
+The headband tails and sash are damped springs on their resting places
+(`CLOTH`), simulated in a frame that moves with the room: walking, a leap or a
+lunge drags them back, and a stop lets them swing past before they settle.
+
+Wind-ups carry two tells, both pose channels that end before the blow. `glint`
+puts a four-point star on the weapon at the top of the heavy cut's wind-up.
+`charge` streams motes of qi in toward the hands through a `bolt`, `burst` or
+`qi` wind-up, faster and brighter as the release nears. Reduced motion drops
+the flash, impact marks, dust and cloth drag; the tells stay, since they carry
+information.
+
+Melee (`attack` slash, `thrust`, `chop`) leaps to a stand-off point short of
+the target (`dash`, which loads the legs before leaving the ground), strikes,
+and hops home (`retreat`); the root travels in screen space while the contact
+shadow stays on the floor. Repeated slashes alternate forehand and backhand,
+each finishing where the next winds up. Ranged motions fire from where they
+stand and land when the projectile arrives: `throw` spins blades, `bolt` drives
+both palms out level with the shoulders to push a qi orb, `burst` drops to slam
+a ground wave that reaches each target in turn. Arm channels blend the short
+way round, so a blade raised behind the head comes over the top. A struck
+fighter is thrown back within a couple of frames and holds the recoil before
+recovering (`hit`); a block snaps up and is jolted back when the blow arrives
+`GUARD_LEAD` into it (`guard`).
+
+Projectiles are procedural shapes. At rig scale 1, thrown blades span 40 units,
+Qi bolts have a 32-unit solid core with a 48-unit soft glow, and ground waves use
+a 66-unit arc radius. Trails and stroke widths grow more modestly than the bodies
+to keep their shapes clear. Flight speeds, ranges and landing times still come
+from `strikes.ts` independently of these drawing dimensions.
+
 Reduced motion strikes in place without the leap. NPC turns wait for the
 exchange on screen to finish (`CharacterStage.busy`) before resolving, and the
 player's actions wait with them. Combat resolves instantly, so the stage also
@@ -114,7 +282,7 @@ angles so the knees fold instead of snapping. Moving cancels a gesture.
 
 Every animation and movement advances on wall-clock seconds from
 `core/time.ts`, so 30 fps plays at the same speed as the design target of 60:
-poses, blends, blow timings, gait cadence, turns, the blade ribbon's lifetime
+poses, blends, blow timings, gait cadence, turns, the smear window
 and the enemy-turn delay all take their step from `frameSeconds`. Gaits are
 driven by distance travelled rather than time, so they hold at any rate. Below
 `MIN_FRAME_RATE` (15) a frame counts as one frame's worth of time and the world
@@ -128,7 +296,9 @@ lays one motion out at eight evenly spaced moments, frozen, for reviewing key
 poses; `step` replays at a coarser frame time, and every frame should match the
 default. A gait (`walk`, `run`) is laid out as exactly one cycle, labelled by
 cycle position; `&from=0.0625` offsets it to see the frames in between.
-`&skin=caster` picks the class stance. The workshop buttons also include
+`&skin=caster` picks the class stance. Any other motion can be zoomed in on
+with `&from=` and `&span=` in seconds (`&sheet=attack&from=0.38&span=0.21`),
+which is how to see the few frames of a blow. The workshop buttons also include
 hit-count and dash toggles.
 
 `/?rigPreview=1&enemies=1` lines up every enemy type in its `look` (see

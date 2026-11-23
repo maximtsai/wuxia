@@ -1,0 +1,19 @@
+{
+  "name": "The Wandering Path",
+  "short_name": "Wandering Path",
+  "description": "A hand-drawn wuxia adventure.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#130e09",
+  "theme_color": "#130e09",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

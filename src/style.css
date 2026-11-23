@@ -10,6 +10,8 @@
   src: url('/fonts/NotoSans-Variable.ttf') format('truetype');
   font-style: normal;
   font-weight: 100 900;
+  /* The file has a width axis too; the fight's bar digits use it condensed. */
+  font-stretch: 62.5% 100%;
   font-display: swap;
 }
 :root {
@@ -642,6 +644,10 @@ main.overworld {
   margin: 0 0 4px;
   font-size: 16px;
 }
+.tree-details h3:first-child {
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
 .tree-details h3 + .muted {
   margin-top: 0;
   text-transform: capitalize;
@@ -730,14 +736,12 @@ main.overworld {
   grid-area: 6 / 2;
 }
 
-@media (min-width: 761px) {
-  .map-room small {
-    line-height: 1.2;
-    margin: 3px 0;
-  }
-  .map-room {
-    font-size: 12px;
-  }
+.map-room small {
+  line-height: 1.2;
+  margin: 3px 0;
+}
+.map-room {
+  font-size: 12px;
 }
 
 /* Opening screen: artwork is isolated from the replaceable world theme. */
@@ -822,7 +826,7 @@ main.overworld {
   position: absolute;
   inset: auto 14px 14px;
   display: block;
-  bottom: 20px;
+  bottom: 12px;
   transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .class-column:hover,
@@ -872,10 +876,10 @@ html.reduced-motion *::after {
 .class-name {
   display: block;
   font:
-    26px 'Marcellus',
+    26px / 1.1 'Marcellus',
     Georgia,
     serif;
-  margin-bottom: 8px;
+  margin-bottom: 3px;
   transition:
     color 0.3s,
     text-shadow 0.3s;
@@ -884,7 +888,14 @@ html.reduced-motion *::after {
   display: block;
   color: var(--text);
   font-size: 12px;
-  line-height: 1.4;
+  line-height: 1.25;
+  /* A slight dark outline, so it reads on bright artwork. */
+  text-shadow:
+    1px 0 0 #000a,
+    -1px 0 0 #000a,
+    0 1px 0 #000a,
+    0 -1px 0 #000a,
+    0 1px 3px #000c;
 }
 .class-check {
   position: absolute;
@@ -933,10 +944,10 @@ html.reduced-motion *::after {
 .class-traits {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 10px;
+  gap: 0 10px;
   font-size: 13px;
   font-weight: 600;
-  line-height: 1.5;
+  line-height: 1.3;
 }
 .trait.up,
 .trait.down,
@@ -954,6 +965,19 @@ html.reduced-motion *::after {
   flex-basis: 100%;
   font-weight: 400;
   color: var(--text);
+}
+.trait-break {
+  flex-basis: 100%;
+}
+/* The same slight outline as the tagline, so the coloured traits read on
+   bright artwork. */
+.class-traits {
+  text-shadow:
+    1px 0 0 #000a,
+    -1px 0 0 #000a,
+    0 1px 0 #000a,
+    0 -1px 0 #000a,
+    0 1px 3px #000c;
 }
 @media (max-width: 600px) {
   .choosing-class main {
@@ -1222,7 +1246,7 @@ body.in-overworld {
     10px 10px 0 -2px #141619,
     -9px 9px 0 -2px #141619;
 }
-@media (max-width: 1000px) and (min-width: 761px) {
+@media (max-width: 1000px) {
   .world-dock button {
     padding: 9px;
     font-size: 12px;
@@ -1523,156 +1547,37 @@ kbd {
   font-size: 0.7em;
 }
 /* Desktop HUD docks to the game area, including when the canvas is letterboxed. */
-@media (min-width: 761px) {
-  .overworld #interface > .player-hud,
-  .overworld .world-tools {
-    top: 0;
-    padding: 12px 14px;
-    border: 1px solid var(--info-line);
-    border-top: 0;
-    box-shadow: 0 2px 8px #0003;
-  }
-  .overworld #interface > .player-hud {
-    left: 0;
-    border-left: 0;
-    border-radius: 0 0 8px 0;
-  }
-  .overworld .world-tools {
-    right: 0;
-    gap: 12px;
-    border-right: 0;
-    border-radius: 0 0 0 8px;
-    background: var(--info-bg);
-  }
-  .overworld .world-tools .options-menu {
-    top: calc(100% + 20px);
-  }
-  .overworld .room-title {
-    top: 0;
-    margin: 0;
-    padding: 6px 24px;
-    border-bottom-color: var(--info-line);
-    border-radius: 0 0 6px 6px;
-    font-size: clamp(16px, 1.45vw, 21px);
-    line-height: 1.15;
-  }
+.overworld #interface > .player-hud,
+.overworld .world-tools {
+  top: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--info-line);
+  border-top: 0;
+  box-shadow: 0 2px 8px #0003;
 }
-@media (max-width: 760px) {
-  .overworld #interface > :not(dialog) {
-    position: static;
-    transform: none;
-    width: auto;
-    max-width: none;
-    margin: 0;
-  }
-  .player-hud,
-  .world-dock,
-  .world-notice,
-  .world-modal {
-    grid-column: 1 / -1;
-  }
-  .world-tools {
-    justify-content: space-between;
-  }
-  .room-title {
-    align-self: center;
-  }
-  .world-dock {
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-  .skill-grid {
-    gap: 4px;
-  }
-  .skill-button {
-    font-size: 11px;
-    padding: 6px;
-  }
-  .skill-button small {
-    font-size: 10px;
-  }
-  .basic-actions {
-    grid-template-columns: 1fr;
-  }
-  .target-row {
-    flex-wrap: wrap;
-  }
-  .tree-modal,
-  .map-modal {
-    max-height: none;
-  }
-  .tree-modal {
-    display: block;
-    height: auto;
-    overflow: visible;
-  }
-  .tree-head .controls {
-    margin: 8px 0 0;
-  }
-  .tree-legend {
-    margin: 8px 0;
-  }
-  .tree-layout {
-    grid-template-columns: 1fr;
-  }
-  .tree-board {
-    width: 100%;
-    height: auto;
-  }
-  .tree-node-name {
-    max-width: 72px;
-    font-size: 9px;
-  }
-  .interact-card {
-    transform: none;
-    max-width: none;
-    grid-column: 1 / -1;
-    position: relative;
-  }
-  .interact-card small {
-    display: none; /* no E key on touch screens */
-  }
-  .temple-map {
-    font-size: 11px;
-  }
-  .map-room {
-    overflow-wrap: anywhere;
-  }
-  .overworld #interface {
-    position: relative;
-    padding: 12px;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    background: var(--ink-1);
-  }
-  .player-hud {
-    max-width: none;
-    width: auto;
-  }
-  .world-notice {
-    min-height: 0;
-    position: static;
-    transform: none;
-    max-width: none;
-  }
-  .context-prompt {
-    position: static;
-    transform: none;
-    grid-column: 1 / -1;
-  }
-  .world-dock button::after {
-    display: none;
-  }
-  .world-dock button {
-    padding: 12px;
-  }
-  .overworld .walk-hint {
-    position: static;
-    transform: none;
-    grid-column: 1 / -1;
-    justify-content: center;
-  }
+.overworld #interface > .player-hud {
+  left: 0;
+  border-left: 0;
+  border-radius: 0 0 8px 0;
+}
+.overworld .world-tools {
+  right: 0;
+  gap: 12px;
+  border-right: 0;
+  border-radius: 0 0 0 8px;
+  background: var(--info-bg);
+}
+.overworld .world-tools .options-menu {
+  top: calc(100% + 20px);
+}
+.overworld .room-title {
+  top: 0;
+  margin: 0;
+  padding: 6px 24px;
+  border-bottom-color: var(--info-line);
+  border-radius: 0 0 6px 6px;
+  font-size: clamp(16px, 1.45vw, 21px);
+  line-height: 1.15;
 }
 .walk-hint kbd {
   min-width: 24px;
@@ -1762,7 +1667,7 @@ button.map-room:disabled {
   grid-template-rows: 1fr;
 }
 .class-column[aria-pressed='true'] .class-traits {
-  padding-top: 6px;
+  padding-top: 4px;
 }
 /* Each trait pops in with a little overshoot, staggered; they shrink out
    together, quickly, when another card is chosen. */
@@ -1999,4 +1904,426 @@ button.map-room:disabled {
 }
 .gate-offer .gate-reward {
   margin: 0 0 8px;
+}
+
+/* Fights: the battlefield fills the 16:9 stage, as rooms do, and nothing
+   boxes it in. The actions float over the bottom edge as tiles, there only
+   while the player can act; the log and the menu are two icons in the top
+   right corner; Life and Qi are bars on the field (see canvas.ts). The game
+   is 16:9 only, so this applies at every size (floatingUi in battleLayout.ts). */
+@property --tiles {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+body.in-combat main {
+  display: block;
+  position: relative;
+  height: auto;
+  padding: 0;
+  margin: 0 auto;
+  width: min(100%, calc(100svh * 16 / 9));
+  max-width: 1920px;
+}
+body.in-combat #game {
+  flex: none;
+  aspect-ratio: 16 / 9;
+  min-height: 0;
+  max-height: none;
+}
+/* The panel is a clear sheet over the whole field: only what it holds
+   takes the pointer, so enemies can still be clicked through it. */
+body.in-combat #interface {
+  position: absolute;
+  inset: 0;
+  max-height: none;
+  overflow: visible;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  align-content: flex-end;
+  justify-content: center;
+  gap: 8px 20px;
+  padding: 0 1.2% 1.8%;
+  font-size: clamp(12px, 0.95vw, 15px);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  pointer-events: none;
+  /* 1 while the player can act, 0 while they wait. A registered property
+     so that tiles rebuilt mid-fade carry on from where it stands. */
+  --tiles: 1;
+  transition: --tiles 0.22s ease-out;
+}
+body.in-combat.combat-waiting #interface {
+  --tiles: 0;
+  transition-duration: 0.16s;
+}
+body.in-combat #interface > * {
+  pointer-events: auto;
+}
+body.in-combat .combat-head {
+  display: contents;
+}
+body.in-combat .combat-head > * {
+  pointer-events: auto;
+}
+/* The field shows who is targeted (click an enemy, or the arrow keys),
+   what is in play on each fighter and the player's Life and Qi, so the
+   panel repeats none of them. */
+body.in-combat
+  #interface
+  > :where(
+    .target-row,
+    .combat-effects,
+    .intent-strip,
+    .combat-stats:not(:has(> .strip-energy))
+  ),
+body.in-combat #interface :where(.strip-life, .strip-qi, .strip-shadow) {
+  display: none;
+}
+
+/* One row of action tiles: Attack and the two bottles, then techniques. */
+body.in-combat #interface > .basic-actions,
+body.in-combat #interface > .skill-grid {
+  display: flex;
+  flex: 0 1 auto;
+  gap: 8px;
+  margin: 0;
+  opacity: var(--tiles);
+  transform: translateY(calc((1 - var(--tiles)) * 18px));
+}
+body.in-combat.combat-waiting #interface > .basic-actions,
+body.in-combat.combat-waiting #interface > .skill-grid {
+  pointer-events: none;
+}
+body.in-combat #interface .skill-button {
+  width: 5.6em;
+  min-height: 5.2em;
+  filter: drop-shadow(0 4px 7px #0009);
+}
+body.in-combat #interface .skill-button:not(:disabled):hover,
+body.in-combat #interface .skill-button:not(:disabled):focus-visible {
+  transform: translateY(-4px);
+}
+
+/* Log and menu: two quiet icons in the top right corner. */
+body.in-combat .combat-head .options,
+body.in-combat #interface > details {
+  position: absolute;
+  top: 2.2%;
+  opacity: 0.8;
+}
+body.in-combat .combat-head .options:hover,
+body.in-combat .combat-head .options:focus-within,
+body.in-combat #interface > details:hover,
+body.in-combat #interface > details[open] {
+  opacity: 1;
+}
+body.in-combat .combat-head .options {
+  right: 1.2%;
+  z-index: 7;
+}
+body.in-combat #interface > details {
+  right: calc(1.2% + 4.2em);
+  z-index: 6;
+}
+body.in-combat #interface > details > summary {
+  display: grid;
+  place-items: center;
+  width: 2.9em;
+  height: 2.9em;
+  list-style: none;
+  background: #15110cd9;
+  border: 1px solid var(--info-line);
+  border-radius: 6px;
+  box-shadow: 0 3px 10px #0008;
+  cursor: pointer;
+}
+body.in-combat #interface > details > summary::-webkit-details-marker {
+  display: none;
+}
+body.in-combat #interface > details > summary .ico {
+  --sprite-size: 1.5em;
+  margin: 0;
+}
+body.in-combat #interface > details > .combat-log {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: min(36em, 60vw);
+  max-height: 46vh;
+  margin: 0;
+  padding: 10px 14px 10px 34px;
+  background: var(--ink-1);
+  border: 1px solid var(--info-line);
+  border-radius: 8px;
+  box-shadow: 0 6px 24px #000a;
+}
+
+/* An action's name and rules, or an enemy's next move, as a tag at the
+   thing being pointed at. SliceScene places it. */
+body.in-combat #interface > .last-log {
+  display: none;
+}
+body.in-combat #interface > .last-log.showing-detail {
+  display: block;
+  position: absolute;
+  z-index: 5;
+  width: max-content;
+  max-width: min(24em, 44vw);
+  height: auto;
+  margin: 0;
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: none;
+}
+body.in-combat #interface > .last-log.showing-detail > span {
+  display: block;
+  padding: 5px 10px;
+  background: #15110cf2;
+  box-shadow: 0 4px 14px #0009;
+}
+
+/* Training Energy, the one read-out the field does not draw. */
+body.in-combat #interface > .combat-stats {
+  position: absolute;
+  left: 1.2%;
+  bottom: 2.4%;
+  margin: 0;
+  padding: 4px 12px;
+}
+body.in-combat #interface > .training-exp {
+  position: absolute;
+  left: 1.4%;
+  bottom: calc(2.4% + 3.6em);
+  margin: 0;
+  text-shadow: 0 1px 3px #000;
+}
+/* The transient notice floats above the tiles. */
+body.in-combat #interface > #notice {
+  position: absolute;
+  left: 50%;
+  bottom: calc(1.8% + 6.4em);
+  transform: translateX(-50%);
+  margin: 0;
+  min-height: 0;
+  padding: 4px 12px;
+  background: #15110ce6;
+  border-radius: 6px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+body.in-combat #interface > #notice:empty {
+  display: none;
+}
+
+/* Paused, and the end of a fight: the title, what was won and the way out
+   stand in a column at the foot of the field, over a soft shade instead
+   of a box. */
+body.in-combat #interface:has(> .controls),
+body.in-combat #interface:has(> button) {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-bottom: 3%;
+  background: linear-gradient(#0000 52%, #0d0a07cc 84%, #0d0a07f0);
+}
+body.in-combat #interface:has(> button) {
+  background: #0d0a0799;
+  justify-content: center;
+  padding-bottom: 0;
+}
+body.in-combat .combat-head h2:not(.visually-hidden) {
+  margin: 0;
+  font-size: 2.6em;
+  text-shadow: 0 2px 10px #000;
+  pointer-events: none;
+}
+body.in-combat #interface > .fight-summary {
+  margin: 0;
+  text-align: center;
+  text-shadow: 0 1px 4px #000;
+  pointer-events: none;
+}
+body.in-combat #interface > .controls,
+body.in-combat #interface > button {
+  margin: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  body.in-combat #interface {
+    transition: none;
+  }
+}
+html.reduced-motion body.in-combat #interface {
+  transition: none;
+}
+/* Character sheet: what each figure does, under the raw stats. */
+.stat-sheet {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+.stat-sheet dt {
+  color: var(--text);
+  font-weight: 700;
+}
+.stat-sheet dd {
+  margin: 1px 0 0;
+  color: var(--text-muted);
+  font-size: 0.9em;
+}
+
+/* Phone intents: the same wordless badge as on the field. A light move is
+   small and dim, a heavy one is large with a red rim; pips count the blows. */
+.intent-badge,
+.intent-strip .intent-badge {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 3px;
+  margin-top: 4px;
+  padding: 3px 6px;
+  border: 1px solid var(--info-line);
+  border-radius: 6px;
+  background: var(--info-bg);
+}
+.intent-badge .ico {
+  --sprite-size: 20px;
+  margin: 0;
+}
+.intent-badge .ico + .ico {
+  --sprite-size: 14px;
+}
+.intent-light {
+  opacity: 0.75;
+}
+.intent-light .ico {
+  --sprite-size: 16px;
+}
+.intent-heavy {
+  border: 2px solid #bc4432;
+}
+.intent-heavy .ico {
+  --sprite-size: 26px;
+}
+.intent-pips {
+  display: inline-flex;
+  gap: 2px;
+}
+.intent-pips i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--text);
+}
+/* A defeated enemy's target button says so by dimming and a strike. */
+.target-button:disabled > span:first-child {
+  text-decoration: line-through;
+}
+.target-button[aria-pressed] .intent-badge {
+  display: none;
+}
+
+/* Action buttons are tiles: an icon, its Qi cost and pips for charges or uses
+   left. The name and what it does show in the detail line on hover, focus or
+   long-press. */
+#interface .skill-button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  min-height: 62px;
+  padding: 8px 6px;
+  text-align: center;
+}
+#interface .skill-button:has(.hotkey) {
+  padding-right: 6px;
+}
+#interface .skill-button .action-icon {
+  --sprite-size: 34px;
+  margin: 0;
+}
+/* Clear of the cost tags on the top edge; a little less where pips sit below. */
+#interface .skill-button .action-icon {
+  translate: 0 4px;
+}
+#interface .skill-button:has(.action-meta) .action-icon {
+  translate: 0 2px;
+}
+.action-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1;
+}
+/* The Qi cost is a tag straddling the top-right corner; the key number
+   takes the top-left so the two never meet. */
+#interface .skill-button {
+  position: relative;
+}
+#interface .skill-button .action-cost {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 4px 2px 3px;
+  background: #171a14;
+  border: 1px solid #a18e69;
+  border-radius: 3px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  pointer-events: none;
+}
+#interface .skill-button .action-cost .ico {
+  margin-right: 2px;
+}
+/* Pointing at a button lifts its tag a little, from the corner it sits on. */
+@media (hover: hover) {
+  #interface .skill-button .action-cost {
+    transform-origin: 70% 70%;
+    transition: scale 0.12s ease;
+  }
+  #interface .skill-button:hover .action-cost,
+  #interface .skill-button:focus-visible .action-cost {
+    scale: 1.15;
+  }
+}
+.reduced-motion #interface .skill-button .action-cost {
+  transition: none;
+}
+#interface .skill-button .hotkey {
+  right: auto;
+  left: 6px;
+}
+/* A cost the player cannot pay reads red on its dimmed button. */
+.action-cost.short {
+  color: #f08a6c;
+  font-weight: 700;
+}
+.pips {
+  display: inline-flex;
+  gap: 3px;
+}
+.pips i {
+  box-sizing: border-box;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--text-muted);
+  border-radius: 50%;
+}
+.pips i.on {
+  border-color: var(--gold-bright);
+  background: var(--gold-bright);
+}
+/* With the turn title hidden during a fight, the menu keeps its corner. */
+.combat-head:has(> h2.visually-hidden) {
+  justify-content: flex-end;
 }

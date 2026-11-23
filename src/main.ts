@@ -1,15 +1,25 @@
 import { createGame } from './game/createGame';
-import { loadPreferences } from './platform/preferences';
+import { applyPreferences, loadPreferences } from './platform/preferences';
 import { loadUiAtlas } from './game/ui/atlas';
+import { setupDevice } from './platform/device';
 import './style.css';
 import './game/ui/ink-ui.css';
+import './game/ui/service-scenes.css';
+import './game/ui/combat-modern.css';
+import './game/ui/overworld-modern.css';
+import './game/ui/dialogue.css';
 
-const preferences = loadPreferences(localStorage);
-document.documentElement.classList.toggle(
-  'reduced-motion',
-  preferences.reducedMotion,
+applyPreferences(loadPreferences(localStorage));
+setupDevice();
+// `?outline=off` or `?outline=on` in the address overrides the rim round
+// characters for this visit.
+const outline = new URLSearchParams(location.search).get('outline');
+if (outline === 'on' || outline === 'off')
+  document.documentElement.dataset.outline = String(outline === 'on');
+document.documentElement.style.setProperty(
+  '--service-table-image',
+  `url("${import.meta.env.BASE_URL}images/services/table.png")`,
 );
-document.documentElement.dataset.screenShake = String(preferences.screenShake);
 
 document.body.innerHTML = `<main><div id="game" aria-label="Room and battlefield"></div><section id="interface" aria-label="Game controls"></section></main>`;
 let game: Awaited<ReturnType<typeof createGame>> | null = null;

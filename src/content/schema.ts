@@ -70,8 +70,8 @@ export const treeStatLabels: Record<TreeStat, string> = {
   maxLife: 'Max Life',
   maxMana: 'Max Qi',
   maxEnergy: 'Max Energy',
-  defense: 'Defense',
-  qiDefense: 'Qi Defense',
+  defense: 'Physical Defense',
+  qiDefense: 'Qi Resistance',
   physicalPower: 'Physical power',
   qiPower: 'Qi power',
 };

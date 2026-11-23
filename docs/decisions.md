@@ -41,10 +41,20 @@ Supersedes earlier Phase 1 resource and fixed-turn decisions:
 - Five reusable potion definitions, one owned bottle per type, two arbitrary
   slots. Shop sells full bottles; the neighboring well freely refills all owned
   bottles. Recovery and equipment swaps do not refill them.
-- Guard reduces the next two enemy hits by half, rounding damage up. Reapplication
-  refreshes duration rather than stacking mitigation; combat exit clears it.
-- Save v2 migrates v1 Energy proportionally, preserves capped starter charges,
-  and converts surplus disposable uses to 1 gold each. Existing save key retained.
+- The Fortifying ward takes 75% off every blow of the next three enemy attacks
+  (a multi-hit move counts once), rounding damage up. Drinking it again resets
+  the count rather than stacking; combat exit clears it. Burn ticks are not
+  attacks and are not warded.
+- The Vicious draught doubles the next player action that lands a hit, every
+  hit of it, including techniques. It does not stack and is lost on exit.
+- The Fiery draught deals 40 damage to every enemy, past defense, and Burns
+  each for 3 turns.
+- The Cleansing draught clears Burn, Silence and Weaken and keeps them off for
+  two of your turns. The Acceleration draught does not use your turn and gives
+  one more action after the next, so you act twice before the enemies.
+- Saves have one format and no migrations while the game is in development.
+  Saves from other builds fail to load and are replaced by the next save; the
+  earlier v1–v5 migrations below were removed.
 - Stat/skill respecs await allocatable progression; no paid no-op respec is added.
 - Seller/well are provisional services in the existing room; future world layout
   still follows layout.png. Theme and numeric balance remain data-driven.
@@ -89,3 +99,11 @@ visuals stay geometric and theme-independent. Connected rooms remain Phase 3.
 - Save schema v5 adds validated shared-tree state and migrates v1–v4 without
   inventing allocations. Preferences use a separate validated storage key.
 - Do not add balance simulations while abilities and numeric tuning are in flux.
+
+## Automatic potion refills — 2026-11-22
+
+Supersedes the historical well/tonic-station decisions above. The refill station
+and its manual action are removed. Returning from a gate fight refills every owned
+bottle to capacity, including unequipped bottles and all outcomes. Training never
+refills charges, even on a level-up. Battle entry, Keeper recovery, loading and
+swapping remain charge-preserving; Retry prepared restores its entry snapshot.

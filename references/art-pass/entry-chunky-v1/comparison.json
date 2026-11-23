@@ -1,0 +1,31 @@
+{
+  "viewport": {
+    "width": 1600,
+    "height": 900
+  },
+  "url": "?room=entry&class=warrior&level=1&gold=75",
+  "shots": [
+    {
+      "version": "before",
+      "path": "references/art-pass/entry-chunky-v1/before/in-game.png",
+      "canvas": {
+        "x": 0,
+        "y": 0,
+        "width": 1600,
+        "height": 900
+      },
+      "overflow": false
+    },
+    {
+      "version": "after",
+      "path": "references/art-pass/entry-chunky-v1/after/in-game.png",
+      "canvas": {
+        "x": 0,
+        "y": 0,
+        "width": 1600,
+        "height": 900
+      },
+      "overflow": false
+    }
+  ]
+}

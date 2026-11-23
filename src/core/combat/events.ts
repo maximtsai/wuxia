@@ -21,6 +21,8 @@ export type CombatEventPayload =
       amount: number;
       channel: 'physical' | 'qi';
       shieldAbsorbed: number;
+      /** A critical strike, so presentation can show it as one. */
+      crit: boolean;
     }
   | {
       type: 'status-applied';

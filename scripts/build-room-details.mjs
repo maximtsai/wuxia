@@ -70,10 +70,47 @@ const drawings = [
       <path fill="none" stroke-width="2" d="m34 113 96-1m-92 16 88-1m-72-23 5 43m18-43 1 43m20-43-3 43m18-43-5 43"/>`,
   },
 ];
+drawings.push(
+  {
+    name: 'monster-portal',
+    width: 300,
+    height: 360,
+    art: `<path d="M64 332V145Q70 77 151 75q73 2 80 73v184Z" fill="#20382d"/>
+      <path d="m102 281 46-39-15-40 43-59-6 70 29 28-39 55Z" fill="#416347" stroke="none"/>
+      <path d="M27 333 37 131Q51 38 143 20q105 11 122 109l15 204h-47l-5-183q-8-72-80-72-72 8-77 75l-2 180Z" fill="#8c866a"/>
+      <path d="m60 80 34-33 12 37-37 34Zm154-36 30 34-12 37-32-34Z" fill="#a29878"/>
+      <path d="m32 180 40-4m-37 68 36-1m160-69 39 3m-37 64 40 6M108 32l5 49m77-49-8 51" fill="none"/>
+      <path d="m43 201 12-13-3 32m-4 35 13-15-3 30m190-75-9 25 12-7m-2 35-10 25" fill="none" stroke="#d4c59b" stroke-width="4"/>
+      <path d="m22 332 258-1 10 19-278 1Z" fill="#746e58"/>`,
+  },
+  {
+    name: 'training-posts',
+    width: 520,
+    height: 280,
+    art: [
+      [100, 10],
+      [260, -12],
+      [420, 10],
+    ]
+      .map(
+        ([x, y]) => `<g transform="translate(${x} ${y})">
+      <path d="m-47 243 94-1 11 12-115 1Z" fill="#785235"/>
+      <path d="M-16 58q16-15 32 0v185h-32Z" fill="#b47d46"/>
+      <path d="m-51 110 95-1 0 15-95 2Zm22 44 69-1 0 14-69 1Z" fill="#94623a"/>
+      <path d="M-21 88h42v74h-42Z" fill="#c2a276"/>
+      <path d="m-20 97 39 2m-39 8 39 2m-39 8 39 2m-39 8 39 2m-39 8 39 2m-39 8 39 2" fill="none" stroke="#8c704b" stroke-width="3"/>
+      <path d="m-8 174 0 60m15-63 1 65" stroke="#8b5d35" stroke-width="2"/>
+    </g>`,
+      )
+      .join(''),
+  },
+);
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 try {
   const page = await browser.newPage({ deviceScaleFactor: 2 });
   for (const { name, width, height, art } of drawings) {
+    if (process.argv.length > 2 && !process.argv.slice(2).includes(name))
+      continue;
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><g stroke="#392719" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">${art}</g></svg>`;
     await writeFile(`${source}/${name}.svg`, svg);
     await page.setViewportSize({ width, height });

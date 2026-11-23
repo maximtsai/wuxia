@@ -15,6 +15,8 @@ export class PhaseAudio {
   private voices = new Map<AudioScheduledSourceNode, AudioNode[]>();
   private pulse: number | undefined;
   private disposed = false;
+  /** Set once recorded music plays; the noise bed and pulses then rest. */
+  private rested = false;
 
   constructor(private preferences: Preferences) {}
 
@@ -43,6 +45,13 @@ export class PhaseAudio {
     this.startAmbient();
   }
 
+  /** Hands the background over to recorded music (see music.ts). */
+  rest() {
+    if (this.rested) return;
+    this.rested = true;
+    this.stopAll();
+  }
+
   setPhase(phase: Phase) {
     if (this.phase === phase || this.disposed) return;
     this.phase = phase;
@@ -68,6 +77,7 @@ export class PhaseAudio {
       this.phase === 'quiet' ||
       this.ambient ||
       this.disposed ||
+      this.rested ||
       this.preferences.music === 0
     )
       return;

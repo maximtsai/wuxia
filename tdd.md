@@ -123,7 +123,7 @@ naming map is in [abilities.md](abilities.md).
 
 ### 2.1 Core loop — Approved
 
-1. Explore the temple freely; buy, equip, refill potions, recover, allocate the tree.
+1. Explore the temple freely; buy and equip potions, recover, allocate the tree.
 2. Interact with a gate to open its encounter preview.
 3. Prepare, or confirm entry and pay the Energy fee.
 4. Fight. On defeat, Retry prepared or return to the temple.
@@ -156,20 +156,20 @@ repeatable EXP and gold. Confirm this catch-up path is sufficient during playtes
 The user-supplied `layout.png` is the room-graph authority (12 temple rooms plus the
 ending). Research notes on the original map are in the reference document.
 
-| Room           | Function                                                               |
-| -------------- | ---------------------------------------------------------------------- |
-| Entry          | Recovery and saving NPCs; ending route below after Human stage 20      |
-| Provision Hall | Potion seller, neighboring tonic station, food; leads to Human Gateway |
-| Human Gateway  | Main campaign portal                                                   |
-| Armoury        | Basic weapons; merchant quest-giver                                    |
-| Mentor's Loft  | Lounge, NPCs, secrets; Mentor respecs                                  |
-| Master Forge   | Mid-tier equipment                                                     |
-| Library        | Lore, hints, information; quest destination                            |
-| Sentinel Hall  | Statue and two guards                                                  |
-| Rift Stair     | Approach to the optional high-difficulty area                          |
-| Monster Gate   | Monster Portal and Training Ward access                                |
-| Training Yard  | Training Ward with three difficulties                                  |
-| Dark Rift      | High-level equipment and the Dark Rift                                 |
+| Room           | Function                                                          |
+| -------------- | ----------------------------------------------------------------- |
+| Entry          | Recovery and saving NPCs; ending route below after Human stage 20 |
+| Provision Hall | Potion seller and food; leads to Human Gateway                    |
+| Human Gateway  | Main campaign portal                                              |
+| Armoury        | Basic weapons; merchant quest-giver                               |
+| Mentor's Loft  | Lounge, NPCs, secrets; Mentor respecs                             |
+| Master Forge   | Mid-tier equipment                                                |
+| Library        | Lore, hints, information; quest destination                       |
+| Sentinel Hall  | Statue and two guards                                             |
+| Rift Stair     | Approach to the optional high-difficulty area                     |
+| Monster Gate   | Monster Portal and Training Ward access                           |
+| Training Yard  | Training Ward with three difficulties                             |
+| Dark Rift      | High-level equipment and the Dark Rift                            |
 
 Keep distinctive landmarks in each room, a consistent exploration HUD, and an
 inhabited temple.
@@ -573,12 +573,12 @@ Interacting with a gate always opens a preview; it never starts combat immediate
   refund. A separate new encounter costs another 10.
 - Zero Energy never slows walking or drains Life/Qi; it only blocks paid entry.
 - Energy recovers through the food vendor and/or restoration NPC (amounts are balance
-  data). The tonic station does not restore Energy.
+  data). Automatic potion refills do not restore Energy.
 - The Keeper at Entry is the only full-recovery service, restoring Life, Qi and
   Energy for a small flat gold fee (currently 5). Waive the entire fee when the
   player has less than the price, preserving their remaining gold. Recovery has
   no lifetime limit and charges nothing when already fully restored. The
-  meditating monk only saves progress; bottle charges refill at the tonic station.
+  meditating monk only saves progress; bottle charges refill after gate fights.
 
 ### 5.3 Training Ward — Approved
 
@@ -636,10 +636,13 @@ Replaces the original's stockpiled consumables.
 - Drinking spends one charge and the player's turn, except for the first drink of an
   encounter when the player has the Quick Draught node (§3.3). An empty bottle stays
   owned.
-- The **communal tonic station near the seller** refills all owned bottles for free, including
-  unequipped ones, when the player interacts with it.
-- Charges never refill automatically after battles, defeats, retreat, loading, or
-  equipment changes. Retry prepared restores the entry charge counts, not maximums.
+- All owned bottles refill to capacity for free when the player returns from a
+  **gate fight**, including unequipped bottles. This applies after victory, defeat
+  or retreat, at the same return-to-peace boundary as reward collection.
+- **Training fights never refill bottles**, including when collected training EXP
+  grants a level. There is no refill station or manual refill action.
+- Battle entry, Keeper recovery, loading and equipment changes do not refill
+  charges. Retry prepared restores the entry charge counts, not maximums.
 - Unequipped bottles keep their charges. No swapping in combat, no bottle in both slots,
   and swapping never manufactures charges.
 - Potion use and refilling cost no Energy.
@@ -660,9 +663,9 @@ decisions.
 - Clamp recovery to maximums. A full resource does not block the potion's other valid
   effects; disable use only when nothing can apply, and explain why.
 - Show both slots, names/icons, remaining/max charges, and an effect preview. Empty
-  bottles show "Refill at the tonic station." Slots never reorder.
+  bottles show "Empty. Refills after gate fights." Slots never reorder.
 - The seller compares per-drink recovery, capacity, effects, buffs, and price against
-  equipped options. The tonic station has an obvious label and refill confirmation.
+  equipped options. Explain that gate returns refill bottles and training does not.
 - Save owned bottles, slot assignments, and charges; keep legacy disposable-potion
   migration coverage.
 
@@ -838,8 +841,10 @@ automated balance or build-viability simulations while mechanics are in flux.**
   spends a charge, does not tick statuses or enemy cadence, and resets on retry.
 - Hybrid recovery clamps each resource independently and applies eligible buffs once;
   one full resource does not block other effects.
-- Empty bottles cannot be drunk; the tonic station refills owned bottles to capacity.
-- Battles, recovery, save/load, and swaps never refill; retry restores entry counts.
+- Empty bottles cannot be drunk. Returning from any gate outcome refills all owned
+  bottles to capacity; training exits never refill, even with a level-up.
+- Rejected returns, battle entry, Keeper recovery, save/load and swaps never refill;
+  retry restores entry counts.
 - Swaps and save/load preserve charges and slot assignments.
 - Buff duration and stacking follow selected rules; purchases enforce gold and
   ownership; legacy migration preserves documented value.

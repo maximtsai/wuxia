@@ -1,0 +1,38 @@
+[
+  {
+    "id": "food",
+    "overflow": false
+  },
+  {
+    "id": "food-phone",
+    "overflow": false
+  },
+  {
+    "id": "potions",
+    "overflow": false
+  },
+  {
+    "id": "potions-phone",
+    "overflow": false
+  },
+  {
+    "id": "monster",
+    "overflow": false
+  },
+  {
+    "id": "training",
+    "overflow": false
+  },
+  {
+    "id": "ending",
+    "overflow": false
+  },
+  {
+    "id": "title",
+    "overflow": false
+  },
+  {
+    "id": "title-phone",
+    "overflow": false
+  }
+]

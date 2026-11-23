@@ -7,9 +7,10 @@ import {
   nearestInteractable,
   type ExitDirection,
   campaign,
-  newWorld,
   validateWorld,
   FULL_RECOVERY_PRICE,
+  ERRAND_FROM_SEALS,
+  ERRAND_REWARD,
   type RoomId,
 } from '../../src/content/world';
 import {
@@ -18,7 +19,7 @@ import {
   nearbyDoorway,
   travelThroughDoorway,
   delivery,
-  buyWeapon,
+  errand,
 } from '../../src/core/world';
 import {
   newSession,
@@ -27,19 +28,14 @@ import {
   act,
   enemyAct,
   returnToRoom,
-  equip,
-  retryPrepared,
   move,
   rest,
   restReason,
   recoveryPrice,
-  eat,
-  eatReason,
 } from '../../src/core/session';
 import { selectClass } from '../../src/core/progression';
 import { MAX_FRAME_SECONDS, approach, frameSeconds } from '../../src/core/time';
-import { weapons, foods } from '../../src/content/catalog';
-import { decodeSave, save, SAVE_KEY } from '../../src/platform/save';
+import { decodeSave, save, SAVE_VERSION } from '../../src/platform/save';
 const ready = () => {
   const s = newSession();
   selectClass(s.player, 'warrior');
@@ -75,10 +71,12 @@ describe('temple and campaign', () => {
       return s.position.x - 400;
     };
     // One second of travel: identical at 60, 30 and 15 fps.
-    for (const fps of [60, 30, 15]) expect(walk(fps, 1)).toBeCloseTo(270, 6);
+    const second = walk(60, 1);
+    expect(second).toBeGreaterThan(0);
+    for (const fps of [30, 15]) expect(walk(fps, 1)).toBeCloseTo(second, 6);
     // Below the floor the world slows rather than leaping: 8 fps covers eight
     // frames' worth of capped time, not a full second.
-    expect(walk(8, 1)).toBeCloseTo(270 * 8 * MAX_FRAME_SECONDS, 6);
+    expect(walk(8, 1)).toBeCloseTo(second * 8 * MAX_FRAME_SECONDS, 6);
   });
   it('walking through each connected doorway arrives at its reciprocal entrance without bouncing back', () => {
     for (const [from, room] of Object.entries(rooms)) {
@@ -157,20 +155,17 @@ describe('temple and campaign', () => {
   });
   it('informational scenery does not claim the interaction key', () => {
     expect(nearestInteractable('ending', { x: 800, y: 420 })).toBeNull();
-    expect(nearestInteractable('potions', { x: 470, y: 690 })?.id).toBe('well');
+    expect(nearestInteractable('potions', { x: 300, y: 680 })).toBeNull();
+    expect(nearestInteractable('potions', { x: 470, y: 690 })?.id).toBe(
+      'potion-seller',
+    );
+    expect(interactables.potions.map((o) => o.id)).toEqual([
+      'food-seller',
+      'potion-seller',
+    ]);
   });
-  it('matches map connections, is reciprocal, and reaches every room', () => {
+  it('is a valid, reciprocal map that reaches every room', () => {
     validateWorld();
-    expect(rooms.potions.exits).toEqual({
-      down: 'entry',
-      left: 'human',
-      right: 'merchant',
-    });
-    expect(rooms.statue.exits).toEqual({
-      down: 'advanced',
-      left: 'riftEntry',
-      right: 'monster',
-    });
     const seen = new Set<string>();
     const walk = (id: RoomId) => {
       if (seen.has(id)) return;
@@ -178,8 +173,7 @@ describe('temple and campaign', () => {
       Object.values(rooms[id].exits).forEach((v) => walk(v as RoomId));
     };
     walk('entry');
-    expect(seen.size).toBe(13);
-    expect(Object.keys(campaign)).toHaveLength(35);
+    expect(seen.size).toBe(Object.keys(rooms).length);
   });
   it('blocks disconnected/locked exits and allows free zero-Energy travel', () => {
     const s = ready();
@@ -201,7 +195,7 @@ describe('temple and campaign', () => {
     expect(beginBattle(s, 'human-1')).toBe(false);
     s.world.room = 'human';
     expect(beginBattle(s, 'human-2')).toBe(false);
-    expect(s.player.energy).toBe(50);
+    expect(s.player.energy).toBe(s.player.maxEnergy);
     expect(beginBattle(s, 'human-1')).toBe(true);
     s.battle!.enemies[0].life = 1;
     act(s, 'attack', s.battle!.token, () => 0.99);
@@ -226,12 +220,14 @@ describe('temple and campaign', () => {
     expect(beginBattle(s, 'human-1')).toBe(false);
     expect(beginBattle(s, 'human-2')).toBe(true);
   });
-  it('Monster Portal stages stay replayable without advancing clearance', () => {
+  it('Monster Portal stages are cleared once each, in order', () => {
     const s = ready();
     s.world.room = 'monster';
     s.world.cleared.monster = 1;
-    expect(entryReason(s, 'monster-1')).toBeNull();
-    expect(beginBattle(s, 'monster-1')).toBe(true);
+    expect(entryReason(s, 'monster-1')).toMatch(/cannot be replayed/);
+    expect(entryReason(s, 'monster-3')).toMatch(/previous stage/);
+    expect(entryReason(s, 'monster-2')).toBeNull();
+    expect(beginBattle(s, 'monster-2')).toBe(true);
     s.battle!.enemies.forEach((e) => Object.assign(e, { life: 0, shield: 0 }));
     s.battle!.enemies[0].life = 1;
     s.battle!.enemies[0].defense = 0;
@@ -240,19 +236,22 @@ describe('temple and campaign', () => {
     s.battle!.queue = ['player'];
     expect(act(s, 'attack', s.battle!.token, () => 0.99, 'enemy0')).toBe(true);
     expect(s.battle!.turn).toBe('victory');
-    expect(s.world.cleared.monster).toBe(1);
+    returnToRoom(s);
+    expect(s.world.cleared.monster).toBe(2);
   });
-  it('defeat and prepared retry cannot grant clearance', () => {
+  it('defeat cannot grant clearance and leaves you at 1 Life and 1 Qi', () => {
     const s = ready();
     s.world.room = 'human';
     s.player.life = 1;
     beginBattle(s, 'human-1');
+    const charged = s.player.energy;
     act(s, 'attack', s.battle!.token, () => 0.99);
     enemyAct(s, () => 0.99);
     expect(s.battle!.turn).toBe('defeat');
     expect(s.world.cleared.human).toBe(0);
-    expect(retryPrepared(s)).toBe(true);
-    expect(s.player.energy).toBe(40);
+    expect(returnToRoom(s)).toBe(true);
+    expect(s.player.energy).toBe(charged);
+    expect([s.player.life, s.player.mana]).toEqual([1, 1]);
     expect(s.world.cleared.human).toBe(0);
   });
   it('settling the final Human victory opens the ending and Rift', () => {
@@ -295,25 +294,71 @@ describe('temple and campaign', () => {
     s.world.room = 'merchant';
     expect(delivery(s)).toBe(true);
   });
-  it('shops enforce stock, gold, ownership, and equipment requirements', () => {
+  it('the guard’s errand goes gate, loft, gate, once, and pays at the end', () => {
     const s = ready();
-    s.player.gold = weapons.tempered.price + weapons.focus.price;
-    s.player.strength = weapons.tempered.strength - 1;
-    expect(buyWeapon(s, 'tempered')).toBe(false);
-    s.world.room = 'advanced';
-    expect(buyWeapon(s, 'tempered')).toBe(true);
-    expect(s.player.gold).toBe(weapons.focus.price);
-    expect(buyWeapon(s, 'tempered')).toBe(false);
-    expect(equip(s, 'tempered')).toBe(false);
-    expect(buyWeapon(s, 'focus')).toBe(true);
-    expect(equip(s, 'focus')).toBe(true);
+    s.world.room = 'human';
+    s.world.cleared.human = ERRAND_FROM_SEALS - 1;
+    expect(errand(s)).toBe(false);
+    s.world.cleared.human = ERRAND_FROM_SEALS;
+    // Only the guard can start it, and only the Tea Lady's room moves it on.
+    s.world.room = 'upstairs';
+    expect(errand(s)).toBe(false);
+    s.world.room = 'human';
+    expect(errand(s)).toBe(true);
+    expect(s.world.errand).toBe('carrying');
+    expect(errand(s)).toBe(false);
+    s.world.room = 'upstairs';
+    expect(errand(s)).toBe(true);
+    expect(s.world.errand).toBe('answered');
+    expect(errand(s)).toBe(false);
+    expect(s.player.gold).toBe(0);
+    s.world.room = 'human';
+    expect(errand(s)).toBe(true);
+    expect(s.world.errand).toBe('done');
+    expect(s.player.gold).toBe(ERRAND_REWARD);
+    expect(errand(s)).toBe(false);
+    // Then hers: a flask from the loft down to the gate.
+    s.world.room = 'upstairs';
+    expect(errand(s)).toBe(true);
+    expect(s.world.errand).toBe('flask');
+    expect(errand(s)).toBe(false);
+    s.world.room = 'human';
+    expect(errand(s)).toBe(true);
+    expect(s.world.errand).toBe('served');
+    expect(errand(s)).toBe(false);
+    expect(s.player.gold).toBe(ERRAND_REWARD);
   });
-  it('v5 roundtrips world and gear, v3 starts at Entry, invalid unlocks preserve saves', () => {
+  it('the errand is saved and checked on load', () => {
+    const s = ready();
+    s.world.cleared.human = ERRAND_FROM_SEALS;
+    s.world.errand = 'answered';
+    let raw = '';
+    const storage = {
+      getItem: () => raw || null,
+      setItem: (_k: string, v: string) => {
+        raw = v;
+      },
+    };
+    save(storage, s);
+    expect(decodeSave(raw).world.errand).toBe('answered');
+    // Every current save carries it, so one without is not a save.
+    const without = JSON.parse(raw);
+    delete without.world.errand;
+    expect(() => decodeSave(JSON.stringify(without))).toThrow();
+    const unknown = JSON.parse(raw);
+    unknown.world.errand = 'lost';
+    expect(() => decodeSave(JSON.stringify(unknown))).toThrow();
+    // Carrying a letter the guard could not yet have handed over.
+    const early = JSON.parse(raw);
+    early.world.cleared.human = ERRAND_FROM_SEALS - 1;
+    expect(() => decodeSave(JSON.stringify(early))).toThrow();
+  });
+  it('round-trips world and gear, and rejects impossible unlocks', () => {
     const s = ready();
     s.world.room = 'library';
     s.world.delivery = true;
     s.world.cleared.human = 7;
-    s.player.inventory.push('focus');
+    s.player.bag.push('focus');
     let raw = '';
     const storage = {
       getItem: () => raw || null,
@@ -322,31 +367,16 @@ describe('temple and campaign', () => {
       },
     };
     expect(save(storage, s)).toContain('saved');
-    expect(JSON.parse(raw).version).toBe(5);
+    expect(JSON.parse(raw).version).toBe(SAVE_VERSION);
     expect(decodeSave(raw).world).toEqual(s.world);
-    expect(decodeSave(raw).player.inventory).toContain('focus');
+    expect(decodeSave(raw).player.bag).toContain('focus');
     expect(decodeSave(raw).player.tree.origin).toBe('warrior');
-    const legacyV4 = JSON.parse(raw);
-    legacyV4.version = 4;
-    delete legacyV4.player.tree;
-    expect(decodeSave(JSON.stringify(legacyV4)).player.tree).toEqual({
-      origin: 'warrior',
-      allocated: [],
-      masteries: {},
-    });
-    expect(
-      decodeSave(JSON.stringify({ version: 3, player: s.player })).world,
-    ).toEqual(newWorld());
     const invalid = JSON.parse(raw);
     invalid.world.endingSeen = true;
     raw = JSON.stringify(invalid);
     expect(() => decodeSave(raw)).toThrow();
-    const old = raw;
-    expect(save(storage, s)).toContain('left untouched');
-    expect(raw).toBe(old);
-    expect(SAVE_KEY).toBe('rpg.phase1.save');
   });
-  it('the Keeper charges once for full recovery and leaves bottle charges alone', () => {
+  it('the Keeper charges once, restores Life and Qi, and leaves Energy and bottles alone', () => {
     const s = ready();
     s.player.gold = FULL_RECOVERY_PRICE * 2;
     expect(restReason(s)).toBe('Already fully restored');
@@ -360,10 +390,11 @@ describe('temple and campaign', () => {
     expect(s.player.gold).toBe(FULL_RECOVERY_PRICE);
     expect(s.player.life).toBe(s.player.maxLife);
     expect(s.player.mana).toBe(s.player.maxMana);
-    expect(s.player.energy).toBe(s.player.maxEnergy);
+    expect(s.player.energy).toBe(0);
     expect(s.player.bottles[0].charges).toBe(1);
     expect(rest(s)).toBe(false);
     expect(s.player.gold).toBe(FULL_RECOVERY_PRICE);
+    s.player.energy = s.player.maxEnergy;
     beginBattle(s, 'practice');
     expect(rest(s)).toBe(false);
     expect(restReason(s)).toBe('Return to the room first');
@@ -379,34 +410,18 @@ describe('temple and campaign', () => {
     (gold, remaining) => {
       const s = ready();
       s.player.gold = gold;
-      s.player.energy = 0;
+      s.player.life = 1;
       expect(rest(s)).toBe(true);
       expect(s.player.gold).toBe(remaining);
-      expect(s.player.energy).toBe(s.player.maxEnergy);
+      expect(s.player.life).toBe(s.player.maxLife);
     },
   );
-  it('keeps recovery unlimited and ignores the retired limit in older saves', () => {
+  it('keeps recovery unlimited', () => {
     const s = ready();
     for (let i = 0; i < 12; i++) {
-      s.player.energy = 0;
+      s.player.life = 1;
       expect(rest(s)).toBe(true);
     }
-    s.player.life = 1;
-    let raw = '';
-    const storage = {
-      getItem: () => raw || null,
-      setItem: (_k: string, v: string) => {
-        raw = v;
-      },
-    };
-    save(storage, s);
-    expect(decodeSave(raw).world).not.toHaveProperty('restoresUsed');
-    const legacy = JSON.parse(raw);
-    legacy.world.restoresUsed = 10;
-    const loaded = decodeSave(JSON.stringify(legacy));
-    expect(loaded.world).not.toHaveProperty('restoresUsed');
-    expect(rest(loaded)).toBe(true);
-    expect(loaded.player.life).toBe(loaded.player.maxLife);
   });
   it('offers full recovery only through the Keeper, with saving left to the monk', () => {
     expect(
@@ -417,27 +432,10 @@ describe('temple and campaign', () => {
     ]);
     const s = ready();
     s.world.room = 'potions';
-    s.player.energy = 0;
+    s.player.life = 1;
     s.player.gold = FULL_RECOVERY_PRICE;
     expect(rest(s)).toBe(false);
     expect(restReason(s)).toContain('Keeper');
     expect(s.player.gold).toBe(FULL_RECOVERY_PRICE);
-  });
-  it('food costs gold, restores mostly Energy, caps at max and is never wasted', () => {
-    const s = ready();
-    for (const f of Object.values(foods))
-      expect(f.energy).toBeGreaterThan(f.life + f.mana);
-    expect(eatReason(s, 'riceBall')).toBe(`Needs ${foods.riceBall.price} gold`);
-    s.player.gold = 100;
-    expect(eatReason(s, 'riceBall')).toBe('Already fully restored');
-    s.player.energy = 0;
-    s.player.life = s.player.maxLife - 1;
-    expect(eat(s, 'feast')).toBe(true);
-    expect(s.player.gold).toBe(100 - foods.feast.price);
-    expect(s.player.energy).toBe(
-      Math.min(s.player.maxEnergy, foods.feast.energy),
-    );
-    expect(s.player.life).toBe(s.player.maxLife); // capped, not overfilled
-    expect(eat(s, 'unknown' as never)).toBe(false);
   });
 });

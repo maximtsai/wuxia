@@ -57,7 +57,7 @@
     "target": "single",
     "hits": 1,
     "power": 24,
-    "description": "Qi damage, reduced by qi defense."
+    "description": "Qi damage, reduced by Qi Resistance."
   },
   "blastFire": {
     "name": "Blast Fire",

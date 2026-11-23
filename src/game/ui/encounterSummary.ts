@@ -1,7 +1,7 @@
 import type { EncounterResult } from '../../core/types';
-import { theme } from '../../content/catalog';
+import { itemName } from '../../content/catalog';
 import { encounters } from '../../content/phase2';
-import { weaponIcon } from '../icons';
+import { itemIcon } from '../icons';
 import { button } from './controls';
 import { goldAmount } from './currency';
 
@@ -9,9 +9,7 @@ export function rewardDetails(result: EncounterResult, includeXP = true) {
   const gains = [
     includeXP && result.xp ? `<span>+${result.xp} EXP</span>` : '',
     result.gold ? `<span>${goldAmount(result.gold, true)}</span>` : '',
-    ...result.items.map(
-      (id) => `<span>${weaponIcon(id)}${theme.weapons[id]}</span>`,
-    ),
+    ...result.items.map((id) => `<span>${itemIcon(id)}${itemName(id)}</span>`),
   ]
     .filter(Boolean)
     .join('');

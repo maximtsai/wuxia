@@ -7,6 +7,7 @@ import {
 } from './enemies';
 import rawSkills from './data/skills.json' with { type: 'json' };
 import { validateSkillData, type ClassId, type Skill } from './schema';
+import type { ItemId, PotionId } from './catalog';
 export type { ClassId, Skill } from './schema';
 export type StatChoice = 'strength' | 'speed' | 'life' | 'mana';
 export const classes = {
@@ -22,6 +23,7 @@ export const classes = {
     magicDefense: 2,
     growth: { strength: 2, speed: 2, life: 10, mana: 10 },
     starter: 'shuriken',
+    potion: 'balance',
   },
   warrior: {
     name: 'Warrior',
@@ -35,6 +37,7 @@ export const classes = {
     magicDefense: 0,
     growth: { strength: 3, speed: 1, life: 15, mana: 5 },
     starter: 'stab',
+    potion: 'vigor',
   },
   caster: {
     name: 'Cultivator',
@@ -48,6 +51,7 @@ export const classes = {
     magicDefense: 5,
     growth: { strength: 1, speed: 2, life: 10, mana: 15 },
     starter: 'charge',
+    potion: 'qi',
   },
   shadow: {
     name: 'Windstep',
@@ -61,8 +65,12 @@ export const classes = {
     magicDefense: 2,
     growth: { strength: 1, speed: 3, life: 10, mana: 10 },
     starter: 'shadowBlend',
+    potion: 'acceleration',
   },
-} as const satisfies Record<ClassId, object>;
+} as const satisfies Record<
+  ClassId,
+  { potion: PotionId } & Record<string, unknown>
+>;
 /** Skill numbers live in `data/skills.json` (editable in editor.html); ids are referenced by code. */
 export type SkillId = keyof typeof rawSkills;
 export const skills = rawSkills as unknown as Record<SkillId, Skill>;
@@ -94,6 +102,8 @@ export interface EncounterDefinition {
   xp: number;
   gold: number;
   training?: { cost: number; xp: number };
+  /** Equipment given on the first clear (boss stages). */
+  reward?: ItemId;
 }
 const enemy = (
   name: string,

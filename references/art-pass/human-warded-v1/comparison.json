@@ -1,0 +1,32 @@
+{
+  "viewport": {
+    "width": 1600,
+    "height": 900
+  },
+  "playerPosition": {
+    "x": 800,
+    "y": 680
+  },
+  "room": "human",
+  "before": "before/in-game.png",
+  "after": "after/in-game.png",
+  "beforeMethod": "Original background, gateway and room-art data routed in test browser; current game code and UI.",
+  "gateDrawSize": {
+    "x": 800,
+    "y": 320,
+    "width": 400,
+    "height": 440
+  },
+  "captures": [
+    {
+      "phase": "before",
+      "errors": [],
+      "overflow": false
+    },
+    {
+      "phase": "after",
+      "errors": [],
+      "overflow": false
+    }
+  ]
+}

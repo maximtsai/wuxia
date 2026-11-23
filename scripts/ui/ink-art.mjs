@@ -1,4 +1,11 @@
-/** Editable vector masters. No text is baked into the game artwork. */
+/** Vector UI masters and generated dish entries; no text is baked into the art. */
+import {
+  emptyBottle,
+  forgeItemArtwork,
+  merchantItemArtwork,
+  potionArtwork,
+  serviceArtwork,
+} from './service-art.mjs';
 const ink = '#101311',
   paper = '#ead7ad',
   red = '#bc4432';
@@ -75,6 +82,11 @@ const glyphs = {
   fast: stroke('<path d="m3 4 9 8-9 8m10-16 9 8-9 8"/>'),
   pause: `<path d="M5 3h5v18H5Zm9 0h5v18h-5Z" fill="${paper}"/>`,
   play: `<path d="m6 2 16 10L6 22Z" fill="${paper}"/>`,
+  settings: stroke(
+    '<path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2.4" fill="#21190e"/><circle cx="16" cy="12" r="2.4" fill="#21190e"/><circle cx="10" cy="18" r="2.4" fill="#21190e"/>',
+  ),
+  music: `<path d="M9 18V5l12-3v13" fill="none" stroke="${paper}" stroke-width="2.2" stroke-linejoin="round"/><ellipse cx="6" cy="18" rx="3.5" ry="3" fill="${paper}"/><ellipse cx="18" cy="15" rx="3.5" ry="3" fill="${paper}"/>`,
+  sound: `<path d="M2 9h4l6-5v16l-6-5H2Z" fill="${paper}"/>${stroke('<path d="M15 8c2 2 2 6 0 8M18 5c4 4 4 10 0 14"/>')}`,
   return: stroke('<path d="m8 3-6 6 6 6M3 9h11c11 0 11 12 0 12H8"/>'),
   close: stroke('<path d="m5 5 14 14M19 5 5 19"/>'),
   arrow: stroke('<path d="m7 3 9 9-9 9"/>'),
@@ -102,7 +114,18 @@ const glyphs = {
     '#94d1e4',
   ),
   burst: `<path d="m12 1 2 7 7-5-4 7 6 2-7 3 4 7-7-5-3 6-1-7-7 4 5-7-6-3 7-1-4-7 7 5Z" fill="#a2cadd"/>`,
-  double: stroke('<path d="M3 18 16 3M8 22 21 7M2 14l5 5M7 18l5 5"/>'),
+  double: stroke(
+    '<path d="M3 3c9 1 14 7 17 17M21 3C12 4 7 10 4 21M2 8l3-5 5-1M15 2l6 1 1 5"/>',
+  ),
+  // Technique silhouettes show motion and purpose, rather than another sword.
+  thrust: `${stroke('<path d="M2 6h7M1 18h7M3 12h5M7 8v8M8 12h8"/>')}<path d="m14 8 9 4-9 4Z" fill="${paper}"/>`,
+  'speed-strike': `${stroke('<path d="M1 5h11M2 11h7M1 18h10"/>', '#e2c367')}<path d="m12 9 3-6 6 2 2 8-5 8-7-3-1-6Z" fill="${paper}"/>`,
+  'shield-break': `${stroke('<path d="M12 1v12m-4-4 4 5 4-5"/>')}<path d="m3 11 6 2 1 8-6-5Zm12 2 6-2-1 5-6 5Z" fill="${paper}"/>`,
+  reprisal: `<path d="M11 8C6 0-3 8 5 15l6 5 1-7-3-2Z" fill="#cf5848"/>${stroke('<path d="M15 18c8-2 10-10 2-13m-1-3 1 3 4 1"/>')}`,
+  'cut-down': `${stroke('<path d="M3 2v4h18V2M4 19h16M12 8v9m-4-4 4 4 4-4"/>')}<path d="M3 21h6v2H3Z" fill="#cf5848"/>`,
+  'shadow-strike': `<circle cx="7" cy="5" r="3" fill="#b6a9cf"/><path d="m4 10 6-1 2 10H2Z" fill="#b6a9cf"/>${stroke('<path d="m12 7 10 5-10 5M13 12h8M4 22h9"/>')}`,
+  'triple-qi': `${stroke('<path d="M2 4h7M1 12h5M2 20h7"/>', '#94d1e4')}<g fill="#94d1e4"><circle cx="15" cy="4" r="3"/><circle cx="11" cy="12" r="3"/><circle cx="15" cy="20" r="3"/></g>${stroke('<path d="m20 8 3 4-3 4"/>')}`,
+  execution: `${stroke('<path d="m3 2 5 7M10 1l5 7M2 11l6 8M10 11l8 11"/>')}<path d="m14 11 9 3-5 7Z" fill="#cf5848"/>`,
   cleave: stroke('<path d="M2 20C4 9 12 3 22 2 16 7 9 14 7 22M6 15l6 6"/>'),
   clone: `<g opacity=".5"><circle cx="17" cy="5" r="3" fill="${paper}"/><path d="M11 20v-6c0-6 12-6 12 0v6Z" fill="${paper}"/></g><circle cx="8" cy="7" r="4" fill="${paper}"/><path d="M1 23v-6c0-8 14-8 14 0v6Z" fill="${paper}"/>`,
   meditate: `${stroke('<circle cx="12" cy="4" r="3"/><path d="M12 9v6m-3-5-4 5m10-5 4 5M12 15l-8 7h16Z"/>')}`,
@@ -125,6 +148,7 @@ const glyphs = {
   guard: `${stroke('<path d="m12 2 9 4v7l-9 9-9-9V6Z"/><path d="m7 13 4-4 6 6M7 17l4-4 6 6"/>', '#e5c16c')}`,
   'damage-up': `${stroke('<path d="m3 20 10-10M3 14l6 6M13 5h9m-5-4 5 4-5 4M14 13l5-6"/>', '#e7886b')}`,
   'defense-up': `${stroke('<path d="m8 6 7 3v6l-7 7-6-7V9Z"/><path d="M19 15V2m-4 4 4-4 4 4"/>', '#a9c79f')}`,
+  cleanse: `<path d="M11 2c5 6 7 10 7 13a7 7 0 0 1-14 0c0-3 2-7 7-13Z" fill="#cfe6e2" stroke="${ink}" stroke-width="1.2"/><path d="M8 15a3 3 0 0 0 3 3" fill="none" stroke="${ink}" stroke-width="1.6" stroke-linecap="round"/><path d="M19 2v5m-2.5-2.5h5" stroke="#f4ead2" stroke-width="1.8" stroke-linecap="round"/>`,
 };
 for (const [name, svg] of Object.entries(glyphs))
   add(
@@ -136,17 +160,45 @@ for (const [name, svg] of Object.entries(glyphs))
 
 // Large, distinct silhouettes keep item identification useful at shop size.
 const itemShapes = {
-  starter: `<path d="m5 19 11-15 4-2-1 5L8 21Z" fill="#c5a272"/><path d="m5 17 5 4M3 22l4-5" stroke="${paper}" stroke-width="2.2"/>`,
-  earned: `<path d="m8 16 9-12 4-2-1 5-10 12Z" fill="#dfdfcb"/><path d="m7 14 6 5M4 22l5-6" stroke="#d8b666" stroke-width="2.2"/><path d="m5 20 3-3" stroke="#bd5b49" stroke-width="3"/>`,
-  swift: `<path d="M6 17C15 12 17 9 19 2c5 9-2 14-10 18Z" fill="#e3d9b7"/><path d="m5 16 6 5M3 22l4-5" stroke="#d9bb64" stroke-width="2.2"/>`,
-  tempered: `<path d="m8 15 8-13 6 4-11 13Z" fill="#aab8b4"/><path d="m16 3 3 3-9 11" fill="none" stroke="#e6e3cb" stroke-width="1.4"/><path d="m6 14 7 5M4 22l5-7" stroke="#c9634d" stroke-width="3"/>`,
-  focus: `<path d="m9 16 7-12 5-3-1 6-9 12Z" fill="#c9e0df"/><path d="m11 14 7-9" stroke="#76b9d1" stroke-width="2"/><path d="m6 15 7 4M6 20l3-4" stroke="#8ec6d9" stroke-width="2.5"/><circle cx="4" cy="22" r="2" fill="#8ec6d9"/>`,
   masterwork: `<path d="m7 15 9-12 6-2-2 6-10 12Z" fill="#f0e8ce"/><path d="m12 12 7-8" stroke="#bd5b49" stroke-width="1.8"/><path d="m5 13 8 7M2 23l6-7" stroke="#e3c16e" stroke-width="3"/><path d="m3 21 3-3" stroke="#bd5b49" stroke-width="3"/>`,
-  buckler: `<circle cx="12" cy="12" r="10" fill="#9f7750" stroke="#e0cb9c" stroke-width="2"/><path d="M7 5v14M17 5v14" stroke="#4b4438" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="#b6c0b6" stroke="#3b443c" stroke-width="1.6"/><circle cx="12" cy="12" r="1.2" fill="#ead7ad"/>`,
+  // Boss rewards.
+  captainSabre: `<path d="M5 17C12 14 18 9 21 2c2 7-3 13-12 17Z" fill="#d9dccf"/><path d="m4 15 6 6" stroke="#c9634d" stroke-width="3"/><path d="M2 23l4-5" stroke="#8a5a34" stroke-width="2.6"/><circle cx="3" cy="22" r="1.6" fill="#e3c16e"/>`,
+  sealCutter: `<path d="m7 16 10-13 5-1-1 5-11 11Z" fill="#e9e3cf"/><path d="m9 14 9-10" stroke="#bd5b49" stroke-width="1.6"/><path d="m4 13 8 8" stroke="#2f2a22" stroke-width="3"/><path d="M2 23l5-6" stroke="#bd5b49" stroke-width="2.6"/><path d="m4 14 2-2M10 20l2-2" stroke="#e3c16e" stroke-width="2"/>`,
+  // The Resting Swordsman's sword, still in its sheath as it lay on his mat.
+  swordsmanBlade: `<path d="M20.5 3.5 9 15.5" stroke="#8a5f3c" stroke-width="4.6" stroke-linecap="round"/><path d="m21.6 2.4-2.4 2.5" stroke="#e3c16e" stroke-width="4.8" stroke-linecap="round"/><path d="m12.4 12-1.6 1.7" stroke="#e3c16e" stroke-width="4.8"/><path d="m5.2 12.6 6.2 6.2" stroke="#e3c16e" stroke-width="2.6" stroke-linecap="round"/><path d="M7.6 16.4 3.4 21" stroke="#bd5b49" stroke-width="3.2"/><circle cx="2.9" cy="21.6" r="1.9" fill="#e3c16e"/>`,
+  templeMaul: `<path d="M5 22 13 10" stroke="#5c4330" stroke-width="2.8" stroke-linecap="round"/><path d="M9 4.5 16 1l6 9-7 3.5Z" fill="#9aa0a0" stroke="#e3c16e" stroke-width="1.8"/><path d="m12 5 6 8" stroke="#5d6363" stroke-width="1.4"/>`,
+  // A folding fan held open: paper between thin ribs, a pivot at the base.
+  // A splitting axe: a broad bearded head on a long haft, a spike behind.
+  // A round bronze mirror-shield: polished face, a ring of studs, a glint.
+  // Armour and head gear (equipment- frames, like shields).
+  silkRobe: `<path d="M8 2.5 12 5l4-2.5 5 3.5-2 4-2-1v12H7v-12l-2 1-2-4Z" fill="#6f8fb8" stroke="#dfe6f2" stroke-width="1.4" stroke-linejoin="round"/><path d="m8 2.5 4 8 4-8" fill="none" stroke="#e9eef6" stroke-width="1.3"/><path d="M7 14h10" stroke="#3f5f8a" stroke-width="2"/>`,
+  lamellarCoat: `<path d="M7 3h10l3 4-1.5 2H17v12H7V9H5.5L4 7Z" fill="#8a6440" stroke="#e0cb9c" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 10h8M8 13h8M8 16h8M8 19h8" stroke="#4b3826" stroke-width="1.2"/><path d="M10 10v10M14 10v10" stroke="#5e452d" stroke-width=".8"/><path d="M9.5 3c.6 2 4.4 2 5 0" fill="none" stroke="#e0cb9c" stroke-width="1.2"/>`,
+  clothHeadband: `<path d="M3.5 12c2-3 15-3 17 0-2 2.6-15 2.6-17 0Z" fill="#c96359" stroke="#f0c2b6" stroke-width="1.4"/><path d="M19 12.4c1.6 1.2 2.6 3.4 2.4 6M19.6 11.6c2.2.4 3.4 2 3.6 3.6" fill="none" stroke="#c96359" stroke-width="2" stroke-linecap="round"/><path d="M6 12h11" stroke="#8f3b33" stroke-width="1"/>`,
+  // The Silk Hermit's goods.
+  willowStaff: `<path d="M4 22 18.5 4" stroke="#9a7444" stroke-width="2.6" stroke-linecap="round"/><path d="M18.5 4c1.8-1.6 3.4-1 3.5.6.1 1.8-1.6 2.6-3 1.9" fill="none" stroke="#9a7444" stroke-width="2.2" stroke-linecap="round"/><path d="M8.6 16.2c-1.8-.6-3.4.2-4 1.6M12 12c1.6-.2 2.8.8 3 2.2" fill="none" stroke="#7fae6a" stroke-width="1.6" stroke-linecap="round"/><circle cx="20.4" cy="5.4" r="1.3" fill="#8fd0c8"/>`,
+  cloudRobe: `<path d="M8 2.5 12 5l4-2.5 5 3.5-2 4-2-1v12H7v-12l-2 1-2-4Z" fill="#4a3a78" stroke="#d9c27a" stroke-width="1.4" stroke-linejoin="round"/><path d="m8 2.5 4 8 4-8" fill="none" stroke="#d9c27a" stroke-width="1.3"/><path d="M8.5 16c1.4-1.4 2.6.6 3.6-.6s2.4.4 3.4-.4" fill="none" stroke="#b9c6f0" stroke-width="1.3" stroke-linecap="round"/><path d="M7 13h10" stroke="#8fd0c8" stroke-width="1.6"/>`,
+  silkHeadband: `<path d="M3.5 12c2-3 15-3 17 0-2 2.6-15 2.6-17 0Z" fill="#6f5aa8" stroke="#e2d8f6" stroke-width="1.4"/><path d="M19 12.4c1.6 1.4 2 4 1.4 6.6M19.6 11.6c2.2.8 3 2.8 2.8 4.6" fill="none" stroke="#6f5aa8" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="11.6" r="1.5" fill="#d9c27a"/>`,
+  jadeCirclet: `<ellipse cx="12" cy="13" rx="9" ry="4.2" fill="none" stroke="#d9c27a" stroke-width="2.2"/><path d="M12 5.2 14.6 9 12 12.2 9.4 9Z" fill="#5fae8a" stroke="#e8f6ee" stroke-width="1.2" stroke-linejoin="round"/><circle cx="5.4" cy="12" r="1" fill="#5fae8a"/><circle cx="18.6" cy="12" r="1" fill="#5fae8a"/>`,
+  ironShield: `<path d="M12 2 21 5v7c0 6-4 9-9 11-5-2-9-5-9-11V5Z" fill="#8b9294" stroke="#d9dcd2" stroke-width="2"/><path d="M12 5v15M6 10h12" stroke="#4c5254" stroke-width="2"/><circle cx="12" cy="10" r="2.2" fill="#c9cfc7"/>`,
+  jadeShield: `<circle cx="12" cy="12" r="10" fill="#5f9e7d" stroke="#e3c16e" stroke-width="2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#cfe8d4" stroke-width="1.6"/><path d="M12 6.5v11M6.5 12h11" stroke="#2f5a45" stroke-width="1.4"/><circle cx="12" cy="12" r="1.6" fill="#f0e2b0"/>`,
+  riftAegis: `<path d="M12 2 21 7l-2 10-7 5-7-5L3 7Z" fill="#6a4f93" stroke="#d8c6f2" stroke-width="2"/><path d="m12 5 5 4-2 7-3 2-3-2-2-7Z" fill="#b99ee6" stroke="#f1e8ff" stroke-width="1"/><path d="M12 8v7" stroke="#f1e8ff" stroke-width="1.4"/>`,
 };
+const shieldArt = new Set([
+  'silkRobe',
+  'lamellarCoat',
+  'clothHeadband',
+  'cloudRobe',
+  'silkHeadband',
+  'jadeCirclet',
+  'ironShield',
+  'riftAegis',
+  'jadeShield',
+]);
+// Frame names are kebab-case: ironShield → equipment-iron-shield.
+const kebab = (id) => id.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 for (const [id, svg] of Object.entries(itemShapes))
   add(
-    id === 'buckler' ? 'equipment-buckler' : `weapon-${id}`,
+    `${shieldArt.has(id) ? 'equipment' : 'weapon'}-${kebab(id)}`,
     64,
     64,
     `<g transform="translate(5 5) scale(2.25)" stroke="${ink}" stroke-width=".8" stroke-linejoin="round" stroke-linecap="round">${svg}</g>`,
@@ -156,15 +208,13 @@ for (const [name, color] of Object.entries({
   life: '#cd5146',
   qi: '#83c6dc',
   hybrid: '#b194d6',
+  vicious: '#e0793c',
   fortify: '#d8b55a',
+  cleansing: '#cfe6e2',
+  acceleration: '#8fcf7e',
+  fiery: '#d8432c',
   empty: '#63665e',
 })) {
-  add(
-    `potion-${name}`,
-    64,
-    80,
-    `<path d="M23 16h18v15c24 13 20 43-9 43S-1 44 23 31Z" fill="${color}" stroke="${ink}" stroke-width="6"/><path d="M23 16h18v15c24 13 20 43-9 43S-1 44 23 31Z" fill="none" stroke="${paper}" stroke-width="3"/><path d="M21 7h22v10H21Z" fill="#ac855b" stroke="${ink}" stroke-width="3"/><path d="M25 24h14" stroke="${paper}" stroke-width="3"/>`,
-  );
   add(
     `pip-${name}`,
     20,
@@ -172,6 +222,7 @@ for (const [name, color] of Object.entries({
     `<circle cx="10" cy="10" r="8" fill="${color}" stroke="${name === 'empty' ? '#a4987b' : ink}" stroke-width="1.5"/>`,
   );
 }
+add('potion-empty', 96, 144, emptyBottle);
 for (const [name, color] of Object.entries({
   warrior: '#cf5848',
   caster: '#abd9ee',
@@ -185,4 +236,25 @@ for (const [name, color] of Object.entries({
     `<path d="M5 6 122 4 124 136 6 139Z" fill="${paper}" stroke="${ink}" stroke-width="5"/><path d="M28 132c2-26 9-41 35-41s33 15 36 41Z" fill="${ink}"/><path d="M55 84h17v22H55Z" fill="${ink}"/><circle cx="64" cy="59" r="29" fill="${ink}"/><path d="m39 62 49-10M39 64 14 74m25-10L22 88" fill="none" stroke="${ink}" stroke-width="12" stroke-linecap="round"/><path d="m39 62 49-10M39 64 14 74m25-10L22 88" fill="none" stroke="${color}" stroke-width="7" stroke-linecap="round"/>`,
   );
 }
-export default shapes;
+/**
+ * The fight's Life and Qi bars (src/game/scenes/inkBar.ts): a leaning frame
+ * inked by hand with a clear window, and separately the brushed paint that
+ * lies behind it. Generated art: the masters and the prompt that made them
+ * are in references/ui/bars. Entered at twice the size they are shown at,
+ * keeping each master's proportions; inkBar.ts holds the measurements of the
+ * windows, so measure again if a master is regenerated.
+ */
+for (const [name, file, w, h] of [
+  ['bar-life', 'life-frame', 642, 80],
+  ['bar-life-paint', 'life-fill', 577, 68],
+  ['bar-qi', 'qi-frame', 599, 64],
+  ['bar-qi-paint', 'qi-fill', 561, 55],
+])
+  shapes.push({ name, w, h, png: `references/ui/bars/${file}.png` });
+export default [
+  ...shapes,
+  ...potionArtwork,
+  ...merchantItemArtwork,
+  ...forgeItemArtwork,
+  ...serviceArtwork,
+];

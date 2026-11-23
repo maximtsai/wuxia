@@ -1,0 +1,34 @@
+{
+  "viewport": {
+    "width": 1600,
+    "height": 900
+  },
+  "playerTarget": {
+    "x": 800,
+    "y": 620
+  },
+  "shots": [
+    {
+      "version": "before",
+      "path": "references/art-pass/provision-chunky-v1/before/in-game.png",
+      "canvas": {
+        "x": 0,
+        "y": 0,
+        "width": 1600,
+        "height": 900
+      },
+      "overflow": false
+    },
+    {
+      "version": "after",
+      "path": "references/art-pass/provision-chunky-v1/after/in-game.png",
+      "canvas": {
+        "x": 0,
+        "y": 0,
+        "width": 1600,
+        "height": 900
+      },
+      "overflow": false
+    }
+  ]
+}

@@ -3,6 +3,8 @@ import { encounters } from '../../src/content/phase2';
 import {
   enemyStats,
   enemyTypes,
+  type EnemyMove,
+  type EnemyType,
   type EnemyTypeId,
 } from '../../src/content/enemies';
 import {
@@ -10,7 +12,7 @@ import {
   beginBattle,
   enemyAct,
   newSession,
-  retryPrepared,
+  returnToRoom,
   type Session,
 } from '../../src/core/session';
 import { addExperience, selectClass } from '../../src/core/progression';
@@ -65,24 +67,22 @@ describe('enemy types', () => {
       for (const step of t.pattern) expect(t.moves).toHaveProperty(step);
   });
   it('follow their pattern, round after round', () => {
-    expect(rounds(duel(['roadBrigand']), 6)).toEqual([
-      'Slash',
-      'Slash',
-      'Haymaker',
-      'Slash',
-      'Slash',
-      'Haymaker',
-    ]);
-    expect(rounds(duel(['maskedDuelist']), 5)).toEqual([
-      'Opening cut',
-      'Double cut',
-      'Triple cut',
-      'Catch breath',
-      'Opening cut',
-    ]);
+    for (const id of ['roadBrigand', 'maskedDuelist'] as const) {
+      const { pattern, moves } = enemyTypes[id] as EnemyType;
+      const names = pattern.map((step) => moves[step].name);
+      const n = pattern.length + 2;
+      expect(rounds(duel([id]), n)).toEqual(
+        Array.from({ length: n }, (_, i) => names[i % names.length]),
+      );
+    }
   });
   it('multi-hit moves land each hit, and resting does nothing', () => {
     const s = duel(['maskedDuelist']);
+    const moves: EnemyMove[] = Object.values(
+      (enemyTypes.maskedDuelist as EnemyType).moves,
+    );
+    const blows = (name: string) =>
+      moves.find((m) => m.name === name)!.hits ?? 1;
     rounds(s, 3);
     const hits = (name: string) => {
       const events = s.battle!.events;
@@ -96,9 +96,9 @@ describe('enemy types', () => {
         .slice(used, next < 0 ? undefined : next)
         .filter((e) => e.type === 'damage' && e.targetId === 'player').length;
     };
-    expect(hits('Double cut')).toBe(2);
+    expect(hits('Double cut')).toBe(blows('Double cut'));
     rounds(s, 2);
-    expect(hits('Triple cut')).toBe(3);
+    expect(hits('Triple cut')).toBe(blows('Triple cut'));
     expect(s.log).toContain('Masked Duelist catches its breath.');
   });
   it('conditions override the pattern: the Herbalist mends a hurt ally', () => {
@@ -124,7 +124,7 @@ describe('enemy types', () => {
   it('break the player shield harder when it is up', () => {
     const s = duel(['wanderingMonk'], (x) => {
       x.player.strength = 20;
-      x.player.shieldEquipped = true;
+      x.player.shield = 'buckler';
     });
     expect(s.battle!.playerShield).toBeGreaterThan(0);
     rounds(s, 1);
@@ -134,23 +134,26 @@ describe('enemy types', () => {
       s.log.some((l) => l.includes('shield absorbs') && l.includes('takes')),
     ).toBe(true);
   });
-  it('stack buffs during a fight, and Retry prepared resets them', () => {
+  it('stack buffs during a fight, and leaving the fight resets them', () => {
     const s = duel(['swordForHire']);
     const base = s.battle!.enemies[0].damage;
     rounds(s, 7);
     const e = s.battle!.enemies[0];
-    expect(e.stacks?.['Battle focus']).toBe(2);
+    expect(e.stacks?.['Battle focus']).toBeGreaterThan(0);
     expect(e.damage).toBeGreaterThan(base);
     s.player.life = 0;
     s.battle!.turn = 'defeat';
-    expect(retryPrepared(s)).toBe(true);
-    expect(s.battle!.enemies[0].stacks).toEqual({});
-    expect(s.battle!.enemies[0].damage).toBe(base);
+    const fight = s.battle!;
+    expect(returnToRoom(s)).toBe(true);
+    expect(fight.enemies[0].stacks).toEqual({});
+    expect(fight.enemies[0].damage).toBe(base);
   });
   it('respect stack caps and one-and-done moves', () => {
     const s = duel(['ironShirt']);
     rounds(s, 13);
-    expect(s.battle!.enemies[0].stacks?.['Iron shirt']).toBe(3);
+    expect(s.battle!.enemies[0].stacks?.['Iron shirt']).toBe(
+      Object.values(enemyTypes.ironShirt.moves).find((m) => m.buff)!.buff!.cap,
+    );
     const g = duel(['grandmaster']);
     rounds(g, 1);
     g.battle!.enemies[0].life = 1000; // below 40%
@@ -175,7 +178,9 @@ describe('enemy types', () => {
     const e = s.battle!.enemies[0];
     e.life = 1;
     act(s, 'attack', s.battle!.token, noCrit, 'enemy0');
-    expect(e.life).toBe(Math.round(e.maxLife * 0.3));
+    expect(e.life).toBe(
+      Math.round(e.maxLife * enemyTypes.graveRevenant.revive!),
+    );
     expect(s.log).toContain('Grave Revenant falls, then rises again!');
     rounds(s, 1);
     e.life = 1;

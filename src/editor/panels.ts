@@ -200,9 +200,13 @@ export function mountPanels(
       ['Max Life', base.maxLife, built.maxLife],
       ['Max Qi', base.maxMana, built.maxMana],
       ['Max Energy', base.maxEnergy, built.maxEnergy],
-      ['Defense', c.defense, applyTreeStat(mods, 'defense', c.defense)],
       [
-        'Qi Defense',
+        'Physical Defense',
+        c.defense,
+        applyTreeStat(mods, 'defense', c.defense),
+      ],
+      [
+        'Qi Resistance',
         c.magicDefense,
         applyTreeStat(mods, 'qiDefense', c.magicDefense),
       ],

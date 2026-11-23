@@ -1,0 +1,351 @@
+import type { ExitDirection, RoomId } from './world';
+
+/**
+ * Painted rooms. Adding art for a room is a data change only:
+ *
+ * 1. Put `background.png` (16:9, drawn for the 1600×900 scene) and any
+ *    transparent prop PNGs in `public/images/rooms/<room id>/`.
+ * 2. Add the room below, listing each prop with its centre and display size
+ *    in scene coordinates (0–1600 across, 0–900 down).
+ *
+ * Rooms without an entry keep the plain placeholder floor.
+ */
+export interface RoomProp {
+  /** File name without `.png`, inside the room's folder or rooms/shared. */
+  file: string;
+  /** Reusable small props live in rooms/shared rather than the room's folder. */
+  shared?: boolean;
+  /** Centre of the prop in scene coordinates. */
+  x: number;
+  y: number;
+  /** Drawn size in scene coordinates. */
+  width: number;
+  height: number;
+  /**
+   * Id of the room object this prop depicts (see `interactables`). The
+   * placeholder ring for that object is hidden once it has art.
+   */
+  depicts?: string;
+  /**
+   * Draw behind everyone, like part of the wall. Otherwise the prop is
+   * depth-sorted by its bottom edge: characters whose feet are above that edge
+   * walk behind it, and characters below it walk in front.
+   */
+  behind?: boolean;
+}
+export interface RoomArt {
+  props?: readonly RoomProp[];
+  /** Centres of painted lantern faces; only their paper receives a faint flicker. */
+  lanterns?: readonly { x: number; y: number }[];
+  /**
+   * Highest point the player can walk to, when the art's counters or back
+   * wall sit lower than the default room boundary.
+   */
+  walkTop?: number;
+  /** Where to draw a doorway's name when the default spot covers the art. */
+  signs?: Partial<Record<ExitDirection, { x: number; y: number }>>;
+}
+
+export const roomArt: Partial<Record<RoomId, RoomArt>> = {
+  entry: {
+    // The front exit's name sits on the steps.
+    signs: { down: { x: 800, y: 730 } },
+    lanterns: [
+      { x: 200, y: 82 },
+      { x: 1400, y: 82 },
+    ],
+    props: [
+      {
+        file: 'kit-bench',
+        shared: true,
+        x: 385,
+        y: 350,
+        width: 270,
+        height: 143,
+      },
+    ],
+  },
+  potions: {
+    lanterns: [
+      { x: 200, y: 82 },
+      { x: 800, y: 82 },
+      { x: 1400, y: 82 },
+    ],
+    // Just below the tables' front edge, so nobody walks into a counter.
+    walkTop: 540,
+    props: [
+      // Compensate the cutouts' alpha margins to retain their visible widths.
+      { file: 'potion-table', x: 535, y: 425, width: 580, height: 188 },
+      { file: 'food-table', x: 1115, y: 425, width: 557, height: 188 },
+      {
+        file: 'mess-crate',
+        shared: true,
+        x: 1450,
+        y: 430,
+        width: 130,
+        height: 110,
+      },
+    ],
+  },
+  human: {
+    lanterns: [
+      { x: 181, y: 95 },
+      { x: 1420, y: 95 },
+    ],
+    props: [
+      {
+        file: 'resting-mat',
+        x: 320,
+        y: 715,
+        width: 340,
+        height: 170,
+        behind: true,
+      },
+      {
+        file: 'gateway',
+        x: 800,
+        y: 320,
+        width: 400,
+        height: 440,
+        depicts: 'human-gate',
+        behind: true,
+      },
+    ],
+  },
+  merchant: {
+    lanterns: [
+      { x: 200, y: 82 },
+      { x: 1400, y: 82 },
+    ],
+    props: [
+      {
+        file: 'kit-bench',
+        shared: true,
+        x: 1140,
+        y: 355,
+        width: 240,
+        height: 128,
+      },
+      {
+        file: 'sword-rack',
+        x: 450,
+        y: 210,
+        width: 160,
+        height: 220,
+        behind: true,
+      },
+      {
+        file: 'polearm-rack',
+        x: 1150,
+        y: 200,
+        width: 200,
+        height: 250,
+        behind: true,
+      },
+      {
+        file: 'parcel-shelf',
+        x: 1380,
+        y: 220,
+        width: 170,
+        height: 170,
+        behind: true,
+      },
+    ],
+  },
+  upstairs: {
+    lanterns: [
+      { x: 200, y: 82 },
+      { x: 1400, y: 82 },
+    ],
+    props: [
+      {
+        file: 'travel-bundle',
+        shared: true,
+        x: 350,
+        y: 367,
+        width: 180,
+        height: 119,
+      },
+      {
+        file: 'lounge-table',
+        x: 1160,
+        y: 390,
+        width: 440,
+        height: 220,
+        behind: true,
+      },
+      {
+        file: 'hanging-scroll',
+        x: 1150,
+        y: 160,
+        width: 130,
+        height: 240,
+        behind: true,
+      },
+    ],
+  },
+  advanced: {
+    lanterns: [
+      { x: 200, y: 82 },
+      { x: 1400, y: 82 },
+    ],
+    props: [
+      {
+        file: 'kit-bench',
+        shared: true,
+        x: 365,
+        y: 350,
+        width: 230,
+        height: 122,
+      },
+      {
+        file: 'furnace',
+        x: 1140,
+        y: 280,
+        width: 260,
+        height: 325,
+        behind: true,
+      },
+      {
+        file: 'anvil',
+        x: 1080,
+        y: 480,
+        width: 240,
+        height: 160,
+      },
+      {
+        file: 'tool-rack',
+        x: 1380,
+        y: 210,
+        width: 150,
+        height: 170,
+        behind: true,
+      },
+    ],
+  },
+  library: {
+    lanterns: [
+      { x: 200, y: 82 },
+      { x: 1400, y: 82 },
+    ],
+    props: [
+      {
+        file: 'scroll-basket',
+        shared: true,
+        x: 365,
+        y: 375,
+        width: 115,
+        height: 119,
+      },
+      {
+        file: 'scroll-shelves',
+        x: 800,
+        y: 190,
+        width: 1080,
+        height: 280,
+        behind: true,
+      },
+      {
+        file: 'reading-desk',
+        x: 1100,
+        y: 440,
+        width: 420,
+        height: 150,
+      },
+    ],
+  },
+  monster: {
+    lanterns: [
+      { x: 442, y: 147 },
+      { x: 1190, y: 147 },
+    ],
+    signs: { up: { x: 800, y: 165 }, left: { x: 70, y: 390 } },
+    props: [
+      {
+        file: 'monster-portal',
+        shared: true,
+        x: 1050,
+        y: 360,
+        width: 300,
+        height: 360,
+        depicts: 'monster-portal',
+        behind: true,
+      },
+    ],
+  },
+  training: {
+    walkTop: 415,
+    lanterns: [
+      { x: 430, y: 150 },
+      { x: 1175, y: 150 },
+    ],
+    props: [
+      {
+        file: 'training-posts',
+        shared: true,
+        x: 800,
+        y: 420,
+        width: 520,
+        height: 280,
+        depicts: 'wards',
+      },
+    ],
+  },
+  ending: { signs: { up: { x: 800, y: 220 } } },
+  // The sentinel is part of the back wall; all three approaches stay clear.
+  statue: {},
+  riftEntry: {
+    // On the lowest steps, inside the arch and under the charm rope.
+    signs: { up: { x: 800, y: 292 } },
+    props: [
+      {
+        file: 'seals',
+        x: 800,
+        y: 235,
+        width: 240,
+        height: 80,
+        depicts: 'stairway',
+        behind: true,
+      },
+    ],
+  },
+  rift: {
+    // On the stone steps down, below the arrow.
+    signs: { down: { x: 800, y: 852 } },
+    props: [
+      {
+        file: 'dark-rift',
+        x: 800,
+        y: 270,
+        width: 400,
+        height: 440,
+        depicts: 'dark-rift',
+        behind: true,
+      },
+      {
+        file: 'masterwork-forge',
+        x: 1110,
+        y: 305,
+        width: 300,
+        height: 350,
+        depicts: 'masterwork',
+      },
+    ],
+  },
+};
+
+/** Every image a painted room needs, as [texture key, path under `images/rooms/`]. */
+export function roomArtFiles(id: RoomId): [key: string, path: string][] {
+  const art = roomArt[id];
+  if (!art) return [];
+  return [
+    [`room-${id}-background`, `${id}/background.png`],
+    ...(art.props ?? []).map(
+      (p) =>
+        [
+          `room-${id}-${p.file}`,
+          `${p.shared ? 'shared' : id}/${p.file}.png`,
+        ] as [string, string],
+    ),
+  ];
+}

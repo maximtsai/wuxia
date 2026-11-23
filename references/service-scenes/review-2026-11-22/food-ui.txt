@@ -1,0 +1,11 @@
+RICE BALL
+Energy restored
++10
+Life restored
++4
+Qi restored
++2
+Already fully restored
+5
+gold
+Eat Rice ball
