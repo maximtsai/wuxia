@@ -21,6 +21,8 @@ export interface RoomProp {
   /** Drawn size in scene coordinates. */
   width: number;
   height: number;
+  /** Mirror the sprite horizontally around its centre. */
+  flipX?: boolean;
   /**
    * Id of the room object this prop depicts (see `interactables`). The
    * placeholder ring for that object is hidden once it has art.
@@ -254,11 +256,50 @@ export const roomArt: Partial<Record<RoomId, RoomArt>> = {
         behind: true,
       },
       {
+        file: 'archivist-rug',
+        x: 1051,
+        y: 471,
+        width: 488,
+        height: 118,
+        flipX: true,
+        behind: true,
+      },
+      {
+        file: 'reading-nook-rug',
+        x: 301,
+        y: 741,
+        width: 450,
+        height: 144,
+        behind: true,
+      },
+      {
         file: 'reading-desk',
-        x: 1100,
-        y: 440,
+        x: 1064,
+        y: 418,
         width: 420,
         height: 150,
+      },
+      {
+        file: 'reading-chair-back',
+        x: 151,
+        y: 682,
+        width: 74,
+        height: 114,
+        sortY: 737,
+      },
+      {
+        file: 'candle-table',
+        x: 296,
+        y: 690,
+        width: 217.08,
+        height: 127.44,
+      },
+      {
+        file: 'reading-chair-front',
+        x: 441,
+        y: 682,
+        width: 73,
+        height: 114,
       },
     ],
   },

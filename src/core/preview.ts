@@ -46,7 +46,7 @@ export function danger(
 }
 
 /**
- * Warnings come from each enemy's type: its profile and its moves. Order
+ * Warnings come from each enemy's type: its traits and its moves. Order
  * matters; the first two that apply are shown.
  */
 function warnings(stage: EncounterDefinition): Warning[] {
@@ -58,10 +58,11 @@ function warnings(stage: EncounterDefinition): Warning[] {
   if (moves.some((m) => m.buff && m.buff.cap === undefined && !m.once))
     found.push('Escalates');
   if (moves.some((m) => m.kind === 'drain')) found.push('Drains Qi');
-  if (types.some((t) => (t.profile.damage ?? 1) >= 1.2))
-    found.push('Hits hard');
-  if (types.some((t) => (t.profile.speed ?? 0) >= 4)) found.push('Quick');
-  if (types.some((t) => (t.profile.life ?? 1) >= 1.3)) found.push('Tough');
+  const has = (trait: NonNullable<EnemyType['traits']>[number]) =>
+    types.some((t) => t.traits?.includes(trait));
+  if (has('hitsHard')) found.push('Hits hard');
+  if (has('quick')) found.push('Quick');
+  if (has('tough')) found.push('Tough');
   return found.slice(0, 2);
 }
 

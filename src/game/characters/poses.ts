@@ -27,6 +27,7 @@ type PosedMotion =
   | 'lounge'
   | 'watch'
   | 'read'
+  | 'seated-write'
   | 'work'
   | 'instruct'
   | 'serve'
@@ -47,6 +48,7 @@ const motionDuration: Record<PosedMotion, number> = {
   lounge: Infinity,
   watch: Infinity,
   read: Infinity,
+  'seated-write': Infinity,
   work: Infinity,
   instruct: Infinity,
   serve: Infinity,
@@ -331,9 +333,16 @@ export function samplePose(
     p.breath = breathe * 1.3;
     p.spine += breathe * 0.8;
   } else if (
-    ['watch', 'read', 'work', 'instruct', 'serve', 'sentry', 'attend'].includes(
-      motion,
-    )
+    [
+      'watch',
+      'read',
+      'seated-write',
+      'work',
+      'instruct',
+      'serve',
+      'sentry',
+      'attend',
+    ].includes(motion)
   ) {
     relax();
     p.breath = breathe * 0.65;
@@ -347,6 +356,17 @@ export function samplePose(
       p.lean = 3;
       p.arms.near = { upper: -18, lower: -100 };
       p.arms.far = { upper: -12, lower: -96 };
+    } else if (motion === 'seated-write') {
+      const stroke = Math.sin(time * 2.4);
+      p.y = 55;
+      p.lean = 8;
+      p.head = 17;
+      p.arms.near = { upper: -68 - 5 * stroke, lower: -35 + 8 * stroke };
+      p.arms.far = { upper: -40, lower: -39 };
+      p.legs = {
+        near: { thigh: -88, shin: 88 },
+        far: { thigh: -82, shin: 70 },
+      };
     } else if (motion === 'work') {
       p.head = 7;
       p.lean = 5;

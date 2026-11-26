@@ -25,7 +25,7 @@
 }
 .overworld
   #interface:has(.service-scene)
-  > :is(.player-hud, .room-title, .world-tools, .world-dock, .return-summary) {
+  > :is(.player-hud, .room-title, .world-tools, .return-summary) {
   display: none;
 }
 .service-scene-head {
@@ -319,6 +319,9 @@
 }
 .bottle-ghost .ui-sprite {
   --sprite-size: 72px;
+}
+.bottle-ghost.is-small .ui-sprite {
+  --sprite-size: 40px;
 }
 /* Dragging never selects label text. */
 .potion-table {

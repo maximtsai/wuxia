@@ -2,7 +2,8 @@
  * Drag and drop at the potion seller, with mouse, pen or touch (pointer
  * events). Drag a draught off the table onto one of your two slots, a carried
  * bottle back onto the table, or one slot onto the other. A press that never
- * moves far stays an ordinary click.
+ * moves far stays an ordinary click. The bottles in the HUD and the Equipment
+ * menu drag onto each other the same way.
  */
 const DRAG_START = 8;
 
@@ -51,7 +52,9 @@ export function bottleDrag(
       if (e.button !== 0) return;
       const target = e.target as Element;
       const onTable = target.closest<HTMLElement>('.table-bottle');
-      const slot = target.closest<HTMLElement>('.carried-slot.has-bottle');
+      const slot = target.closest<HTMLElement>(
+        '.carried-slot.has-bottle, .bottle-slot.has-bottle[data-slot]',
+      );
       const item = onTable ?? slot;
       if (!item) return;
       held = {
@@ -74,11 +77,13 @@ export function bottleDrag(
         if (Math.hypot(e.clientX - held.x, e.clientY - held.y) < DRAG_START)
           return;
         ghost = document.createElement('div');
-        ghost.className = 'bottle-ghost';
+        ghost.className = held.item.matches('.bottle-slot')
+          ? 'bottle-ghost is-small'
+          : 'bottle-ghost';
         ghost.setAttribute('aria-hidden', 'true');
         ghost.innerHTML =
-          held.item.querySelector('.table-object, .bottle-art')?.outerHTML ??
-          '';
+          held.item.querySelector('.table-object, .bottle-art, .potion-sprite')
+            ?.outerHTML ?? '';
         document.body.append(ghost);
         held.item.classList.add('is-dragging');
         table()?.classList.add(

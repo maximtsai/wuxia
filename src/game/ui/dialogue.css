@@ -15,8 +15,7 @@
   z-index: 30;
 }
 /* Nothing else in the room asks for attention while someone is speaking. */
-#interface:has(> .dialogue)
-  > :is(.world-dock, .walk-hint, .world-notice:empty) {
+#interface:has(> .dialogue) > :is(.walk-hint, .world-notice:empty) {
   display: none;
 }
 

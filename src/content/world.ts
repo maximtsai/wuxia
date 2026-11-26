@@ -1,5 +1,12 @@
+import {
+  STAGE_EXP_PER_LEVEL,
+  STAGE_GOLD_BASE,
+  STAGE_GOLD_PER_LEVEL,
+  TEA_PRICE,
+} from './balance';
 import type { EncounterDefinition, EnemyDefinition } from './phase2';
 import { enemyStats, type EnemyTypeId } from './enemies';
+import { stages as stageData } from './data/enemies.js';
 import type { ItemId } from './catalog';
 export const rooms = {
   entry: {
@@ -91,7 +98,17 @@ export interface Interactable {
   y: number;
   /** Scene commands offered on the card, first one bound to the E key. */
   actions: readonly string[];
-  figures?: readonly { x: number; y: number }[];
+  /**
+   * Where each figure stands. `sortY` draws one as if its feet were at that
+   * y: someone seated behind a desk whose arms must lie over it.
+   */
+  figures?: readonly {
+    x: number;
+    y: number;
+    sortY?: number;
+    /** Separate depth line for legs that sit between pieces of furniture. */
+    legSortY?: number;
+  }[];
   /** Looping body pose for the figures; standing idle when omitted. */
   pose?: 'meditate' | 'lounge';
   /** Which way a lone figure faces: 1 right, -1 left (the default). */
@@ -253,8 +270,8 @@ export const interactables: Record<RoomId, readonly Interactable[]> = {
       faces: -1,
       stand: { x: 1090, y: 580 },
     },
-    // Seated on the floor near the front, left of centre: silks, staves and
-    // Qi charms, where the Forge-smith sells iron.
+    // Hovering cross-legged near the front, left of centre: silks, staves
+    // and Qi charms, where the Forge-smith sells iron.
     {
       ...npc('hermit', 'Silk Hermit', 'Silks, staves and Qi charms.', 560, [
         'vendor',
@@ -266,9 +283,36 @@ export const interactables: Record<RoomId, readonly Interactable[]> = {
     },
   ],
   library: [
-    npc('archivist', 'Archivist', 'Archives and the delivery desk.', 800, [
-      'library',
-    ]),
+    // Seated on the floor behind the low reading desk (roomArt.ts), writing
+    // on its scroll. He is sorted in front of the desk so his arms lie over
+    // it; his body stops at its back edge (the `clerk` outfit). You stand at
+    // the desk's front-left corner, where you do not hide him.
+    {
+      ...npc(
+        'archivist',
+        'Archivist',
+        'Pays for parcels from the Merchant.',
+        1039,
+        ['library'],
+      ),
+      y: 412,
+      figures: [{ x: 1039, y: 412, sortY: 495 }],
+      pose: 'meditate',
+      stand: { x: 924, y: 538 },
+    },
+    {
+      ...npc(
+        'field-chronicler',
+        'Field Chronicler',
+        'A former fighter keeping notes on opponents you have defeated.',
+        161,
+        ['field-notes'],
+      ),
+      y: 731,
+      figures: [{ x: 161, y: 731, sortY: 755, legSortY: 738 }],
+      faces: 1,
+      stand: { x: 215, y: 626 },
+    },
   ],
   statue: [
     {
@@ -405,16 +449,106 @@ export const errandSteps = [
   'served',
 ] as const;
 export type Errand = (typeof errandSteps)[number];
-/** Human Gateway seals broken before the guard asks. Balance data. */
-export const ERRAND_FROM_SEALS = 10;
-/** What the guard pays for the answer. Balance data. */
-export const ERRAND_REWARD = 60;
-/** A cup of the Tea Lady's tea, and what it adds to Life and to Qi at the
- * start of the next fight, over the usual limit. Balance data. */
-export const TEA_PRICE = 8,
-  TEA_BONUS = 5;
+// Errand, tea and recovery prices live in `data/balance.js`.
+export {
+  ERRAND_FROM_SEALS,
+  ERRAND_REWARD,
+  FULL_RECOVERY_PRICE,
+  TEA_BONUS,
+  TEA_PRICE,
+} from './balance';
 /** What the Resting Swordsman hands over once every seal is broken. */
 export const SWORDSMAN_GIFT = 'swordsmanBlade' as const;
+/**
+ * The Temple Guards' quest (core/world.ts `watch`). They cannot leave the
+ * Rift stairway, so the player first brings them supper from the Food Seller
+ * (`hungry`, then carrying it: `supper`), and once they are `fed` settles
+ * three bets for them. For each bet: they ask (`bet`), someone in the temple
+ * answers (`known`), and the player reports back (`even`, or `settled` after
+ * the third, when the pot is paid out).
+ */
+export const watchSteps = [
+  'none',
+  'hungry',
+  'supper',
+  'fed',
+  'bet1',
+  'known1',
+  'even1',
+  'bet2',
+  'known2',
+  'even2',
+  'bet3',
+  'known3',
+  'settled',
+] as const;
+export type Watch = (typeof watchSteps)[number];
+/**
+ * The three bets in order: the step from which the guards offer each one, the
+ * steps it then passes through, the room of whoever knows the answer, and how
+ * many Human Gateway seals must be broken first, so the bets are spread over
+ * the climb. Balance data.
+ */
+export const watchBets = [
+  {
+    ready: 'fed',
+    asked: 'bet1',
+    known: 'known1',
+    done: 'even1',
+    room: 'entry',
+    seals: 0,
+  },
+  {
+    ready: 'even1',
+    asked: 'bet2',
+    known: 'known2',
+    done: 'even2',
+    room: 'upstairs',
+    seals: 6,
+  },
+  {
+    ready: 'even2',
+    asked: 'bet3',
+    known: 'known3',
+    done: 'settled',
+    room: 'upstairs',
+    seals: 12,
+  },
+] as const satisfies readonly {
+  ready: Watch;
+  asked: Watch;
+  known: Watch;
+  done: Watch;
+  room: RoomId;
+  seals: number;
+}[];
+/** The bet the guards would offer now, if there is one and its seals are broken. */
+export const betReady = (w: WorldState) =>
+  watchBets.find((b) => b.ready === w.watch && w.cleared.human >= b.seals);
+/**
+ * What supper costs at the Food Seller, what the guards add when they pay it
+ * back, and the pot they hand over after the third bet. Balance data.
+ */
+export const SUPPER_PRICE = 12,
+  SUPPER_TIP = 8,
+  WATCH_POT = 90;
+/** A quest item the player is carrying, shown with their gear. */
+export interface Carried {
+  id: 'supper';
+  name: string;
+  note: string;
+}
+/** What the player carries for someone, by where the quests stand. */
+export const carried = (w: WorldState): Carried[] =>
+  w.watch === 'supper'
+    ? [
+        {
+          id: 'supper',
+          name: 'Supper for the watch',
+          note: 'Two hot dishes for the Temple Guards in the Sentinel Hall.',
+        },
+      ]
+    : [];
 /** What a cup costs now: nothing once her flask has reached the guard. */
 export const teaPrice = (w: WorldState) =>
   w.errand === 'served' ? 0 : TEA_PRICE;
@@ -434,10 +568,10 @@ export interface WorldState {
   tea: boolean;
   /** The Resting Swordsman has given the player his sword. */
   swordGiven: boolean;
+  /** How far the Temple Guards' supper and bets have got. */
+  watch: Watch;
   endingSeen: boolean;
 }
-/** Flat fee for full Life/Qi/Energy recovery; waived when unaffordable. Balance data. */
-export const FULL_RECOVERY_PRICE = 5;
 export const newWorld = (): WorldState => ({
   room: 'entry',
   cleared: { human: 0, monster: 0, rift: 0 },
@@ -446,6 +580,7 @@ export const newWorld = (): WorldState => ({
   errand: 'none',
   tea: false,
   swordGiven: false,
+  watch: 'none',
   endingSeen: false,
 });
 export function portalStage(
@@ -455,52 +590,19 @@ export function portalStage(
   return m ? { portal: m[1] as PortalId, stage: Number(m[2]) } : null;
 }
 /**
- * Human Gateway opponents by stage: each mechanic appears alone before it is
- * combined (see docs/enemy-design.md).
+ * Who each stage sends (`data/enemies.js`): each mechanic appears alone
+ * before it is combined (see docs/enemy-design.md), and later stages name
+ * stronger types and elites.
  */
-const humanStages: EnemyTypeId[][] = [
-  ['roadBrigand'],
-  ['alleyCutpurse'],
-  ['ironShirt'],
-  ['roadBrigand', 'alleyCutpurse'],
-  ['gateCaptain'],
-  ['inkDiviner'],
-  ['roadBrigand', 'herbalist'],
-  ['swordForHire'],
-  ['silentBlade'],
-  ['fanDancer'],
-  ['hexer'],
-  ['ironShirt', 'herbalist'],
-  ['wanderingMonk'],
-  ['swordForHire', 'hexer'],
-  ['ironAbbot'],
-  ['maskedDuelist'],
-  ['spearGuard', 'herbalist', 'inkDiviner'],
-  ['wanderingMonk', 'maskedDuelist'],
-  ['maskedDuelist', 'hexer', 'herbalist'],
-  ['grandmaster'],
-];
-/** Monster Portal (levels 9–18): beasts and spirits, mixed with Human types later. */
-const monsterStages: EnemyTypeId[][] = [
-  ['venomCrawler'],
-  ['lanternWisp'],
-  ['graveRevenant'],
-  ['mountainOgre'],
-  ['venomCrawler', 'alleyCutpurse'],
-  ['graveRevenant', 'alleyCutpurse'],
-  ['lanternWisp', 'spearGuard'],
-  ['mountainOgre', 'alleyCutpurse'],
-  ['graveRevenant', 'lanternWisp'],
-  ['graveRevenant', 'mountainOgre', 'lanternWisp'],
-];
-/** Dark Rift (levels 21–25): the hardest optional fights, ending with the Keeper. */
-const riftStages: EnemyTypeId[][] = [
-  ['riftWarden'],
-  ['riftShade', 'riftShade'],
-  ['voidOracle', 'riftShade'],
-  ['voidOracle', 'riftWarden'],
-  ['riftKeeper'],
-];
+const stageRosters = stageData as Record<PortalId, string[][]>;
+/** A roster entry: an enemy type id, with `elite:` in front for its elite. */
+function rosterEnemy(entry: string): EnemyDefinition {
+  const elite = entry.startsWith('elite:');
+  return enemyStats(
+    (elite ? entry.slice('elite:'.length) : entry) as EnemyTypeId,
+    elite,
+  );
+}
 /** What each Human Gateway boss gives on its first clear. */
 const humanBossRewards: Record<number, ItemId> = {
   5: 'captainSabre',
@@ -517,22 +619,13 @@ for (const portal of Object.keys(portals) as PortalId[]) {
         : portal === 'monster'
           ? stage + 8
           : stage + 20;
-    let enemies: EnemyDefinition[];
-    if (portal === 'human') {
-      const types = humanStages[stage - 1];
-      enemies = types.map((t, i) => enemyStats(t, level, i, types.length));
-    } else {
-      const types = (portal === 'monster' ? monsterStages : riftStages)[
-        stage - 1
-      ];
-      enemies = types.map((t, i) => enemyStats(t, level, i, types.length));
-    }
+    const enemies = stageRosters[portal][stage - 1].map(rosterEnemy);
     campaign[`${portal}-${stage}`] = {
       name: `${portals[portal].name} ${stage}`,
       level,
       enemies,
-      xp: level * 50,
-      gold: 12 + level * 5,
+      xp: level * STAGE_EXP_PER_LEVEL,
+      gold: STAGE_GOLD_BASE + level * STAGE_GOLD_PER_LEVEL,
       ...(portal === 'human' && humanBossRewards[stage]
         ? { reward: humanBossRewards[stage] }
         : {}),
@@ -551,9 +644,9 @@ export function validateWorld() {
   }
   if (Object.keys(campaign).length !== 35) throw new Error('Invalid campaign');
   if (
-    humanStages.length !== portals.human.count ||
-    monsterStages.length !== portals.monster.count ||
-    riftStages.length !== portals.rift.count
+    (Object.keys(portals) as PortalId[]).some(
+      (portal) => stageRosters[portal]?.length !== portals[portal].count,
+    )
   )
     throw new Error('Invalid portal roster');
 }

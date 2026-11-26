@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { gateGuardLines, talks, type Talk } from '../../src/content/dialogue';
 import { encounters } from '../../src/content/phase2';
+import { enemyTypes } from '../../src/content/enemies';
 import {
   ERRAND_FROM_SEALS,
   interactables,
@@ -105,10 +106,10 @@ describe('the gate guard', () => {
     for (let stage = 3; stage <= portals.human.count; stage++) {
       const said = gateGuardLines[stage - 1].lines.join(' ');
       for (const enemy of encounters[`human-${stage}`].enemies) {
-        expect(words[enemy.name], enemy.name).toBeDefined();
-        expect(said, `stage ${stage}: ${enemy.name}`).toMatch(
-          words[enemy.name],
-        );
+        // An elite goes by its type's name.
+        const name = enemyTypes[enemy.type].name;
+        expect(words[name], name).toBeDefined();
+        expect(said, `stage ${stage}: ${name}`).toMatch(words[name]);
       }
     }
   });

@@ -431,3 +431,290 @@ export function contentHash(...parts: unknown[]) {
   }
   return (hash >>> 0).toString(16).padStart(8, '0');
 }
+
+/** The columns every row of each `data/items.js` section must have, in order. */
+export const itemColumns = {
+  weapons: [
+    'name',
+    'price',
+    'strength',
+    'physical',
+    'qi',
+    'physicalScaling',
+    'qiScaling',
+    'shieldBreak',
+  ],
+  shields: [
+    'name',
+    'price',
+    'strength',
+    'shield',
+    'physicalDefense',
+    'qiResistance',
+    'maxLife',
+    'maxMana',
+    'speed',
+  ],
+  armour: [
+    'name',
+    'price',
+    'strength',
+    'physicalDefense',
+    'qiResistance',
+    'maxLife',
+    'maxMana',
+    'speed',
+  ],
+  headGear: [
+    'name',
+    'price',
+    'strength',
+    'physicalDefense',
+    'qiResistance',
+    'maxLife',
+    'maxMana',
+    'speed',
+  ],
+  draughts: ['name', 'price', 'charges', 'life', 'mana', 'effect'],
+  food: ['name', 'price', 'energy', 'life', 'mana'],
+} as const;
+export const potionEffects = [
+  'vicious',
+  'ward',
+  'cleanse',
+  'accelerate',
+  'fire',
+] as const;
+/** Equipment sections: their ids share one namespace and can be stocked. */
+const gearSections = ['weapons', 'shields', 'armour', 'headGear'] as const;
+
+/**
+ * Checks `data/items.js`: every row has exactly its section's columns, names
+ * are text, numbers are whole and not negative, scaling comes in steps of 10,
+ * draught effects are known, gear ids are unique across sections, and every
+ * shop stocks known gear once.
+ */
+export function validateItemData(data: unknown): ContentIssue[] {
+  if (!isObject(data)) return [{ message: 'Item data must be an object' }];
+  const issues: ContentIssue[] = [];
+  const gearIds = new Set<string>();
+  for (const [section, columns] of Object.entries(itemColumns)) {
+    const rows = data[section];
+    if (!isObject(rows)) {
+      issues.push({ message: `${section}: missing` });
+      continue;
+    }
+    for (const [id, row] of Object.entries(rows)) {
+      const where = `${section}.${id}`;
+      if (!isObject(row)) {
+        issues.push({ message: `${where}: must be an object`, target: id });
+        continue;
+      }
+      const keys = Object.keys(row);
+      for (const c of columns)
+        if (!keys.includes(c))
+          issues.push({ message: `${where}: missing ${c}`, target: id });
+      for (const k of keys)
+        if (!(columns as readonly string[]).includes(k))
+          issues.push({ message: `${where}: unknown field ${k}`, target: id });
+      for (const c of columns) {
+        const v = row[c];
+        if (c === 'name') {
+          if (typeof v !== 'string' || !v.trim())
+            issues.push({ message: `${where}: name must be text`, target: id });
+        } else if (c === 'effect') {
+          if (v !== null && !potionEffects.includes(v as never))
+            issues.push({ message: `${where}: unknown effect`, target: id });
+        } else if (!Number.isInteger(v) || (v as number) < 0)
+          issues.push({
+            message: `${where}: ${c} must be a whole number, 0 or more`,
+            target: id,
+          });
+        else if (/Scaling$/.test(c) && (v as number) % 10)
+          issues.push({
+            message: `${where}: ${c} must be a multiple of 10`,
+            target: id,
+          });
+      }
+      if ((gearSections as readonly string[]).includes(section)) {
+        if (gearIds.has(id))
+          issues.push({ message: `${id}: used in two sections`, target: id });
+        gearIds.add(id);
+      }
+    }
+  }
+  const shops = data.shops;
+  if (!isObject(shops)) issues.push({ message: 'shops: missing' });
+  else
+    for (const [seller, stock] of Object.entries(shops)) {
+      if (!Array.isArray(stock)) {
+        issues.push({ message: `shops.${seller}: must be a list` });
+        continue;
+      }
+      if (new Set(stock).size !== stock.length)
+        issues.push({ message: `shops.${seller}: an item is listed twice` });
+      for (const id of stock)
+        if (!gearIds.has(id))
+          issues.push({ message: `shops.${seller}: unknown item ${id}` });
+    }
+  return issues;
+}
+
+/** The keys each `data/balance.js` section must have. */
+export const balanceKeys = {
+  leveling: [
+    'expPerLevel',
+    'lifePerLevel',
+    'qiPerLevel',
+    'milestoneLevels',
+    'statsPerMilestone',
+    'skillPointsPerLevel',
+    'skillPointsPerMilestone',
+    'baseEnergy',
+    'energyPerLevel',
+  ],
+  combat: [
+    'critBasePercent',
+    'critPercentPerSpeed',
+    'critCapPercent',
+    'critMultiplier',
+    'burnPercent',
+    'weakenPercent',
+    'basicAttackQiGain',
+  ],
+  draughtEffects: [
+    'viciousMultiplier',
+    'wardPercent',
+    'wardAttacks',
+    'fieryDamage',
+    'fieryBurnTurns',
+    'cleanseTurns',
+  ],
+  economy: [
+    'entryEnergy',
+    'stageExpPerLevel',
+    'stageGoldBase',
+    'stageGoldPerLevel',
+    'sellPercent',
+    'fullRecoveryPrice',
+    'teaPrice',
+    'teaBonus',
+    'errandFromSeals',
+    'errandReward',
+    'deliveryPay',
+  ],
+  movement: ['woundedPacePercent'],
+} as const;
+
+/**
+ * Checks `data/balance.js`: each section has exactly its keys, every value is
+ * a number 0 or more, percentages are at most 100, and a milestone is at least
+ * one level apart.
+ */
+export function validateBalanceData(data: unknown): ContentIssue[] {
+  if (!isObject(data)) return [{ message: 'Balance data must be an object' }];
+  const issues: ContentIssue[] = [];
+  for (const [section, keys] of Object.entries(balanceKeys)) {
+    const values = data[section];
+    if (!isObject(values)) {
+      issues.push({ message: `${section}: missing` });
+      continue;
+    }
+    for (const k of Object.keys(values))
+      if (!(keys as readonly string[]).includes(k))
+        issues.push({ message: `${section}: unknown key ${k}` });
+    for (const k of keys) {
+      const v = values[k];
+      if (!isFiniteNumber(v) || v < 0)
+        issues.push({
+          message: `${section}.${k}: must be a number, 0 or more`,
+        });
+      else if (/Percent$/.test(k) && v > 100)
+        issues.push({ message: `${section}.${k}: must be at most 100` });
+    }
+  }
+  const leveling = data.leveling;
+  if (isObject(leveling) && isFiniteNumber(leveling.milestoneLevels))
+    if (leveling.milestoneLevels < 1)
+      issues.push({ message: 'leveling.milestoneLevels: must be at least 1' });
+  return issues;
+}
+
+/** The stats every enemy version in `data/enemies.js` has. */
+export const enemyStatKeys = [
+  'life',
+  'qi',
+  'speed',
+  'damage',
+  'physicalDefense',
+  'qiResistance',
+  'shield',
+] as const;
+
+/**
+ * Checks `data/enemies.js`: every known type (`typeIds`) listed has a normal
+ * version and an elite one or `null`, each with exactly the stat keys as whole
+ * numbers 0 or more (Life at least 1); every stage names known types, and
+ * `elite:` only for types that have an elite version.
+ */
+export function validateEnemyData(
+  data: unknown,
+  typeIds: readonly string[],
+): ContentIssue[] {
+  if (!isObject(data)) return [{ message: 'Enemy data must be an object' }];
+  const issues: ContentIssue[] = [];
+  const enemies = data.enemies,
+    stages = data.stages;
+  if (!isObject(enemies)) return [{ message: 'enemies: missing' }];
+  const checkStats = (where: string, v: unknown) => {
+    if (!isObject(v)) {
+      issues.push({ message: `${where}: must be an object` });
+      return;
+    }
+    for (const k of Object.keys(v))
+      if (!(enemyStatKeys as readonly string[]).includes(k))
+        issues.push({ message: `${where}: unknown stat ${k}` });
+    for (const k of enemyStatKeys)
+      if (!Number.isInteger(v[k]) || (v[k] as number) < (k === 'life' ? 1 : 0))
+        issues.push({
+          message: `${where}.${k}: must be a whole number, ${k === 'life' ? 1 : 0} or more`,
+        });
+  };
+  for (const [id, entry] of Object.entries(enemies)) {
+    if (!typeIds.includes(id)) issues.push({ message: `${id}: unknown type` });
+    if (!isObject(entry)) {
+      issues.push({ message: `${id}: must be an object` });
+      continue;
+    }
+    for (const k of Object.keys(entry))
+      if (k !== 'normal' && k !== 'elite')
+        issues.push({ message: `${id}: unknown field ${k}` });
+    checkStats(`${id}.normal`, entry.normal);
+    if (entry.elite !== null) checkStats(`${id}.elite`, entry.elite);
+  }
+  if (!isObject(stages)) issues.push({ message: 'stages: missing' });
+  else
+    for (const [portal, list] of Object.entries(stages)) {
+      if (!Array.isArray(list)) {
+        issues.push({ message: `stages.${portal}: must be a list` });
+        continue;
+      }
+      list.forEach((stage, i) => {
+        const where = `stages.${portal}[${i + 1}]`;
+        if (!Array.isArray(stage) || !stage.length) {
+          issues.push({ message: `${where}: must list at least one enemy` });
+          return;
+        }
+        for (const e of stage) {
+          const elite = typeof e === 'string' && e.startsWith('elite:'),
+            id = typeof e === 'string' ? e.replace(/^elite:/, '') : '',
+            entry = enemies[id];
+          if (!isObject(entry))
+            issues.push({ message: `${where}: unknown enemy ${String(e)}` });
+          else if (elite && entry.elite === null)
+            issues.push({ message: `${where}: ${id} has no elite version` });
+        }
+      });
+    }
+  return issues;
+}

@@ -14,7 +14,7 @@ export function rewardDetails(result: EncounterResult, includeXP = true) {
     .filter(Boolean)
     .join('');
   const progress = result.templeUnlocked
-    ? '<p>The temple exit and Dark Rift are now open.</p>'
+    ? '<p>Leave the temple through the south exit at the Entry, or take the Rift Stair to the Dark Rift.</p>'
     : result.nextStage
       ? `<p>${encounters[result.nextStage].name} unlocked.</p>`
       : result.cleared

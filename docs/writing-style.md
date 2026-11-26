@@ -40,7 +40,14 @@ Use plain, direct language with a calm, practical tone. Address the player as
 - Explain unfamiliar terms when first needed. Avoid implementation terms such
   as resolution, allocation state or encounter flags in player-facing copy.
 
+New text goes into the text catalog (`src/text/en.js`) and code reads it with
+`t`; see `docs/localization.md`.
+
 ## Descriptions and numbers
+
+Outside combat, describe in words, not numbers: what a thing is for and how the
+player can affect it (rule 11 of `gamedesign.md`). In combat, where exact
+mechanics decide a choice, the rest of this section applies.
 
 Explain the practical benefit alongside the rules that affect the decision.
 Keep exact costs, charges, durations and requirements visible where they matter.

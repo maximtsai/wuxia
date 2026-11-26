@@ -1,4 +1,8 @@
 import type { EnemyDefinition } from './phase2';
+import * as enemyFile from './data/enemies.js';
+import { validateEnemyData } from './schema';
+
+const enemyData = enemyFile.enemies;
 
 /**
  * Enemy types: a stat profile that tilts the level baseline, a short move list,
@@ -82,17 +86,11 @@ export interface EnemyType {
   name: string;
   /** Fighting style shown in gate previews; also picks the figure's colours. */
   role: EnemyDefinition['behavior'];
-  /** Tilt of the level baseline (see `enemyStats`). Omitted fields are baseline. */
-  profile: {
-    life?: number;
-    damage?: number;
-    speed?: number;
-    defense?: number;
-    qiDefense?: number;
-    /** Starting shield, × level. */
-    shield?: number;
-    qi?: number;
-  };
+  /**
+   * What stands out about it, for gate previews: it hits hard, acts early, or
+   * takes a lot to bring down. Its numbers are in `data/enemies.js`.
+   */
+  traits?: ('hitsHard' | 'quick' | 'tough')[];
   moves: Record<string, EnemyMove>;
   /** Move ids used in turn, round after round. */
   pattern: string[];
@@ -117,7 +115,6 @@ export const enemyTypes = {
   brawler: {
     name: 'Brawler',
     role: 'striker',
-    profile: {},
     moves: {
       strike: strike('Strike'),
       heavy: strike('Heavy strike', 1.7, { motion: 'chop' }),
@@ -128,7 +125,6 @@ export const enemyTypes = {
   qiUser: {
     name: 'Qi user',
     role: 'caster',
-    profile: {},
     moves: {
       strike: strike('Strike'),
       bolt: {
@@ -151,7 +147,6 @@ export const enemyTypes = {
   mender: {
     name: 'Mender',
     role: 'healer',
-    profile: {},
     moves: {
       mend: {
         name: 'Mend ally',
@@ -168,7 +163,6 @@ export const enemyTypes = {
   ward: {
     name: 'Ward',
     role: 'ward',
-    profile: {},
     moves: {
       strike: strike('Strike'),
       heavy: strike('Heavy strike', 1.7, { motion: 'chop' }),
@@ -186,7 +180,6 @@ export const enemyTypes = {
       weapon: 'club',
       accessory: 'topknot',
     },
-    profile: {},
     moves: {
       slash: strike('Slash'),
       haymaker: strike('Haymaker', 1.8, { motion: 'chop' }),
@@ -203,7 +196,7 @@ export const enemyTypes = {
       scale: 0.92,
       accessory: 'hood',
     },
-    profile: { life: 0.8, speed: 5 },
+    traits: ['quick'],
     moves: {
       twin: strike('Twin cuts', 0.55, { hits: 2 }),
       slash: strike('Slash'),
@@ -220,7 +213,6 @@ export const enemyTypes = {
       scale: 1.08,
       accessory: 'topknot',
     },
-    profile: { life: 1.2, speed: -3, defense: 3 },
     moves: {
       palm: strike('Palm strike', 1, { motion: 'thrust' }),
       shirt: {
@@ -241,7 +233,6 @@ export const enemyTypes = {
       weapon: 'spear',
       accessory: 'shield',
     },
-    profile: { shield: 4, defense: 2 },
     moves: {
       thrust: strike('Spear thrust', 1, { motion: 'thrust' }),
       brace: { name: 'Brace shield', kind: 'guard', power: 0.5 },
@@ -257,7 +248,6 @@ export const enemyTypes = {
       weapon: 'staff',
       accessory: 'cap',
     },
-    profile: { life: 0.8, qiDefense: 4 },
     moves: {
       ink: { name: 'Ink fire', kind: 'qi', power: 1, cost: 8, status: 'burn' },
       tap: strike('Staff tap', 0.7),
@@ -273,7 +263,6 @@ export const enemyTypes = {
       weapon: 'none',
       accessory: 'strawhat',
     },
-    profile: { life: 0.9, damage: 0.7 },
     moves: {
       mend: {
         name: 'Mend',
@@ -293,7 +282,7 @@ export const enemyTypes = {
     name: 'Sword-for-hire',
     role: 'striker',
     look: { cloth: 0xa33b32, accent: 0xef917a, weapon: 'blade' },
-    profile: { damage: 1.2 },
+    traits: ['hitsHard'],
     moves: {
       slash: strike('Slash'),
       focus: {
@@ -314,7 +303,7 @@ export const enemyTypes = {
       scale: 0.95,
       accessory: 'mask',
     },
-    profile: { life: 0.75, speed: 6, damage: 1.1 },
+    traits: ['quick'],
     moves: {
       mark: strike('Mark', 0.5, { status: 'weaken', motion: 'thrust' }),
       cut: strike('Execution cut', 2, { motion: 'chop' }),
@@ -330,7 +319,6 @@ export const enemyTypes = {
       weapon: 'staff',
       accessory: 'hood',
     },
-    profile: { qi: 1.4, qiDefense: 3 },
     moves: {
       leech: { name: 'Qi leech', kind: 'drain', power: 1 },
       hex: { name: 'Hex', kind: 'qi', power: 0.8, cost: 8, status: 'silence' },
@@ -347,7 +335,6 @@ export const enemyTypes = {
       weapon: 'none',
       accessory: 'strawhat',
     },
-    profile: { life: 1.1, speed: 2 },
     moves: {
       shatter: strike('Shattering palm', 1, {
         shieldBreak: 2,
@@ -368,7 +355,7 @@ export const enemyTypes = {
       weapon: 'blade',
       accessory: 'mask',
     },
-    profile: { speed: 4, damage: 1.1 },
+    traits: ['quick'],
     moves: {
       one: strike('Opening cut'),
       two: strike('Double cut', 0.8, { hits: 2 }),
@@ -388,7 +375,7 @@ export const enemyTypes = {
       accessory: 'topknot',
     },
     // Set so simple play wins about one fight in eight: the hardest Human stage.
-    profile: { life: 1.3, shield: 1.5 },
+    traits: ['tough'],
     moves: {
       wind: {
         name: 'Second wind',
@@ -418,7 +405,7 @@ export const enemyTypes = {
       scale: 1.15,
       accessory: 'cap',
     },
-    profile: { life: 1.6, shield: 3, defense: 2 },
+    traits: ['tough'],
     moves: {
       jab: strike('Halberd jab', 1, { motion: 'thrust' }),
       brace: { name: 'Brace for the sweep', kind: 'guard', power: 0.6 },
@@ -439,7 +426,7 @@ export const enemyTypes = {
       weapon: 'knives',
       accessory: 'hood',
     },
-    profile: { life: 1.7, speed: 3, damage: 0.9 },
+    traits: ['tough'],
     moves: {
       flurry: strike('Fan flurry', 0.45, { hits: 3 }),
       dance: {
@@ -461,7 +448,7 @@ export const enemyTypes = {
       scale: 1.15,
       accessory: 'topknot',
     },
-    profile: { life: 1.5, defense: 5, qi: 1.2 },
+    traits: ['tough'],
     moves: {
       bell: {
         name: 'Temple bell',
@@ -480,7 +467,6 @@ export const enemyTypes = {
     name: 'Venom Crawler',
     role: 'striker',
     look: { cloth: 0x5f7a3a, accent: 0xa6dc5e, form: 'crawler' },
-    profile: { speed: 3, damage: 0.7 },
     moves: {
       bite: strike('Venom bite', 1, { status: 'burn' }),
       lunge: strike('Lunge', 1.4, { status: 'burn', motion: 'thrust' }),
@@ -497,7 +483,6 @@ export const enemyTypes = {
       alpha: 0.85,
       accessory: 'hood',
     },
-    profile: { life: 1.2 },
     revive: 0.3,
     moves: {
       claw: strike('Grave claw'),
@@ -509,7 +494,6 @@ export const enemyTypes = {
     name: 'Lantern Wisp',
     role: 'caster',
     look: { cloth: 0xe9a23b, accent: 0xffe08a, form: 'wisp' },
-    profile: { life: 0.7, qiDefense: 6, defense: -3 },
     moves: {
       leech: { name: 'Lantern draw', kind: 'drain', power: 1 },
       flicker: { name: 'Flicker', kind: 'qi', power: 0.8, cost: 6 },
@@ -527,7 +511,7 @@ export const enemyTypes = {
       scale: 1.3,
       accessory: 'horns',
     },
-    profile: { life: 1.3, speed: -4 },
+    traits: ['tough'],
     moves: {
       enrage: {
         name: 'Enrage',
@@ -553,7 +537,6 @@ export const enemyTypes = {
       scale: 1.1,
       accessory: 'shield',
     },
-    profile: { shield: 2.5, defense: 1 },
     moves: {
       bash: strike('Shield bash', 1, { selfShield: 0.2, motion: 'thrust' }),
       wall: { name: 'Rift wall', kind: 'guard', power: 0.5 },
@@ -570,7 +553,6 @@ export const enemyTypes = {
       alpha: 0.9,
       accessory: 'hood',
     },
-    profile: { life: 0.8, qi: 1.5 },
     moves: {
       empower: {
         name: 'Void blessing',
@@ -598,7 +580,7 @@ export const enemyTypes = {
       alpha: 0.72,
       scale: 0.95,
     },
-    profile: { speed: 6 },
+    traits: ['quick'],
     moves: {
       flurry: strike('Shade flurry', 0.45, { hits: 3 }),
       slash: strike('Slash'),
@@ -615,7 +597,6 @@ export const enemyTypes = {
       scale: 1.25,
       accessory: 'horns',
     },
-    profile: { life: 1.2, shield: 2 },
     moves: {
       bash: strike('Shield bash', 1, { selfShield: 0.15, motion: 'thrust' }),
       hex: {
@@ -633,6 +614,13 @@ export const enemyTypes = {
   },
 } satisfies Record<string, EnemyType>;
 export type EnemyTypeId = keyof typeof enemyTypes;
+{
+  const issues = validateEnemyData(enemyFile, Object.keys(enemyTypes));
+  if (issues.length)
+    throw new Error(
+      'Invalid enemy content: ' + issues.map((i) => i.message).join('; '),
+    );
+}
 
 /** Generic type for an old-style role, used by generated and hand-written stages. */
 export const typeForRole: Record<EnemyDefinition['behavior'], EnemyTypeId> = {
@@ -642,39 +630,31 @@ export const typeForRole: Record<EnemyDefinition['behavior'], EnemyTypeId> = {
   ward: 'ward',
 };
 
-/** Shares each member of a group gets of a solo enemy's Life and damage. */
-export const groupShare = {
-  life: [1, 1, 0.72, 0.48],
-  damage: [1, 1, 0.7, 0.3],
-};
-
 /**
- * A typed enemy at a level: the level baseline (an average foe), tilted by the
- * type's profile, with group shares applied. `index` is its place in the group.
+ * A campaign enemy: its type's fixed stats from `data/enemies.js`, normal or
+ * elite. An elite is the same fighter with stronger numbers, and says so in
+ * its name.
  */
 export function enemyStats(
   typeId: EnemyTypeId,
-  level: number,
-  index = 0,
-  groupSize = 1,
+  elite = false,
 ): EnemyDefinition {
   const t: EnemyType = enemyTypes[typeId],
-    p = t.profile;
+    entry = enemyData[typeId as keyof typeof enemyData];
+  if (!entry) throw new Error(`No stats for enemy type ${typeId}`);
+  const d = elite ? entry.elite : entry.normal;
+  if (!d) throw new Error(`${typeId} has no elite version`);
   return {
-    name: t.name,
+    name: elite ? `Elite ${t.name}` : t.name,
     type: typeId,
-    life: Math.round(
-      (45 + level * 9) * groupShare.life[groupSize] * (p.life ?? 1),
-    ),
-    mana: Math.round((40 + level * 2) * (p.qi ?? 1)),
-    speed: 7 + Math.floor(level * 0.9) + index * 2 + (p.speed ?? 0),
-    damage: Math.round(
-      (6 + Math.floor(level * groupShare.damage[groupSize])) * (p.damage ?? 1),
-    ),
-    defense: Math.max(0, Math.floor(level / 5) + (p.defense ?? 0)),
-    magicDefense: Math.max(0, Math.floor(level / 6) + (p.qiDefense ?? 0)),
-    // Shields shrink in groups like Life, or a shielded pair is unbreakable.
-    shield: Math.round(level * (p.shield ?? 0) * groupShare.life[groupSize]),
+    life: d.life,
+    mana: d.qi,
+    speed: d.speed,
+    damage: d.damage,
+    defense: d.physicalDefense,
+    magicDefense: d.qiResistance,
+    shield: d.shield,
     behavior: t.role,
+    ...(elite ? { elite: true } : {}),
   };
 }

@@ -94,6 +94,8 @@ export interface EnemyDefinition {
   behavior: 'striker' | 'healer' | 'caster' | 'ward';
   /** Move list and pattern (content/enemies.ts). */
   type: EnemyTypeId;
+  /** The type's elite version (stronger numbers, same moves). */
+  elite?: boolean;
 }
 export interface EncounterDefinition {
   name: string;

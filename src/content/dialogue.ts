@@ -1,4 +1,5 @@
 import {
+  betReady,
   ERRAND_FROM_SEALS,
   guardOffDuty,
   portals,
@@ -15,6 +16,13 @@ import {
  */
 export interface Talk {
   lines: readonly string[];
+  /**
+   * Who says each line, when the figures of one object share a talk (the two
+   * Temple Guards): a key of `npcPresentation` per line, which picks the
+   * portrait, and of `voices`, which gives the name. Left out, every line is
+   * the speaker's own.
+   */
+  by?: readonly string[];
   /** Offered with the last line; without them the last click ends the talk. */
   choices?: readonly TalkChoice[];
   /** A scene command to run when the last line is clicked away. */
@@ -38,7 +46,8 @@ export interface TalkChoice {
  * later still. `'One cut# then two'`, or `'Very polite.# Hits like...'`.
  */
 /** Scene commands a choice may run. Add one here as quests need it. */
-export type TalkEffect = 'progression' | 'delivery' | 'errand' | 'tea' | 'gift';
+export type TalkEffect =
+  'progression' | 'delivery' | 'errand' | 'tea' | 'gift' | 'watch';
 
 /** What a speaker may take into account about the player. */
 export interface TalkContext {
@@ -380,6 +389,257 @@ const swordsmanOnePotion = say(
   );
 
 /**
+ * The two Temple Guards share one talk, line by line: Lan in blue, who goes
+ * by the book and says what the watch is for, and Hong in red, who is bored
+ * and bets on everything. The keys are their entries in `npcPresentation`.
+ */
+const LAN = 'guards',
+  HONG = 'guards#1';
+/** The names lines are shown under when a talk says who speaks (`Talk.by`). */
+export const voices: Readonly<Record<string, string>> = {
+  [LAN]: 'Guard Lan',
+  [HONG]: 'Guard Hong',
+};
+/** A talk between the two: each line as who says it and what. */
+const duet = (...said: (readonly [who: string, words: string])[]): Talk => ({
+  lines: said.map(([, words]) => words),
+  by: said.map(([who]) => who),
+});
+/**
+ * The Temple Guards (core/world.ts `watch`). Lan always has the line about
+ * the Rift, so the quest never stands between the player and it. They cannot
+ * leave the stairway: first the player brings them supper, then settles
+ * three bets about the temple by asking whoever would know. Lan wins the
+ * first and Hong the second; both lose the third, so the pot goes to the
+ * player.
+ */
+function templeGuards(w: WorldState): Talk {
+  const rift: readonly [string, string] = [
+    LAN,
+    w.cleared.human < portals.human.count
+      ? 'Break all twenty Human Gateway seals, and we’ll open the Rift.'
+      : 'The seals are broken. The stairway is open to you.',
+  ];
+  const later: TalkChoice = {
+    label: 'Not now',
+    then: duet([HONG, 'We will be here. We are always here.']),
+  };
+  switch (w.watch) {
+    case 'none':
+      return {
+        ...duet(
+          rift,
+          [
+            HONG,
+            'That is all he ever says. Eleven years on this stair, and not one hot supper.',
+          ],
+          [LAN, 'The watch may not leave the stairway. It is the first rule.'],
+          [
+            HONG,
+            'You are not on the watch. Would you bring us supper from the Food Seller? We will pay you back.',
+          ],
+        ),
+        choices: [
+          {
+            label: 'I’ll fetch it',
+            effect: 'watch',
+            then: duet(
+              [HONG, 'Anything hot for me.'],
+              [LAN, 'Rice. Plain. As always.'],
+            ),
+          },
+          later,
+        ],
+      };
+    case 'hungry':
+      return duet(
+        [
+          HONG,
+          'Any sign of that supper? The Food Seller is in the Provision Hall.',
+        ],
+        rift,
+      );
+    case 'supper':
+      return {
+        ...duet(
+          [HONG, 'Is that supper? It is! And still hot.'],
+          [
+            LAN,
+            'Plain rice. Thank you. Here is what it cost you, and a little more.',
+          ],
+        ),
+        effect: 'watch',
+      };
+    case 'fed':
+      return {
+        ...duet(
+          [
+            HONG,
+            'While you are here, settle something. I say the Keeper never sleeps. He is at that bench at every hour.',
+          ],
+          [
+            LAN,
+            'Everyone sleeps. I say he sleeps like the rest of us. We have a bet on it.',
+          ],
+          [HONG, 'We cannot leave to find out. Would you ask him?'],
+        ),
+        choices: [
+          {
+            label: 'I’ll ask him',
+            effect: 'watch',
+            then: duet([
+              LAN,
+              'The Keeper is at the Entry. Do not tell him which of us said what.',
+            ]),
+          },
+          later,
+        ],
+      };
+    case 'bet1':
+      return duet(
+        [HONG, 'Well? Have you asked the Keeper? He is at the Entry.'],
+        rift,
+      );
+    case 'known1':
+      return {
+        ...duet(
+          [LAN, 'He sleeps. Every night. I told you.'],
+          [HONG, 'Sitting up! That hardly counts.'],
+          [LAN, 'It counts. Pay up.'],
+          [HONG, 'One to you. I will win it back.'],
+        ),
+        effect: 'watch',
+      };
+    case 'even1':
+      if (!betReady(w)) break;
+      return {
+        ...duet(
+          [
+            HONG,
+            'Here is one. The Mentor. I say he drinks five cups of tea a day, at least.',
+          ],
+          [LAN, 'The Mentor drinks water. He told me so himself. I say none.'],
+          [HONG, 'The Tea Lady would know. Would you ask her?'],
+        ),
+        choices: [
+          {
+            label: 'I’ll ask her',
+            effect: 'watch',
+            then: duet([
+              LAN,
+              'She is in the Mentor’s Loft, above the Armoury.',
+            ]),
+          },
+          later,
+        ],
+      };
+    case 'bet2':
+      return duet(
+        [HONG, 'Have you asked the Tea Lady? She is in the Mentor’s Loft.'],
+        rift,
+      );
+    case 'known2':
+      return {
+        ...duet(
+          [HONG, 'Six! I said five at least. Pay up.'],
+          [LAN, 'He told me he drinks water.'],
+          [HONG, 'He does. With tea leaves in it. That is one each.'],
+        ),
+        effect: 'watch',
+      };
+    case 'even2':
+      if (!betReady(w)) break;
+      return {
+        ...duet(
+          [
+            LAN,
+            'This one decides it. The Mentor again. I say he has never lost a bout in his life.',
+          ],
+          [HONG, 'Everyone loses. I say he has lost a hundred.'],
+          [LAN, 'Ask him. Politely.'],
+        ),
+        choices: [
+          {
+            label: 'I’ll ask him',
+            effect: 'watch',
+            then: duet([HONG, 'Stand well back when you do.']),
+          },
+          later,
+        ],
+      };
+    case 'bet3':
+      return duet(
+        [
+          LAN,
+          'Have you asked the Mentor? He is in his loft, above the Armoury.',
+        ],
+        rift,
+      );
+    case 'known3':
+      return {
+        ...duet(
+          [LAN, 'Forty. Not none.'],
+          [HONG, 'Not a hundred either. We both lose.'],
+          [
+            LAN,
+            'Then the pot goes to the one who did the walking. That is fair.',
+          ],
+          [
+            HONG,
+            'Take it. These were the best days this stair has had in years.',
+          ],
+        ),
+        effect: 'watch',
+      };
+    case 'settled':
+      return duet(rift, [
+        HONG,
+        'No bets today. He will not take another. Come and talk anyway.',
+      ]);
+  }
+  // Between bets, until more seals are broken.
+  return duet(rift, [
+    HONG,
+    'Nothing to settle yet. Break a few more seals and come back. I will have thought of something.',
+  ]);
+}
+/**
+ * What the temple says when asked to settle one of the guards' bets
+ * (`watchBets`): a first answer, once, from whoever knows.
+ */
+const betAnswers: Readonly<Record<string, readonly [who: string, Talk]>> = {
+  bet1: [
+    'keeper',
+    {
+      ...say(
+        'Do I sleep? The guards sent you. Of course I sleep. Every night, sitting up at this bench.',
+        'Someone has to hear the door. Tell them that.',
+      ),
+      effect: 'watch',
+    },
+  ],
+  bet2: [
+    'tea-lady',
+    {
+      ...say(
+        'The Mentor? Six cups a day. He just never sits down to drink them.',
+        'Tell those two the pot is always on, if they ever get an hour off.',
+      ),
+      effect: 'watch',
+    },
+  ],
+  bet3: [
+    'mentor',
+    {
+      ...say(
+        'Whether I ever lost? I lost my first forty bouts. Every one.',
+        'That is how I learned what to teach. Tell the guards to practise more and bet less.',
+      ),
+      effect: 'watch',
+    },
+  ],
+};
+/**
  * Who can be talked to, by the id of their object in the room
  * (`interactables` in world.ts), and what they say now, given the world and
  * what is known of the player.
@@ -414,10 +674,7 @@ export const talks: Record<
       },
     ],
   }),
-  guards: (w) =>
-    w.cleared.human < 20
-      ? say('Break all twenty Human Gateway seals, and we’ll open the Rift.')
-      : say('The seals are broken. The stairway is open to you.'),
+  guards: (w) => templeGuards(w),
   'gate-guard': (w) => {
     const usual =
         gateGuardLines[Math.min(w.cleared.human, gateGuardLines.length - 1)],
@@ -457,3 +714,9 @@ export const talks: Record<
   'guard-visit': (_w, { heard = 0 } = {}) =>
     heard > 0 ? guardVisitAgain : guardVisit,
 };
+
+// Asked to settle a bet, the one who knows answers that first, once.
+for (const [step, [id, answer]] of Object.entries(betAnswers)) {
+  const usual = talks[id];
+  talks[id] = (w, who) => (w.watch === step ? answer : usual(w, who));
+}

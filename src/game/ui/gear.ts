@@ -23,13 +23,16 @@ import {
   type ItemId,
   type ItemKind,
 } from '../../content/catalog';
-import { icon, itemFrame, itemIcon } from '../icons';
+import type { Carried } from '../../content/world';
+import { carriedFrames, icon, itemFrame, itemIcon } from '../icons';
 import { sprite } from './atlas';
 import { detailAttributes } from './combatDetails';
 import { button } from './controls';
 import { goldAmount } from './currency';
 
 export interface GearView {
+  /** Quest items being carried for someone: shown under the bag, not gear. */
+  carried?: readonly Carried[];
   /** At an equipment shop: the sell slot shows and prices are given. */
   shop?: boolean;
   /** The sell slot is armed: the next item clicked is offered for sale. */
@@ -85,7 +88,15 @@ function bagSlot(p: Player, i: number, view: GearView) {
   return `<button type="button" class="gear-slot${blocked ? ' is-blocked' : ''}" data-gear-bag="${i}" data-gear-item="${id}" data-command="${view.sellMode ? 'gear-sell' : 'gear-wear'}" data-value="${id}" data-float-detail aria-label="${itemName(id)}${view.sellMode ? ', sell' : ', put on'}" ${ownedDetail(p, id, !!view.shop)}>${itemIcon(id)}</button>`;
 }
 
+/** A quest item: looked at, never worn or sold. */
+function carriedSlot(item: Carried) {
+  return `<div class="gear-slot is-carried" tabindex="0" role="img" data-float-detail aria-label="${item.name}" ${detailAttributes({ name: item.name, effect: item.note, meta: ['Quest item'] })}>${sprite(carriedFrames[item.id], 'item-icon')}</div>`;
+}
+
 export function gearPanel(p: Player, view: GearView = {}) {
+  const carrying = view.carried?.length
+    ? `<section class="gear-carried" aria-label="Carried for someone">${view.carried.map(carriedSlot).join('')}</section>`
+    : '';
   const slots = Math.max(BAG_SIZE, p.bag.length);
   const bag = Array.from({ length: slots }, (_, i) => bagSlot(p, i, view)).join(
     '',
@@ -93,7 +104,7 @@ export function gearPanel(p: Player, view: GearView = {}) {
   const sell = view.shop
     ? `<button type="button" class="gear-sell${view.sellMode ? ' is-armed' : ''}" data-gear-sell data-command="gear-sell-mode" aria-pressed="${!!view.sellMode}" aria-label="Sell: drop an item here, or choose this and then an item">${icon('gold', '')}</button>`
     : '';
-  return `<div class="gear-panel${view.sellMode ? ' is-selling' : ''}"><section class="gear-doll" aria-label="Equipment">${(['head', 'weapon', 'armour', 'shield'] as const).map((k) => equipSlot(p, k, view)).join('')}</section><section class="gear-bag" data-gear-bag-area aria-label="Bag, ${p.bag.length} of ${BAG_SIZE} slots used">${bag}</section>${sell}</div>`;
+  return `<div class="gear-panel${view.sellMode ? ' is-selling' : ''}"><section class="gear-doll" aria-label="Equipment">${(['head', 'weapon', 'armour', 'shield'] as const).map((k) => equipSlot(p, k, view)).join('')}</section><section class="gear-bag" data-gear-bag-area aria-label="Bag, ${p.bag.length} of ${BAG_SIZE} slots used">${bag}</section>${carrying}${sell}</div>`;
 }
 
 /** The sell question: the item, what the shop pays, and a choice. */

@@ -21,7 +21,7 @@ describe('combat effect badges', () => {
   });
 
   it('recognizes an ally-granted buff even when the recipient has no such move', () => {
-    const stats = enemyStats('spearGuard', 12, 0, 1);
+    const stats = enemyStats('spearGuard');
     const ally: Fighter = {
       ...stats,
       id: 'enemy0',

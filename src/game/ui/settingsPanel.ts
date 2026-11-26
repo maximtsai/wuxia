@@ -1,15 +1,14 @@
 import { icon, type IconKind } from '../icons';
 import type { Preferences, UiSize } from '../../platform/preferences';
+import { languages, t, type TextKey } from '../../text';
 
-type Switch =
-  'fastCombat' | 'screenShake' | 'reducedMotion' | 'outline' | 'vibration';
+type Switch = 'fastCombat' | 'screenShake' | 'outline' | 'vibration';
 
-const SWITCHES: [Switch, string, IconKind | null][] = [
-  ['fastCombat', 'Fast combat', 'fast'],
-  ['screenShake', 'Screen shake', null],
-  ['reducedMotion', 'Reduce motion', null],
-  ['outline', 'Character outline', null],
-  ['vibration', 'Vibration', null],
+const SWITCHES: [Switch, TextKey, IconKind | null][] = [
+  ['fastCombat', 'settings.fastCombat', 'fast'],
+  ['screenShake', 'settings.screenShake', null],
+  ['outline', 'settings.outline', null],
+  ['vibration', 'settings.vibration', null],
 ];
 const SIZES: UiSize[] = ['small', 'normal', 'large'];
 
@@ -49,26 +48,39 @@ export class SettingsPanel {
     const slider = (
       key: 'music' | 'soundEffects',
       kind: IconKind,
-      label: string,
-    ) =>
-      `<label class="settings-row">${icon(kind)}<span>${label}</span><input type="range" min="0" max="100" step="5" data-pref="${key}" value="${Math.round(p[key] * 100)}" aria-label="${label}"></label>`;
+      text: TextKey,
+    ) => {
+      const label = t(text);
+      return `<label class="settings-row">${icon(kind)}<span>${label}</span><input type="range" min="0" max="100" step="5" data-pref="${key}" value="${Math.round(p[key] * 100)}" aria-label="${label}"></label>`;
+    };
+    // The language list shows once there is a second language to pick.
+    const codes = Object.keys(languages);
+    const languageRow =
+      codes.length > 1
+        ? `<label class="settings-row"><span></span><span>${t('settings.language')}</span><select data-language aria-label="${t('settings.language')}">${codes
+            .map((code) => {
+              const name = languages[code]['language.name'];
+              return `<option value="${code}" lang="${code}" ${code === p.language ? 'selected' : ''}>${typeof name === 'string' ? name : code}</option>`;
+            })
+            .join('')}</select></label>`
+        : '';
     const root = document.createElement('div');
     root.className = 'settings-scrim';
-    root.innerHTML = `<section class="settings-panel fx-enter" role="dialog" aria-modal="true" aria-labelledby="settings-title"><header><h2 id="settings-title">${icon('settings')}Settings</h2><button class="settings-close" data-close aria-label="Close settings">${icon('close')}</button></header>${slider('music', 'music', 'Music')}${slider('soundEffects', 'sound', 'Sound effects')}${SWITCHES.filter(
+    root.innerHTML = `<section class="settings-panel fx-enter" role="dialog" aria-modal="true" aria-labelledby="settings-title"><header><h2 id="settings-title">${icon('settings')}${t('settings.title')}</h2><button class="settings-close" data-close aria-label="${t('settings.close')}">${icon('close')}</button></header>${languageRow}${slider('music', 'music', 'settings.music')}${slider('soundEffects', 'sound', 'settings.soundEffects')}${SWITCHES.filter(
       ([key]) => key !== 'vibration' || canVibrate,
     )
       .map(
-        ([key, label, kind]) =>
-          `<div class="settings-row">${kind ? icon(kind) : '<span></span>'}<span>${label}</span><button class="settings-switch" role="switch" data-switch="${key}" aria-checked="${p[key]}" aria-label="${label}"><i></i></button></div>`,
+        ([key, text, kind]) =>
+          `<div class="settings-row">${kind ? icon(kind) : '<span></span>'}<span>${t(text)}</span><button class="settings-switch" role="switch" data-switch="${key}" aria-checked="${p[key]}" aria-label="${t(text)}"><i></i></button></div>`,
       )
       .join(
         '',
-      )}<div class="settings-row"><span></span><span>Interface size</span><div class="settings-sizes" role="radiogroup" aria-label="Interface size">${SIZES.map(
+      )}<div class="settings-row"><span></span><span>${t('settings.uiSize')}</span><div class="settings-sizes" role="radiogroup" aria-label="${t('settings.uiSize')}">${SIZES.map(
       (size) =>
-        `<button role="radio" data-size="${size}" aria-checked="${p.uiSize === size}" aria-label="${size[0].toUpperCase()}${size.slice(1)}">A</button>`,
+        `<button role="radio" data-size="${size}" aria-checked="${p.uiSize === size}" aria-label="${t(`settings.uiSize.${size}`)}">A</button>`,
     ).join('')}</div></div>${
       document.fullscreenEnabled
-        ? `<div class="settings-row"><span></span><span>Full screen</span><button class="settings-switch" role="switch" data-fullscreen aria-checked="${!!document.fullscreenElement}" aria-label="Full screen"><i></i></button></div>`
+        ? `<div class="settings-row"><span></span><span>${t('settings.fullscreen')}</span><button class="settings-switch" role="switch" data-fullscreen aria-checked="${!!document.fullscreenElement}" aria-label="${t('settings.fullscreen')}"><i></i></button></div>`
         : ''
     }</section>`;
     this.host.append(root);
@@ -91,8 +103,22 @@ export class SettingsPanel {
     root.addEventListener(
       'change',
       (event) => {
-        if ((event.target as HTMLElement).dataset.pref === 'soundEffects')
-          this.hooks.preview();
+        const target = event.target as HTMLElement;
+        if (target.dataset.pref === 'soundEffects') this.hooks.preview();
+        if (target.matches('[data-language]')) {
+          this.hooks.change({
+            ...this.hooks.read(),
+            language: (target as HTMLSelectElement).value,
+          });
+          // Redrawn in the new language, keeping the dialog open.
+          this.abort?.abort();
+          this.root?.remove();
+          this.root = null;
+          this.open();
+          (this.root as HTMLElement | null)
+            ?.querySelector<HTMLElement>('[data-language]')
+            ?.focus();
+        }
       },
       options,
     );

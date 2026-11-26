@@ -86,7 +86,7 @@ visuals stay geometric and theme-independent. Connected rooms remain Phase 3.
 
 - Keep the existing rank-based move roster only as playable prototype content.
   Do not treat proposed techniques, masteries, Disciplines, Vows, coefficients, or
-  node counts as final. Basic Attack restoring exactly 10 Qi is the only finalized
+  node counts as final. Basic Attack restoring exactly 15 Qi is the only finalized
   successor move rule.
 - Speed selects the opening side once. Preserve that encounter order as a fixed
   cycle; never recalculate turn positions from Speed. Enemies win opening ties.

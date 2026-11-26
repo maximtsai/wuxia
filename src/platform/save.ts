@@ -3,6 +3,8 @@ import {
   portals,
   newWorld,
   errandSteps,
+  watchSteps,
+  type Watch,
   ERRAND_FROM_SEALS,
   type WorldState,
 } from '../content/world';
@@ -22,7 +24,13 @@ import {
   type ItemKind,
 } from '../content/catalog';
 import { classes, skills, type StatChoice } from '../content/phase2';
-import { dropTooHeavy, freeSkillPoints, worn } from '../core/progression';
+import {
+  dropTooHeavy,
+  freeSkillPoints,
+  LEVEL_CAP,
+  worn,
+  xpToNext,
+} from '../core/progression';
 import {
   copyTreeProgress,
   pruneTreeProgress,
@@ -30,6 +38,7 @@ import {
 } from '../core/tree/allocation';
 import { treeData } from '../content/tree';
 import { contentHash } from '../content/schema';
+import { t } from '../text';
 export const SAVE_KEY = 'wandering-path.save';
 /** One autosave slot, written after wins or collecting training EXP on exit. */
 export const AUTOSAVE_KEY = 'wandering-path.autosave';
@@ -133,7 +142,7 @@ export function decodeSave(raw: string): Session {
     throw new Error('Invalid equipment');
   if (
     (p.classId !== null && !Object.hasOwn(classes, p.classId)) ||
-    !integer(p.level, 99) ||
+    !integer(p.level, LEVEL_CAP) ||
     p.level < 1 ||
     !Array.isArray(p.choices) ||
     p.choices.length > p.level - 1 ||
@@ -147,7 +156,7 @@ export function decodeSave(raw: string): Session {
   validateTreeProgress(p.tree);
   if (
     freeSkillPoints(p) < 0 ||
-    p.xp > (p.level === 99 ? 4950 : 50 * p.level - 1)
+    p.xp > (p.level === LEVEL_CAP ? xpToNext(LEVEL_CAP) : xpToNext(p.level) - 1)
   )
     throw new Error('Invalid points');
   if (p.classId === null && (p.choices.length || p.tree.allocated.length))
@@ -240,6 +249,10 @@ export function decodeSave(raw: string): Session {
   world.tea = w.tea === true;
   // Absent from saves made before the swordsman gave his sword away.
   world.swordGiven = w.swordGiven === true;
+  // Absent from saves made before the Temple Guards had a quest.
+  world.watch = watchSteps.includes(w.watch as Watch)
+    ? (w.watch as Watch)
+    : 'none';
   world.endingSeen = w.endingSeen;
   return {
     ...newSession(),
@@ -289,7 +302,7 @@ export function save(
   s: Session,
   slot: SaveSlot = 'manual',
 ) {
-  if (s.battle) return 'Return to the room before saving.';
+  if (s.battle) return t('save.inBattle');
   try {
     const key = slotKey(slot);
     const raw = JSON.stringify({
@@ -301,8 +314,8 @@ export function save(
     });
     decodeSave(raw);
     storage.setItem(key, raw);
-    return slot === 'auto' ? 'Autosaved.' : 'Progress saved on this browser.';
+    return slot === 'auto' ? t('save.auto') : t('save.manual');
   } catch {
-    return 'Could not save. Existing data was left untouched.';
+    return t('save.failed');
   }
 }

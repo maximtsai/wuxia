@@ -9,27 +9,26 @@ const portraits: Record<
     file: 'warrior',
     accent: '#eb836d',
     role: 'Strength and endurance',
-    description: 'No blow can move you, and nothing you strike rises again.',
+    description: 'Stand like a mountain, then bring it down with one blow.',
   },
   caster: {
     file: 'caster',
     accent: '#bfe7fa',
     role: 'Qi techniques',
-    description:
-      'Your Qi strikes like a storm, and every enemy before you falls at once.',
+    description: 'Gather a breath of Qi and loose a storm.',
   },
   shadow: {
     file: 'shadow',
     accent: '#edc65a',
     role: 'Speed and critical hits',
-    description: 'You land three strikes before your enemy finishes a breath.',
+    description: 'Strike three times before your foe can draw breath.',
   },
   balanced: {
     file: 'wanderer',
     accent: '#87c6a3',
     role: 'All-rounder',
     description:
-      'You carry the secrets of every school, and no enemy knows what to expect.',
+      'Gather the arts of every school and weave them into one of your own.',
   },
 };
 /**

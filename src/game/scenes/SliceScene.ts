@@ -43,6 +43,10 @@ import {
   ERRAND_REWARD,
   TEA_BONUS,
   SWORDSMAN_GIFT,
+  SUPPER_PRICE,
+  SUPPER_TIP,
+  WATCH_POT,
+  type Watch,
 } from '../../content/world';
 import {
   travel,
@@ -52,6 +56,7 @@ import {
   errand,
   tea,
   swordGift,
+  watch,
   buyItem,
   buyReason,
   sellerHere,
@@ -108,6 +113,8 @@ import {
   wearReason,
 } from '../../core/progression';
 import { gearDrag } from '../ui/gearDrag';
+import { language, t } from '../../text';
+import { DELIVERY_PAY } from '../../content/balance';
 import {
   AUTOSAVE_KEY,
   load,
@@ -167,7 +174,6 @@ interface Heard {
  * 378 a second, about 3.3 steps), so each sound lands with a foot.
  */
 const STRIDE = 113;
-const SAVED = 'Progress saved on this browser.';
 const COMBAT_HELP_KEY = 'wandering-path.combat-touch-help';
 function needsCombatHelp() {
   try {
@@ -192,6 +198,7 @@ const ACTIONS = new Set([
   'buy-item',
   'gear-sell-confirm',
   'eat',
+  'watch-supper',
   'rest',
   'tree-allocate',
   'stat',
@@ -360,6 +367,7 @@ export class SliceScene extends Phaser.Scene {
           this.add
             .image(p.x, p.y, `room-${id}-${p.file}`)
             .setDisplaySize(p.width, p.height)
+            .setFlipX(p.flipX ?? false)
             .setDepth(
               p.behind ? -1 : 10 + (p.sortY ?? p.y + p.height / 2) / 1000,
             )
@@ -510,6 +518,10 @@ export class SliceScene extends Phaser.Scene {
           return;
         }
         if (e.key === 'Escape' && !e.repeat) {
+          if (this.floatInfo?.matches('.hud-detail.showing-detail')) {
+            this.floatDetail(null);
+            return;
+          }
           if (this.optionsOpen) this.optionsOpen = false;
           else if (this.shopPrompt) this.shopPrompt = null;
           else if (this.selling) this.selling = null;
@@ -653,6 +665,8 @@ export class SliceScene extends Phaser.Scene {
     // a long press, until the next touch or a new combat state.
     let pinnedDetail = false;
     const showDetail = (el: HTMLElement | null) => {
+      // Nothing explains itself under a drag.
+      if (document.querySelector('.bottle-ghost, .gear-ghost')) el = null;
       // Shop tiles in a scrolling panel use a box on the page itself.
       const float = el?.closest<HTMLElement>('[data-float-detail]') ?? null;
       this.floatDetail(float);
@@ -701,6 +715,14 @@ export class SliceScene extends Phaser.Scene {
       options,
     );
     this.panel.addEventListener(
+      'focusout',
+      (e) => {
+        if ((e.target as HTMLElement).closest('[data-float-detail]'))
+          this.floatDetail(null);
+      },
+      options,
+    );
+    this.panel.addEventListener(
       'pointerout',
       (e) => {
         if (e.pointerType === 'touch' || pinnedDetail) return;
@@ -728,7 +750,7 @@ export class SliceScene extends Phaser.Scene {
           showDetail(el);
           pinnedDetail = true;
           this.suppressClick = true;
-          this.dismissCombatHelp();
+          if (this.session.battle) this.dismissCombatHelp();
         }, 450);
       },
       options,
@@ -828,7 +850,12 @@ export class SliceScene extends Phaser.Scene {
             this.command('carry-potion', `${from.type}:${to}`);
         } else if (to === 'table')
           this.command('uncarry-potion', String(from.slot));
-        else this.command('swap-slots');
+        else if (this.menu === 'shop') this.command('swap-slots');
+        else if (!this.paused && swapPotionSlots(this.session)) {
+          // The HUD's bottles, or the Equipment menu's.
+          this.play('ui-click');
+          this.render();
+        }
       },
       abort.signal,
     );
@@ -977,7 +1004,10 @@ export class SliceScene extends Phaser.Scene {
     } catch {
       /* Settings still apply for this session. */
     }
+    const wasIn = language();
     applyPreferences(next);
+    // A new language redraws everything already on screen.
+    if (language() !== wasIn) this.render();
     this.audio.setPreferences(next);
     this.sfx.volume = next.soundEffects;
     this.music.setVolume(next.music);
@@ -1087,6 +1117,7 @@ export class SliceScene extends Phaser.Scene {
       'food',
       'vendor',
       'library',
+      'field-notes',
       'delivery',
       'dialogue',
       'encounters',
@@ -1211,8 +1242,8 @@ export class SliceScene extends Phaser.Scene {
         () => main.classList.remove('returning-to-room'),
         450,
       );
-      if ((won || earnedXP > 0) && save(storage, s, 'auto') === 'Autosaved.')
-        this.notice = 'Autosaved.';
+      if ((won || earnedXP > 0) && save(storage, s, 'auto') === t('save.auto'))
+        this.notice = t('save.auto');
     }
     if (!s.battle) {
       if (command === 'travel' && travel(s, value as RoomId)) {
@@ -1226,14 +1257,16 @@ export class SliceScene extends Phaser.Scene {
         else this.play('ui-denied');
         this.notice = done
           ? s.world.delivery
-            ? 'Parcel taken. The Library pays 35 gold for it.'
-            : 'Parcel delivered. +35 gold.'
+            ? `Parcel taken. The Library pays ${DELIVERY_PAY} gold for it.`
+            : `Parcel delivered. +${DELIVERY_PAY} gold.`
           : 'Nothing to deliver here.';
       }
       if (command === 'buy-item' && value && isItem(value)) {
         // A buy lands in the bag beside the stock; the slot says enough.
-        const why = buyReason(s, this.seller, value);
-        if (buyItem(s, this.seller, value)) this.characters.gesture('purchase');
+        // The seller the shop shows: the one picked, else the room's first.
+        const seller = sellerHere(s, this.seller)?.id ?? null,
+          why = buyReason(s, seller, value);
+        if (buyItem(s, seller, value)) this.characters.gesture('purchase');
         this.notice = why && why !== 'Owned' ? why : '';
       }
       if (command === 'rest') {
@@ -1244,6 +1277,7 @@ export class SliceScene extends Phaser.Scene {
         }
         this.notice = restored ? s.log.at(-1)! : (restReason(s) ?? '');
       }
+      if (command === 'watch-supper') this.runWatch();
       if (command === 'eat' && value && eat(s, value as FoodId)) {
         this.characters.gesture('purchase');
         this.play('eat');
@@ -1260,6 +1294,7 @@ export class SliceScene extends Phaser.Scene {
           'encounters',
           'vendor',
           'library',
+          'field-notes',
           'map',
           'journal',
           'dialogue',
@@ -1326,6 +1361,7 @@ export class SliceScene extends Phaser.Scene {
           // What the speaker did as they finished (took a letter, paid).
           if (!this.talk && said.effect === 'errand') this.runErrand();
           else if (!this.talk && said.effect === 'gift') this.runGift();
+          else if (!this.talk && said.effect === 'watch') this.runWatch();
           else if (!this.talk && said.effect) {
             this.command(said.effect);
             return;
@@ -1346,6 +1382,7 @@ export class SliceScene extends Phaser.Scene {
         // other effect opens a screen in place of the conversation.
         if (effect === 'errand') this.runErrand();
         else if (effect === 'tea') this.runTea();
+        else if (effect === 'watch') this.runWatch();
         else if (effect) {
           this.menu = null;
           this.command(effect);
@@ -1401,10 +1438,8 @@ export class SliceScene extends Phaser.Scene {
         this.respecOpen = false;
       }
       if (command === 'save') {
-        this.notice = sandboxed
-          ? 'Saving is off while a jump link is in use.'
-          : save(storage, s);
-        this.play(this.notice === SAVED ? 'save' : 'ui-denied');
+        this.notice = sandboxed ? t('save.jumpLink') : save(storage, s);
+        this.play(this.notice === t('save.manual') ? 'save' : 'ui-denied');
       }
       if (command === 'load') {
         const slot: SaveSlot = value === 'auto' ? 'auto' : 'manual';
@@ -1554,6 +1589,40 @@ export class SliceScene extends Phaser.Scene {
     this.characters.gesture('purchase');
     this.play('skill-learn');
     this.notice = `${theme.weapons[SWORDSMAN_GIFT]} received. Equip it from the menu.`;
+  }
+  /**
+   * The next step of the Temple Guards' supper and bets (core/world.ts
+   * `watch`), and what the player is told.
+   */
+  private runWatch() {
+    const s = this.session;
+    if (!watch(s)) {
+      this.play('ui-denied');
+      return;
+    }
+    const told: Record<Watch, string> = {
+      none: '',
+      hungry: 'Supper wanted. The Food Seller is in the Provision Hall.',
+      supper: 'Supper bought. Take it to the Temple Guards.',
+      fed: `Supper delivered. +${SUPPER_PRICE + SUPPER_TIP} gold.`,
+      bet1: 'Bet taken. Ask the Keeper at the Entry.',
+      known1: 'Answer heard. Tell the Temple Guards.',
+      even1: 'Bet settled.',
+      bet2: 'Bet taken. Ask the Tea Lady in the Mentor’s Loft.',
+      known2: 'Answer heard. Tell the Temple Guards.',
+      even2: 'Bet settled.',
+      bet3: 'Bet taken. Ask the Mentor in his loft.',
+      known3: 'Answer heard. Tell the Temple Guards.',
+      settled: `The guards’ pot is yours. +${WATCH_POT} gold.`,
+    };
+    const at = s.world.watch;
+    this.characters.gesture('purchase');
+    this.play(
+      at === 'supper' || at === 'fed' || at === 'settled'
+        ? 'coins'
+        : 'ui-click',
+    );
+    this.notice = told[at];
   }
   /** A cup of the Tea Lady's tea, and what the player is told. */
   private runTea() {
@@ -1724,7 +1793,7 @@ export class SliceScene extends Phaser.Scene {
           ),
         );
     }
-    if (this.notice === 'Autosaved.' || this.notice === SAVED)
+    if (this.notice === t('save.auto') || this.notice === t('save.manual'))
       queue(() =>
         fx.stamp(visible('.gold-counter', '.service-wallet'), icon('stamp')),
       );
@@ -2097,8 +2166,9 @@ export class SliceScene extends Phaser.Scene {
     const roaming = calm && !b && !this.menu;
     want(
       'skill-point',
-      roaming && freeSkillPoints(p) > 0,
-      '.world-dock [data-command="skills"]',
+      // The glowing portrait leads to the tree once no stat choice waits.
+      roaming && freeSkillPoints(p) > 0 && p.choices.length >= p.level - 1,
+      '.hud-portrait[data-command="skills"]',
     );
     want(
       'locked-door',
@@ -2147,11 +2217,21 @@ export class SliceScene extends Phaser.Scene {
     }
     const box = this.floatInfo;
     if (!box.isConnected) document.body.append(box);
+    box.classList.toggle('hud-detail', !!tile.closest('.player-hud'));
     box.innerHTML = detailMarkup(JSON.parse(detail) as CombatDetail);
     box.classList.add('showing-detail');
     const at = tile.getBoundingClientRect(),
       width = box.offsetWidth,
       height = box.offsetHeight;
+    const hud = tile.closest('.player-hud')?.getBoundingClientRect();
+    if (hud) {
+      // Under the whole HUD, so it never hides the bars and bottles; beside
+      // it when a short screen leaves no room below.
+      const below = hud.bottom + 6 + height <= innerHeight - 8;
+      box.style.left = `${Math.max(8, Math.min(innerWidth - width - 8, below ? hud.left : hud.right + 6))}px`;
+      box.style.top = `${below ? hud.bottom + 6 : Math.max(8, hud.top)}px`;
+      return;
+    }
     box.style.left = `${Math.max(8, Math.min(innerWidth - width - 8, at.left + at.width / 2 - width / 2))}px`;
     box.style.top = `${at.top - height - 10 < 8 ? at.bottom + 10 : at.top - height - 10}px`;
   }

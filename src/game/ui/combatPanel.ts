@@ -20,6 +20,7 @@ import { actionInfo, slottedBottle, unavailable } from '../../core/session';
 import { skillRank } from '../../core/progression';
 import { button, optionsMenu } from './controls';
 import type { Session } from '../../core/session';
+import { t } from '../../text';
 import {
   statusBadges,
   shieldBadge,
@@ -190,7 +191,7 @@ export function combatPanel(view: CombatView): string {
       : '';
   const settled =
     b.turn === 'defeat' && !training
-      ? 'Retry restores your preparation; no extra Energy.'
+      ? 'You’ll return with 1 Life and 1 Qi. Visit the Keeper at the Entry to recover.'
       : '';
   const summary = [gains && `<strong>${gains}</strong>`, settled]
     .filter(Boolean)
@@ -207,9 +208,9 @@ export function combatPanel(view: CombatView): string {
           view.optionsOpen,
           [
             view.paused
-              ? ['Resume', 'resume', 'Esc']
-              : ['Pause', 'pause', 'Esc'],
-            ['Settings', 'settings', ''],
+              ? [t('menu.resume'), 'resume', 'Esc']
+              : [t('menu.pause'), 'pause', 'Esc'],
+            [t('menu.settings'), 'settings', ''],
             [
               training ? 'End training' : 'Retreat',
               'return',
@@ -221,7 +222,7 @@ export function combatPanel(view: CombatView): string {
         )
   }</div>${fighting ? `<div class="combat-turn${turn === 'Your turn' ? ' turn-ready' : ''}" role="status" aria-live="polite">${turn}</div>` : ''}<div class="stats combat-stats">${strip}</div>${effects}${pendingXP}${
     view.paused
-      ? button('Resume', 'resume')
+      ? button(t('menu.resume'), 'resume')
       : done
         ? `${summary ? `<p class="fight-summary">${summary}</p>` : ''}<div class="controls">${button(training ? 'Return' : 'Return to room', 'return', '', view.settling)}</div>`
         : `${targets}<div class="last-log" id="combat-inspection" role="tooltip" data-log="${escapeText(s.log.at(-1) ?? '')}"></div><div class="combat-dock" role="group" aria-label="Combat actions"><div class="offensive-actions" role="group" aria-label="Attacks and techniques"><div class="basic-actions">${actionButton('attack')}</div>${learned.length ? `<div class="skill-grid" style="--skill-columns:${Math.min(8, learned.length)}" aria-label="Learned skills">${learned.map(actionButton).join('')}</div>` : ''}</div><div class="potion-actions" role="group" aria-label="Potions">${actionButton('potion0')}${actionButton('potion1')}</div></div>${view.touchHint ? '<p class="combat-touch-hint">Hold an action or enemy for details.<button data-command="dismiss-combat-help" aria-label="Dismiss combat tip">×</button></p>' : ''}`

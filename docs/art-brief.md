@@ -325,9 +325,11 @@ subject, not fixed designs.
 ### 5. `library` — Library
 
 - **Exits:** right.
-- **People:** Archivist at x 800, y 490.
-- **Art:** scroll shelves across the back wall. Prop: a low reading desk just
-  below the archivist, like a market counter.
+- **People:** Archivist seated behind the reading desk, at x 1075, y 434.
+- **Art:** shelves of stacked scrolls across the back wall and a low desk on a
+  rust-red rug beside the Archivist. In the lower-left corner, two wooden
+  chairs and a candlelit table sit on an olive rug. The table and both chairs
+  are separate props, depth-sorted at their feet. The central aisle stays open.
 
 ### 6. `statue` — Sentinel Hall
 

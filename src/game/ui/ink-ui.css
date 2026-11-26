@@ -317,58 +317,81 @@
   height: 3px;
   margin: 0;
 }
+/* Battle atlas art at 30% of its source size. The window follows each frame's slant. */
 .player-hud .resource {
+  --well-left: 27.9px;
+  --well-right: 6.9px;
+  --well-inset: 4.5px;
+  --well-slant: 5.7px;
+  --bar-frame: var(--ui-bar-life);
+  --bar-paint: var(--ui-bar-life-paint);
+  --bar-slice: 0 54 0 124;
+  --bar-edge: 0 16.2px 0 37.2px;
+  --bar-color: var(--life);
   position: relative;
-  grid-template-columns: 31px minmax(0, 1fr);
-  gap: 7px;
-  margin: 7px 0;
-  min-height: 28px;
+  display: block;
+  height: 24px;
+  margin: 0;
 }
-.player-hud .resource > span .ico {
-  --sprite-size: 29px;
-  margin-right: 0;
+.player-hud .resource.mana {
+  --well-left: 24.1px;
+  --well-right: 6.2px;
+  --well-inset: 4px;
+  --well-slant: 4.2px;
+  --bar-frame: var(--ui-bar-qi);
+  --bar-paint: var(--ui-bar-qi-paint);
+  --bar-slice: 0 48 0 108;
+  --bar-edge: 0 14.4px 0 32.4px;
+  --bar-color: var(--qi);
+  height: 19.2px;
 }
-.player-hud .resource strong {
-  grid-column: 2;
-  grid-row: 1;
-  z-index: 1;
-  text-align: center;
-  font-size: clamp(13px, 1.15vw, 16px);
-  line-height: 1;
-  font-weight: 750;
-  color: #fff2d3;
-  text-shadow:
-    0 1px 2px #101311,
-    1px 0 #101311,
-    -1px 0 #101311;
+.player-hud .resource::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-image: var(--bar-frame) var(--bar-slice) fill / var(--bar-edge) / 0
+    stretch;
   pointer-events: none;
 }
-.player-hud .resource-track {
-  grid-column: 2;
-  grid-row: 1;
-  position: relative;
-  height: 28px;
-  min-width: 0;
-  border: 1px solid transparent;
-  border-image: var(--ui-resource) 12 fill / 8px / 0 stretch;
-}
-.resource-well {
+.player-hud .resource-well {
   position: absolute;
-  inset: 4px;
-  overflow: hidden;
-  border-radius: 4px;
-  background: #111611;
+  inset: var(--well-inset) var(--well-right) var(--well-inset) var(--well-left);
+  background: #48220d;
+  clip-path: polygon(
+    var(--well-slant) 0,
+    100% 0,
+    calc(100% - var(--well-slant)) 100%,
+    0 100%
+  );
 }
-.resource-fill {
-  display: block;
-  height: 100%;
-  background: var(--life);
-  box-shadow:
-    inset 0 1px #ffffff1a,
-    inset 0 -2px #0002;
+.player-hud .resource-well::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  --fill-end: calc(var(--resource-share) * (100% - var(--well-slant)));
+  background: var(--bar-color) var(--bar-paint) center / calc(100% + 16px)
+    calc(100% + 6px) no-repeat;
+  clip-path: polygon(
+    var(--well-slant) 0,
+    calc(var(--well-slant) + var(--fill-end)) 0,
+    var(--fill-end) 100%,
+    0 100%
+  );
 }
-.mana .resource-fill {
-  background: var(--qi);
+.player-hud .resource strong {
+  position: absolute;
+  inset: 0 var(--well-right) 0 var(--well-left);
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  font:
+    italic 800 12px / 1 'Noto Sans',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #fbe6bd;
+  -webkit-text-stroke: 2px #48220d;
+  paint-order: stroke fill;
+  pointer-events: none;
 }
 .player-hud .resource meter.visually-hidden {
   position: absolute;
@@ -1271,6 +1294,16 @@
 .float-info .detail-meta {
   font-size: 14px;
 }
+.float-info.hud-detail {
+  width: 224px;
+}
+.float-info.hud-detail > .combat-detail {
+  gap: 4px;
+  padding: 8px 10px;
+}
+.float-info.hud-detail :is(.detail-effect, .detail-meta) {
+  font-size: 13px;
+}
 .reduced-motion #interface .item-tiles > button.item-tile[data-command] {
   transition: none;
 }
@@ -1291,6 +1324,25 @@
 }
 .overworld #interface > .world-modal.gear-modal {
   width: 380px;
+}
+.gear-draughts {
+  margin: 10px 0;
+}
+.gear-draughts h3 {
+  margin: 0;
+  font-size: 0.9em;
+}
+.gear-draughts .bottle-slot {
+  width: auto;
+  min-width: 88px;
+  min-height: 34px;
+  flex-direction: row;
+  gap: 6px;
+  padding: 4px 8px;
+  background: var(--ink-0);
+}
+.gear-draughts .charge-pips .ui-sprite {
+  --sprite-size: 12px;
 }
 .gear-shop-head {
   display: flex;
@@ -1346,6 +1398,18 @@
   background: #0f0e0b66;
   border: 1px solid #a18e6944;
   border-radius: 3px;
+}
+/* Quest items carried for someone: under the bag, set apart from gear. */
+.gear-carried {
+  display: grid;
+  grid-template-columns: repeat(4, 64px);
+  gap: 8px;
+  padding: 10px;
+  border: 1px dashed #c9a45a88;
+  border-radius: 3px;
+}
+.gear-slot.is-carried {
+  border-color: #c9a45a;
 }
 .gear-slot,
 #interface button.gear-slot,

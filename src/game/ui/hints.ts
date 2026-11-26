@@ -13,6 +13,8 @@ export type HintId =
   | 'potion-slots';
 
 const KEY = 'wandering-path.hints';
+/** Pixels the arrow and its bob need above a target. */
+const ARROW_ROOM = 52;
 /**
  * Reading where the target is makes the browser lay the page out, so it is
  * not done every frame: only while the target is still moving (a panel
@@ -138,6 +140,8 @@ export class Hints {
     style.top = `${box.top + box.height / 2}px`;
     style.setProperty('--hint-w', `${box.width + 14}px`);
     style.setProperty('--hint-h', `${box.height + 14}px`);
+    // With no room above its target, the arrow points up from below.
+    this.marker.classList.toggle('from-below', box.top < ARROW_ROOM);
   }
 
   destroy() {

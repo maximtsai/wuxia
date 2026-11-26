@@ -418,7 +418,7 @@
     {
       "id": "shadowBlend-ii",
       "name": "Lightfoot Steps II",
-      "description": "Lightfoot Steps rises to rank 2. Other paths learn Lightfoot Steps here.",
+      "description": "Act sooner and land critical hits more often. +2 Speed per rank.",
       "kind": "mastery",
       "region": "swiftblade",
       "position": {
@@ -513,7 +513,7 @@
     {
       "id": "technique-innerStrength",
       "name": "Inner Strength",
-      "description": "Unlocks Inner Strength. +5 physical damage scaling per rank.",
+      "description": "Your physical attacks hit harder with each rank. +5 base physical attack power per rank.",
       "kind": "technique",
       "region": "warrior",
       "position": {
@@ -589,7 +589,7 @@
     {
       "id": "technique-energyField",
       "name": "Energy Field",
-      "description": "Unlocks Energy Field. +7 qi damage scaling per rank.",
+      "description": "Your Qi attacks hit harder with each rank. +7 base Qi attack power per rank.",
       "kind": "technique",
       "region": "qi",
       "position": {

@@ -211,7 +211,8 @@ export class CharacterStage {
         for (const o of roomObjects(s.world.room, s.world))
           o.figures?.forEach((f, i) => {
             const npc = show(o.id + i);
-            const presentation = npcPresentation[o.id];
+            const presentation =
+              npcPresentation[`${o.id}#${i}`] ?? npcPresentation[o.id];
             npc.setSkin(presentation?.skin ?? 'balanced');
             // The swordsman's sword lies by him until he gives it away.
             npc.setNpcProp(
@@ -239,6 +240,7 @@ export class CharacterStage {
               f.x === o.x &&
               pose !== 'meditate' &&
               pose !== 'lounge' &&
+              pose !== 'seated-write' &&
               pose !== 'work'
             ) {
               const dx = s.position.x - f.x,
@@ -253,6 +255,7 @@ export class CharacterStage {
               } else this.glances.delete(id);
             }
             npc.place(f.x, f.y, OVERWORLD_NPC_SCALE, facing);
+            npc.sortAt(f.sortY, f.legSortY);
             npc.hold(pose);
           });
       }

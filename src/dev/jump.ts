@@ -12,6 +12,8 @@
 import { classes, encounters, type ClassId } from '../content/phase2';
 import {
   errandSteps,
+  watchSteps,
+  type Watch,
   SWORDSMAN_GIFT,
   portals,
   rooms,
@@ -35,6 +37,7 @@ const KEYS = [
   'errand',
   'tea',
   'sword',
+  'watch',
 ];
 
 /** A ready session for the link, or null when the URL has no jump options. */
@@ -68,6 +71,13 @@ export function jumpSession(params: URLSearchParams): Session | null {
   if (params.has('sword')) {
     s.world.swordGiven = true;
     giveItem(s.player, SWORDSMAN_GIFT);
+  }
+  // Where the Temple Guards' supper and bets stand.
+  const watch = params.get('watch');
+  if (watch) {
+    if (!watchSteps.includes(watch as Watch))
+      throw new Error(`Jump link: unknown watch step "${watch}"`);
+    s.world.watch = watch as Watch;
   }
   const errand = params.get('errand');
   if (errand) {

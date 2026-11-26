@@ -1,4 +1,5 @@
 import { icon, itemIcon, type IconKind } from '../icons';
+import { bottleDock } from '../bottleDock';
 import { gearPanel } from './gear';
 import { goldAmount } from './currency';
 import { equipmentShop, foodShop, potionShop, type ShopPrompt } from './shops';
@@ -10,6 +11,8 @@ import {
   portals,
   type RoomId,
   type PortalId,
+  carried,
+  type Watch,
 } from '../../content/world';
 import { travelReason } from '../../core/world';
 import {
@@ -25,13 +28,28 @@ import {
   freeSkillPoints,
   playerDefense,
   respecPreview,
+  LEVEL_CAP,
   worn,
   xpToNext,
 } from '../../core/progression';
+import { CRIT_CAP, CRIT_MULTIPLIER, DELIVERY_PAY } from '../../content/balance';
 import { basicAttack, calculateActionPower } from '../../core/combat/actions';
 import { treeScreen } from '../treeScreen';
 import { button } from './controls';
+import { fieldNotes } from './fieldNotes';
 import type { Session } from '../../core/session';
+/** The journal's line for the Temple Guards' quest, while something is owed. */
+const watchNotes: Partial<Record<Watch, string>> = {
+  hungry:
+    'The Temple Guards want supper. The Food Seller is in the Provision Hall.',
+  supper: 'You are carrying supper for the Temple Guards in the Sentinel Hall.',
+  bet1: 'The Temple Guards have a bet. Ask the Keeper at the Entry.',
+  known1: 'The Keeper has answered. Tell the Temple Guards.',
+  bet2: 'The Temple Guards have a bet. Ask the Tea Lady in the Mentor’s Loft.',
+  known2: 'The Tea Lady has answered. Tell the Temple Guards.',
+  bet3: 'The Temple Guards have a bet. Ask the Mentor in his loft.',
+  known3: 'The Mentor has answered. Tell the Temple Guards.',
+};
 
 export type Menu =
   | 'equipment'
@@ -42,6 +60,7 @@ export type Menu =
   | 'encounters'
   | 'vendor'
   | 'library'
+  | 'field-notes'
   | 'map'
   | 'journal'
   | 'dialogue'
@@ -105,7 +124,7 @@ function gateOffer(view: MenuView, id: string, d: EncounterDefinition) {
   const reward = d.training
     ? `${icon('energy', 'Energy ')}${d.training.cost} per hit · ${d.training.xp} EXP per hit, double once its shield breaks`
     : `${icon('energy', 'Energy ')}${ENTRY_ENERGY} to enter · ${d.xp} EXP · ${icon('gold', 'Gold ')}${d.gold}${d.reward ? ` · <span class="gate-item">${itemIcon(d.reward)}${itemName(d.reward)}</span>` : ''}`;
-  return `<div class="potion-offer gate-offer"><div class="gate-head"><strong>${d.name}</strong>${d.training ? '' : `<span class="danger danger-${look.danger}">${dangerWord[look.danger]}</span>`}</div><div class="gate-foes" aria-label="Opponents">${foes}${look.warnings.map((w) => `<span class="gate-warn">${w}</span>`).join('')}</div><p class="gate-reward">${reward}</p>${button('Enter ' + d.name, 'fight', id, !!why)}${why ? `<small>${why}</small>` : ''}</div>`;
+  return `<div class="potion-offer gate-offer"><div class="gate-head"><strong>${d.name}</strong>${d.training ? '' : `<span class="danger danger-${look.danger}">${dangerWord[look.danger]}</span>`}</div><div class="gate-foes" aria-label="Opponents">${foes}${look.warnings.map((w) => `<span class="gate-warn">${w === 'Escalates' ? 'Gets stronger the longer the fight lasts' : w}</span>`).join('')}</div><p class="gate-reward">${reward}</p>${button('Enter ' + d.name, 'fight', id, !!why)}${why ? `<small>${why}</small>` : ''}</div>`;
 }
 export function menuMarkup(view: MenuView): string {
   const p = view.session.player,
@@ -118,8 +137,9 @@ export function menuMarkup(view: MenuView): string {
       view.selling,
     );
   if (view.menu === 'food') return foodShop(view.session, view.foodSelected);
+  if (view.menu === 'field-notes') return fieldNotes(w);
   if (view.menu === 'library')
-    return `<h2>Library</h2><p>Break all twenty Human Gateway seals to open the way out of the temple.</p><p>Faster fighters act first and land more critical hits. Shields soak up damage until they break.</p>${button(w.delivery ? 'Deliver parcel · 35 gold' : 'No parcel to deliver', 'delivery', '', !w.delivery)}${button('Close library', 'library')}`;
+    return `<h2>Library</h2><p>${w.delivery ? '“You have a parcel for me. I’ll take it here.”' : '“Bring me a parcel from the Merchant and I’ll pay you for the delivery.”'}</p>${w.delivery ? button(`Deliver parcel for ${DELIVERY_PAY} gold`, 'delivery') : ''}${button('Close library', 'library')}`;
   // Conversations have their own box (dialogueBox.ts), not a menu panel.
   if (view.menu === 'dialogue') return '';
   if (view.menu === 'journal')
@@ -134,7 +154,7 @@ export function menuMarkup(view: MenuView): string {
         : w.cleared.human === 0
           ? 'Twenty seals bar the way out. Begin at the Human Gateway.'
           : `${w.cleared.human} seal${w.cleared.human === 1 ? '' : 's'} broken. ${20 - w.cleared.human} remain${20 - w.cleared.human === 1 ? 's' : ''}.`
-    }</p>${w.delivery ? '<p>You are carrying a parcel for the Library.</p>' : ''}${w.errand === 'carrying' ? '<p>You are carrying the Gate Guard’s letter for the Tea Lady in the Mentor’s Loft.</p>' : w.errand === 'answered' ? '<p>You are carrying the Tea Lady’s answer for the Gate Guard.</p>' : w.errand === 'flask' ? '<p>You are carrying a flask of tea for the Gate Guard.</p>' : ''}${w.tea ? '<p>You have had a cup of tea: more Life and Qi at the start of your next fight.</p>' : ''}${w.deliveries ? `<p>Parcels delivered: ${w.deliveries}</p>` : ''}${w.endingSeen ? '<p>The Monster Portal and the Rift still stand.</p>' : ''}${button('Close journal', 'journal')}`;
+    }</p>${w.delivery ? '<p>You are carrying a parcel for the Library.</p>' : ''}${w.errand === 'carrying' ? '<p>You are carrying the Gate Guard’s letter for the Tea Lady in the Mentor’s Loft.</p>' : w.errand === 'answered' ? '<p>You are carrying the Tea Lady’s answer for the Gate Guard.</p>' : w.errand === 'flask' ? '<p>You are carrying a flask of tea for the Gate Guard.</p>' : ''}${w.tea ? '<p>You have had a cup of tea: more Life and Qi at the start of your next fight.</p>' : ''}${w.deliveries ? `<p>Parcels delivered: ${w.deliveries}</p>` : ''}${watchNotes[w.watch] ? `<p>${watchNotes[w.watch]}</p>` : ''}${w.endingSeen ? '<p>The Monster Portal and the Rift still stand.</p>' : ''}${button('Close journal', 'journal')}`;
   if (view.menu === 'map') {
     const here = w.room,
       exits = Object.values(rooms[here].exits) as RoomId[],
@@ -171,7 +191,7 @@ export function menuMarkup(view: MenuView): string {
       .join('')}</div>${button('Close map', 'map')}`;
   }
   if (view.menu === 'equipment')
-    return `<h2>Equipment</h2>${gearPanel(p)}${button('Close equipment', 'equipment')}`;
+    return `<h2>Equipment</h2>${gearPanel(p, { carried: carried(w) })}<section class="gear-draughts"><h3>Equipped potions</h3>${bottleDock(p)}</section>${button('Close equipment', 'equipment')}`;
   if (view.menu === 'skills') return treeScreen(p, view.treeSelected);
   if (view.menu === 'progression') {
     const c = classes[p.classId ?? 'balanced'],
@@ -198,13 +218,18 @@ export function menuMarkup(view: MenuView): string {
     const sheet = `<dl class="stat-sheet">${[
       [
         `Level ${p.level}`,
-        p.level >= 99 ? 'Highest level' : `${p.xp} / ${xpToNext(p.level)} EXP`,
+        p.level >= LEVEL_CAP
+          ? 'Highest level'
+          : `${p.xp} / ${xpToNext(p.level)} EXP`,
       ],
       [
         `Attack ${attack}`,
         'Strength + weapon, before the target’s Physical Defense',
       ],
-      [`Critical ${crit}%`, '×1.5 damage. From Speed, up to 40%'],
+      [
+        `Critical ${crit}%`,
+        `×${CRIT_MULTIPLIER} damage. From Speed, up to ${Math.round(CRIT_CAP * 100)}%`,
+      ],
       [
         `Physical Defense ${defense} · Qi Resistance ${qiDefense}`,
         'Taken off each hit you receive',
@@ -223,9 +248,9 @@ export function menuMarkup(view: MenuView): string {
             )
             .join('')}</div>`
         : `<p class="stat-list">${stats.map(([, name, current]) => `<span>${name} ${current}</span>`).join('')}</p>`
-    }${sheet}${upstairs ? `<hr><h3>Mentor: respec</h3>${button('Preview respec', 'respec-preview')}` : ''}${
+    }${sheet}${upstairs ? `<hr><h3>Training refund</h3>${view.respecOpen ? '' : button('Preview refund', 'respec-preview')}` : ''}${
       upstairs && view.respecOpen
-        ? `<p>Cost ${goldAmount(v.price)} (you have ${goldAmount(p.gold)}). Class and level stay unchanged.<br>Strength ${p.strength} → ${v.strength}<br>Speed ${p.speed} → ${v.speed}<br>Max Life ${p.maxLife} → ${v.maxLife}<br>Max Qi ${p.maxMana} → ${v.maxMana}<br>Refund ${v.statPoints} stat choices and ${v.skillPoints} Skill Points. ${v.treeNodes} tree node${v.treeNodes === 1 ? '' : 's'} are refunded; your class starter stays. Current Life/Qi are clamped, not refilled.${v.unequip.length ? ` ${v.unequip.map(itemName).join(', ')} will go back to your bag.` : ''}</p>${button('Confirm respec', 'respec-confirm', '', p.gold < v.price || (!p.choices.length && freeSkillPoints(p) === v.skillPoints))}${button('Cancel respec', 'respec-preview')}`
+        ? `<p>Pay ${goldAmount(v.price)} to reset your stat choices and allocated skill tree nodes. You can then spend ${v.statPoints} stat choice${v.statPoints === 1 ? '' : 's'} and ${v.skillPoints} Skill Point${v.skillPoints === 1 ? '' : 's'}. You keep your class, level and starting technique.</p><p>Strength ${p.strength} → ${v.strength}<br>Speed ${p.speed} → ${v.speed}<br>Max Life ${p.maxLife} → ${v.maxLife}<br>Max Qi ${p.maxMana} → ${v.maxMana}</p><p>If a resource limit falls below what you have, that resource drops to the new limit.${v.unequip.length ? ` ${v.unequip.map(itemName).join(', ')} will go back to your bag.` : ''}</p><p>You have ${goldAmount(p.gold)}.</p>${button('Refund training', 'respec-confirm', '', p.gold < v.price || (!p.choices.length && freeSkillPoints(p) === v.skillPoints))}${button('Cancel', 'respec-preview')}`
         : ''
     }${button('Close character', 'progression')}`;
   }

@@ -18,6 +18,22 @@ The canonical design is [../tdd.md](../tdd.md). The connected temple and campaig
 - `content/data/tree.json` and `content/data/skills.json`: editable content, the
   single source of truth for tree nodes and skill numbers. Edit them with
   `editor.html` (see below) or by hand.
+- `content/data/items.js`: every item's stats (weapons, shields, armour, head
+  gear, draughts, food) and each equipment seller's stock, as plain JavaScript
+  data with every field written out, so scripts and charts import it as it is.
+  `validateItemData` checks it as the game loads; `content/catalog.ts` types it
+  and adds helpers. `npm run items` prints it; `npm run items:report` values
+  every piece of gear against its price, and `npm run items:edit` (items.html,
+  dev server only) edits the numbers and saves them back.
+- `content/data/balance.js`: the tuning knobs that are not item or skill
+  stats: the level curve and stat growth, critical hits, Burn and Weaken,
+  draught effects, entry Energy, stage rewards, sell share, prices and pays,
+  and the wounded pace. Percentages are whole numbers. `validateBalanceData`
+  checks it as the game loads; `content/balance.ts` turns it into the named
+  constants the rules use (`BURN_SHARE`, `ENTRY_ENERGY`, ...). Rules stay in
+  code: the level cap, the 1 Life and 1 Qi after a defeat, the bag size.
+- `text/`: player-facing text by id, one catalog per language (`en.js` is the
+  source), read with `t('id', values)`; see `docs/localization.md`.
 - `content/schema.ts`: content types plus pure validators shared by the game, the
   editor, and the editor's save endpoint.
 - `content/tree.ts` and `core/tree/allocation.ts`: loads and validates the tree,
@@ -226,7 +242,7 @@ Qi scaling are a % bonus on the total damage of those attacks (applied last, to
 every attack of that kind, before the target's defense); then the Strength needed
 to equip it and its price (0 is never sold). Sharp, thin weapons have high
 damage and low scaling; blunt ones low damage and high scaling. Physical
-scaling comes in steps of 10%. The blades are sharp and the merchant's Scholar's
+and Qi scaling come in steps of 10%. The blades are sharp and the merchant's Scholar's
 fan is a sharp Qi weapon; the blunt Oak cudgel (merchant), Iron mace (advanced
 shop) and Temple maul (Rift) trade damage for Physical scaling, and the Spirit
 orb (Silk Hermit) has little Qi damage but high Qi scaling, so blunt weapons
@@ -263,8 +279,9 @@ your Life, unlike a shield's) and may add Max Life, Max Qi or Speed, as shield
 bonuses do. The merchant sells the Silk robe (Qi), the Lamellar coat (heavy)
 and the Cloth headband (+2 Speed, +5 Max Qi). The Master Forge has two sellers:
 the Forge-smith (iron: blades, the mace, the Shieldbreaker, heavy shields) and
-the Silk Hermit, seated at the front (Qi gear: the Willow staff, Spirit orb,
-Spirit ward, Cloud-silk robe, Silk headband and Jade circlet). `shopStock` is
+the Silk Hermit, seated at the front (Qi gear: the Willow staff, Talisman
+brush, Spirit orb, Spirit ward, Mirror-silk veil, Cloud-silk robe, Crane-feather
+mantle, Silk headband and Jade circlet). `shopStock` is
 keyed by seller id; the shop opens with the seller the player stands by
 (`sellerHere`). `progression.ts` holds the rules:
 `wear` swaps a bag item with whatever its slot held, `takeOff` needs a free bag
@@ -277,8 +294,9 @@ Campaign EXP is 50 × suggested level, gold is 12 + 5 × suggested level. Three
 behavior archetypes and single/duo/shield variations generate the stage roster.
 Values are provisional. Automated class/build campaign simulations are currently removed.
 
-Weapon shops offer basic (25/65 gold), advanced (110/120 gold), and masterwork
-(250 gold) stock, with comparisons, ownership, and Strength checks. The first
+Weapon shops offer basic (30–60 gold), mid-tier in the Master Forge (110–400
+gold), and masterwork in the Rift (600–650
+gold) stock, with comparisons, ownership, and Strength checks. The first
 victory still awards the Balanced blade. Repeatable merchant-to-Library deliveries
 pay 35 gold once per parcel; portal rewards remain the primary income source.
 The Keeper at Entry offers unlimited full Life and Qi recovery (not Energy) for
@@ -386,9 +404,10 @@ Training Energy), a
 centered room title, and gold plus a labelled ☰ Menu button top right. Map,
 Journal, Character, Equipment, Skill tree and Pause live in that menu (O toggles
 it; M/J/C/I/K and Esc still work directly; any click outside closes it).
-Character and Skill Tree buttons with badges appear bottom right only while stat
-choices or Skill Points are unspent. Interaction cards have a × close button.
-Two compact bottle slots with charge pips sit in the player panel under Life, Qi and Energy, keeping the bottom-centre doorway clear, showing Empty when a slot has no bottle; drinking is still a combat
+While stat choices or Skill Points are unspent the HUD portrait glows and opens
+where they go (Character first, then the Skill tree). Life, Qi and Energy only
+explain themselves on hover, focus or tap; the box sits under the HUD. Interaction cards have a × close button.
+Two compact bottle slots with charge pips sit in the player panel under Life, Qi and Energy, keeping the bottom-centre doorway clear, showing Empty when a slot has no bottle; dragging one onto the other slot swaps them; drinking is still a combat
 action. In combat the panel treats every word as weight: it shows the player's
 Qi and the actions, and almost nothing is written. An action button is a tile
 with its icon, its Qi cost and pips for bottle charges or uses left; its name,
@@ -477,7 +496,18 @@ while it holds, and `roomObjects(room, world)` is the list to draw, walk to
 and talk to (`nearestInteractable` and `serviceSpot` take the world too). The
 Gate Guard uses it: when every seal is broken and the flask delivered
 (`guardOffDuty`) he is gone from the gate and stands beside the Tea Lady in
-the Mentor's Loft, as the `guard-visit` object, without his spear.
+the Mentor's Loft, as the `guard-visit` object, without his spear. The two Temple Guards have a quest of their own (`watch()` in `core/world.ts`,
+`watchSteps` and `watchBets` in `content/world.ts`): they cannot leave the Rift
+stairway, so the player first brings them supper, ordered at the Food Seller's
+while they wait for it, and then settles three bets by asking the Keeper, the
+Tea Lady and the Mentor, each of whom answers once before their usual talk. The
+bets open as more seals are broken, and the third pays out the pot. Supper is a
+carried quest item: `carried(world)` lists what the player holds for someone,
+and the Equipment screen shows it under the bag. A talk may be shared between
+the figures of one object: `Talk.by` names who says each line (a key of
+`npcPresentation`), and the dialogue box shows that figure's portrait and their
+name from `voices`. The guards' talk is built with `duet`, Lan in blue and Hong
+in red.
 Combat fits one screen. On a desktop-shaped window (at least 1000 px wide and
 5:4 or wider) the battlefield fills the window, as rooms do, and no panel boxes
 it in: the panel is a clear sheet over the field. The actions float over the
@@ -507,7 +537,7 @@ plaque shows as the fight opens and fades after about two seconds.
 Blows report when they land on screen (`CharacterStage`'s `onLanded`):
 a critical hit pushes the whole stage in 3.5% toward its target for about
 0.4 s (the stage, HUD included, so markers over fighters stay on them; off
-with Screen shake or Reduce motion), and the blow that fells the last enemy
+with Screen shake, or when the device asks for reduced motion), and the blow that fells the last enemy
 plays at a third of the speed for 0.6 s. While the player's Life on screen
 is at or under a quarter, a red edge breathes round the field
 (`body.low-life`). Rooms breathe too (`RoomAtmosphere`): dust motes drift
@@ -540,8 +570,10 @@ not saved; collected training EXP also triggers an autosave on exit. A transient
 `encounterResult` supplies collected gold, items and route unlocks inside that
 popup, or a dismissible overworld card when no level was gained. Both summaries
 are excluded from saves.
-Enemies are typed (`content/enemies.ts`, design in `docs/enemy-design.md`): a
-stat profile that tilts the level baseline, a short move list, a pattern, and a
+Enemies are typed (`content/enemies.ts`, design in `docs/enemy-design.md`):
+fixed stats in `content/data/enemies.js` (a normal version and an optional
+elite, checked by `validateEnemyData`; stage rosters live there too), gate
+preview `traits`, a short move list, a pattern, and a
 `look` for the rig (colours, held weapon, size, accessory, or a crawler or wisp
 body).
 Moves with a `when` condition (an ally or itself below a share of Life, the

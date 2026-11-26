@@ -1,5 +1,9 @@
 import { createGame } from './game/createGame';
-import { applyPreferences, loadPreferences } from './platform/preferences';
+import {
+  applyPreferences,
+  followDeviceMotion,
+  loadPreferences,
+} from './platform/preferences';
 import { loadUiAtlas } from './game/ui/atlas';
 import { setupDevice } from './platform/device';
 import './style.css';
@@ -10,6 +14,7 @@ import './game/ui/overworld-modern.css';
 import './game/ui/dialogue.css';
 
 applyPreferences(loadPreferences(localStorage));
+followDeviceMotion();
 setupDevice();
 // `?outline=off` or `?outline=on` in the address overrides the rim round
 // characters for this visit.

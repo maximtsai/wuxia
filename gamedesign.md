@@ -104,5 +104,11 @@ full mechanics and [writing style](docs/writing-style.md) for player-facing copy
     absorbs damage. When an idea needs two effects, it becomes two statuses or
     a draught or technique that applies both.
 
+11. **Describe in words, not numbers.** Descriptions give the general sense of
+    what something does and how the player can affect it, such as "Used for
+    fighting and training. Recovers with food." for Energy. Leave numbers out
+    unless the thing is about combat and exact damage or mechanics are what the
+    player needs to decide.
+
 Balance values remain provisional. The current full-recovery fee is 5 gold;
 the fee can change without changing the affordability waiver or unlimited use.

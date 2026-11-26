@@ -8,6 +8,12 @@ interface Atlas {
 }
 
 let loading: Promise<void> | undefined;
+const hudBarFrames = new Set([
+  'bar-life',
+  'bar-life-paint',
+  'bar-qi',
+  'bar-qi-paint',
+]);
 /** One shared image supplies every frame, button, icon, bottle and HUD portrait. */
 export function loadUiAtlas() {
   return (loading ??= installAtlas());
@@ -43,8 +49,8 @@ async function installAtlas() {
       f.y + f.h > h
     )
       throw new Error(`Invalid UI atlas frame: ${name}`);
-    if (slice) {
-      // CSS nine-slice borders need isolated frames. These in-memory crops
+    if (slice || hudBarFrames.has(name)) {
+      // CSS borders and bar paint need isolated frames. These in-memory crops
       // still come from the one atlas request; there are no loose art files.
       canvas.width = f.w;
       canvas.height = f.h;

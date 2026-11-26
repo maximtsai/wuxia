@@ -27,8 +27,8 @@ function duel(types: EnemyTypeId[], tweak?: (s: Session) => void) {
   encounters['test-duel'] = {
     name: 'Test duel',
     level: 10,
-    enemies: types.map((t, i) => ({
-      ...enemyStats(t, 10, i, types.length),
+    enemies: types.map((t) => ({
+      ...enemyStats(t),
       life: 5000,
     })),
     xp: 1,

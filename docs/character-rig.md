@@ -1,8 +1,7 @@
 # Stick character animation
 
 Service NPCs use small role-specific poses from `npcPresentation.ts`: the Keeper
-stands with hands behind their back, the smith holds a hammer, the archivist
-reads a scroll, the Mentor gestures, and guards hold staves; the Gate Guard's long spear stands upright with its butt on the
+stands with hands behind their back, the smith holds a hammer, the Mentor gestures, and guards hold staves; the Gate Guard's long spear stands upright with its butt on the
 floor. The monk keeps the seated pose, and so does the Resting Swordsman on
 the mat by the Human Gateway, his sheathed sword laid on the mat before him.
 Once every seal is broken he sits at ease instead (`lounge`): one leg folded
@@ -15,8 +14,7 @@ he has given it away. People who wait on the player (`front`
 in `npcPresentation.ts`: the Keeper, merchant, Mentor, sellers and guards)
 stand facing the viewer, in the square view a turn passes through
 (`setFacingViewer`), with `FRONT_ARMS` giving the poses that hold something an
-arm that reads from the front; those busy at a task (the smith, the archivist,
-the monk) stay side-on. A forward-facing character may also wear an `outfit`
+arm that reads from the front; the smith, busy at his anvil, stays side-on. A forward-facing character may also wear an `outfit`
 (`setOutfit`), in place of the arms, headband and sash. A `robe` goes over the
 standard figure (`drawRobe`, then `drawRobeHead` over the head): a top with
 wide sleeves and a long skirt in a darker shade, in one of two cuts. The
@@ -36,6 +34,24 @@ brush in one hand, an inkstone and spare scrolls on the floor beside him. He
 writes a line every little while and lifts the brush for a visitor. A seated
 pose never turns to the viewer, so the scribe is the one outfit worn in a
 seated pose: it is drawn whenever its figure is held facing the viewer. The
+Silk Hermit is a `mystic`, drawn whole the same way (`drawMystic`): cross-legged
+with a hand on each knee, but hanging in the air, a band of silk adrift in a
+ring behind his shoulders and three paper charms about him. He is never still:
+he rises and sinks while his shadow shrinks and grows, and the silk, its
+trailing ends and each charm drift on slow waves of their own (`mysticDrift`
+in `outfitMotion.ts`). He rises a little for someone in reach. The Archivist is a `clerk`
+(`drawClerk`): seated on the floor behind the Library's low reading desk in
+spectacles, a spare brush through his topknot, writing on the desk's scroll.
+Only what shows above the desk is drawn. His room object gives his figure a
+`sortY` in front of the desk (`sortAt`), so his arms lie over it, and his robe
+stops at the desk's back edge (`edge` on the outfit); its last few units are
+drawn without the rim so no pale line runs along the desk. He writes a line
+every little while and lifts the brush for a visitor. The two Temple Guards wear
+`armour` (`drawArmour`): a plain breastplate, shoulder guards, a plated skirt, bracers and greaves, kept to a few bold shapes. They are alike but for the outfit's `band`,
+which colours the headband and sash in place of the skin's cloth colour: blue
+for one, red for the other. An object with several figures gives a later one
+its own entry in `npcPresentation` as `id#index` (`guards#1`). Like the
+watchman, each shifts his staff now and then. The
 Mentor wears a fourth cut, `master`: a dark robe with both sleeves hanging,
 his hands behind his back, a grey topknot and a wooden practice sword at his
 hip; he nods as someone comes within reach. The Merchant is a `dealer`

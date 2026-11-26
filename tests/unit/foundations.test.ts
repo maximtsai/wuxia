@@ -75,7 +75,7 @@ describe('combat command and event foundation', () => {
         (event) =>
           event.type === 'resource-changed' &&
           event.resource === 'qi' &&
-          event.amount === 10,
+          event.amount === BASIC_ATTACK_QI_GAIN,
       ),
     ).toBe(true);
     expect(
@@ -99,7 +99,7 @@ describe('preferences foundation', () => {
     const preferences = {
       ...defaultPreferences(),
       music: 0.4,
-      reducedMotion: true,
+      outline: false,
     };
     savePreferences(storage, preferences);
     expect(loadPreferences(storage)).toEqual(preferences);
@@ -107,7 +107,7 @@ describe('preferences foundation', () => {
     raw = '{"music": 2}';
     expect(loadPreferences(storage)).toEqual(defaultPreferences());
     // Settings saved before Fast combat or Outline existed keep their other
-    // values.
+    // values; the old Reduce motion setting is dropped.
     raw = JSON.stringify({
       music: 0.3,
       soundEffects: 0.5,
@@ -117,12 +117,12 @@ describe('preferences foundation', () => {
     expect(loadPreferences(storage)).toEqual({
       music: 0.3,
       soundEffects: 0.5,
-      reducedMotion: true,
       screenShake: false,
       fastCombat: false,
       outline: true,
       vibration: true,
       uiSize: 'normal',
+      language: defaultPreferences().language,
     });
     // An unknown interface size is rejected.
     raw = JSON.stringify({ ...defaultPreferences(), uiSize: 'huge' });

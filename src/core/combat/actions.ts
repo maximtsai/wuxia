@@ -3,11 +3,12 @@ import { effectiveSpeed, heldWeapon, skillRank } from '../progression';
 import { applyTreeStat, treeModifiers } from '../tree/effects';
 import type { Player } from '../types';
 
-export const BASIC_ATTACK_QI_GAIN = 10;
-/** Share of max Life Burn takes at the end of each of the burned fighter's turns. */
-export const BURN_SHARE = 0.06;
-/** Damage a Weakened fighter still deals: 25% less. */
-export const WEAKEN_FACTOR = 0.75;
+// Tuning numbers live in `content/data/balance.js`.
+export {
+  BASIC_ATTACK_QI_GAIN,
+  BURN_SHARE,
+  WEAKEN_FACTOR,
+} from '../../content/balance';
 
 export const basicAttack: Skill = {
   name: 'Attack',

@@ -7,6 +7,14 @@ import {
   TEA_BONUS,
 } from '../content/world';
 import { roomArt } from '../content/roomArt';
+import {
+  CRIT_BASE,
+  CRIT_CAP,
+  CRIT_MULTIPLIER,
+  CRIT_PER_SPEED,
+  ENTRY_ENERGY,
+  WOUNDED_PACE,
+} from '../content/balance';
 import { enemyTypes, type EnemyMove, type EnemyType } from '../content/enemies';
 import { campaignReason, completeStage, travelThroughDoorway } from './world';
 import { frameSeconds } from './time';
@@ -108,7 +116,7 @@ function log(s: Session, message: string) {
   s.log = [...s.log.slice(-39), message];
 }
 export function criticalChance(speed: number) {
-  return Math.min(0.4, 0.05 + Math.max(0, speed) * 0.005);
+  return Math.min(CRIT_CAP, CRIT_BASE + Math.max(0, speed) * CRIT_PER_SPEED);
 }
 const definition = (s: Session) => encounters[s.battle!.encounterId];
 function fighter(s: Session, id: string) {
@@ -293,7 +301,7 @@ function newBattle(s: Session, id: string, token = 0) {
     vicious: false,
     cleansed: 0,
     extraTurns: 0,
-    playerShield: s.player.shield ? shields[s.player.shield].amount : 0,
+    playerShield: s.player.shield ? shields[s.player.shield].shield : 0,
     statuses: [],
     intents: {},
     selectedTarget: 'enemy0',
@@ -314,7 +322,8 @@ function newBattle(s: Session, id: string, token = 0) {
   activate(s);
 }
 /** Energy a non-training fight costs to enter. */
-export const ENTRY_ENERGY = 20;
+export { ENTRY_ENERGY, WOUNDED_PACE };
+const EAT_FOR_ENERGY = 'Eat at the Provision Hall to recover Energy.';
 export function entryReason(s: Session, id = 'practice') {
   const d = encounters[id];
   const gate = campaignReason(s, id);
@@ -328,7 +337,7 @@ export function entryReason(s: Session, id = 'practice') {
         : s.player.life <= 0
           ? 'Recover Life first'
           : s.player.energy < (d.training?.cost ?? ENTRY_ENERGY)
-            ? `Too tired: needs ${d.training?.cost ?? ENTRY_ENERGY} Energy. Eat first.`
+            ? `You need ${d.training?.cost ?? ENTRY_ENERGY} Energy to ${d.training ? 'train' : 'enter'}. ${EAT_FOR_ENERGY}`
             : null;
 }
 export function beginBattle(s: Session, id = 'practice') {
@@ -489,7 +498,7 @@ export function unavailable(
       skills[id].kind === 'magic') &&
     p.energy < definition(s).training!.cost
   )
-    return 'Not enough Training Energy';
+    return `You’re low on Energy. ${EAT_FOR_ENERGY}`;
   return null;
 }
 function recover(s: Session, life: number, mana: number) {
@@ -583,7 +592,12 @@ function hit(
   // Whatever breaks through the shield then meets the fighter's defense.
   // Only your shields have defense of their own; enemy shields have none.
   const gear = id === 'player' && p.shield ? shields[p.shield] : undefined,
-    guard = pierce || !gear ? 0 : kind === 'physical' ? gear.physical : gear.qi,
+    guard =
+      pierce || !gear
+        ? 0
+        : kind === 'physical'
+          ? gear.physicalDefense
+          : gear.qiResistance,
     own = pierce
       ? 0
       : id === 'player'
@@ -725,7 +739,7 @@ function finishTurn(s: Session) {
   if (training && s.player.energy < training.cost) {
     b.turn = 'finished';
     recordCombatEvent(b, { type: 'battle-ended', outcome: 'finished' });
-    log(s, 'Training ended: not enough Energy for another hit.');
+    log(s, `Training ended because you ran low on Energy. ${EAT_FOR_ENERGY}`);
     return;
   }
   b.queue.shift();
@@ -833,7 +847,7 @@ export function act(
           const training = definition(s).training;
           if (training && p.energy < training.cost) {
             stop = true;
-            log(s, 'Training hit skipped: insufficient Energy.');
+            log(s, 'You need more Energy for another training hit.');
             break;
           }
           const unshielded = e.shield === 0;
@@ -848,7 +862,7 @@ export function act(
           hit(
             s,
             e.id,
-            power * weak * vicious * (crit ? 1.5 : 1),
+            power * weak * vicious * (crit ? CRIT_MULTIPLIER : 1),
             d.kind === 'magic' ? 'magic' : 'physical',
             d.effect === 'shield' ? rank * 12 : 0,
             crit,
@@ -892,13 +906,20 @@ export function enemyAct(s: Session, random: () => number = Math.random) {
       b.turn = 'finished';
       b.token++;
       recordCombatEvent(b, { type: 'battle-ended', outcome: 'finished' });
-      log(s, 'Training ended: not enough Energy for the shadow hit.');
+      log(s, `Training ended because you ran low on Energy. ${EAT_FOR_ENERGY}`);
       return true;
     }
     const unshielded = target.shield === 0;
     if (training) s.player.energy -= training.cost;
     const crit = random() < criticalChance(e.speed);
-    hit(s, target.id, e.damage * (crit ? 1.5 : 1), 'physical', 0, crit);
+    hit(
+      s,
+      target.id,
+      e.damage * (crit ? CRIT_MULTIPLIER : 1),
+      'physical',
+      0,
+      crit,
+    );
     log(s, 'Shadow attacks.');
     if (training) bankExperience(s, training.xp * (unshielded ? 2 : 1));
   } else {
@@ -966,7 +987,7 @@ export function enemyAct(s: Session, random: () => number = Math.random) {
         hit(
           s,
           intent.target,
-          intent.power * (crit ? 1.5 : 1) * weak,
+          intent.power * (crit ? CRIT_MULTIPLIER : 1) * weak,
           intent.kind,
           // Shield-breaking moves bite the player's shield on the first hit.
           i === 0 && intent.target === 'player' && b.playerShield > 0
@@ -1198,8 +1219,6 @@ export function swapPotionSlots(s: Session) {
 /** Walking pace in units per second, and the longest slice resolved at once. */
 const WALK_SPEED = 378,
   MAX_SLICE = 0.05;
-/** At 1 Life (as after a defeat) you limp along at this share of your pace. */
-export const WOUNDED_PACE = 0.6;
 /** Your walking pace now: slower while you are down to 1 Life. */
 export function walkSpeed(p: Player) {
   return WALK_SPEED * (p.life <= 1 ? WOUNDED_PACE : 1);

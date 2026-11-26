@@ -33,9 +33,12 @@ import {
 import { solveLeg, smooth } from './kinematics';
 import { approach, frameSeconds } from '../../core/time';
 import type {
+  Armour,
+  Clerk,
   Cook,
   Dealer,
   Habit,
+  Mystic,
   NpcProp,
   Outfit,
   Robe,
@@ -54,6 +57,7 @@ import {
   hammerBlow,
   ladleArm,
   legRub,
+  mysticDrift,
   RUB_SECONDS,
   SPEAR_LIFT,
   spearLift,
@@ -137,6 +141,17 @@ const PHYSICIAN = {
   strap: 0x77543a,
   box: 0x8a5f3c,
   clasp: 0xc9973f,
+};
+/** The shadow line across a guard's breastplate. */
+const PLATE = { seam: 0x34444f };
+/** The clerk's spectacles and their glint, and his brushes. */
+const CLERK = { rim: 0xc9973f, glint: 0xfff8e6, brush: 0x5f4528 };
+/** The sheen on the mystic's silk, his charms' edge and mark, his pin. */
+const MYSTIC = {
+  sheen: 0xe6dcff,
+  edge: 0xa8862c,
+  mark: 0xb6473c,
+  pin: 0xe8c65a,
 };
 /** The scribe's scroll rollers, inkstone, brush, paper edges and seal cord. */
 const SCRIBE = {
@@ -356,6 +371,11 @@ export class HumanoidRig {
   /** Held facing the viewer (see setFacingViewer). */
   private viewer = false;
   private base = { x: 0, y: 0, depth: 10 };
+  private legLayer?: {
+    root: Phaser.GameObjects.Container;
+    ink: Phaser.GameObjects.Graphics;
+    rim: Phaser.GameObjects.Graphics;
+  };
   private offset: Point = { x: 0, y: 0 };
   private lift = 0;
   /** The current strike's pose `ago` seconds earlier, while one is playing. */
@@ -677,6 +697,29 @@ export class HumanoidRig {
       legs: { near: solve(p.feet.near, true), far: solve(p.feet.far, false) },
     };
   }
+  /**
+   * Sorts the figure as if its feet were at `y` (see `figures` in
+   * content/world.ts). Call after `place`, which sorts it by its own feet.
+   */
+  sortAt(y?: number, legY?: number) {
+    if (y !== undefined) {
+      this.base.depth = 10 + y / 1000;
+      this.applyRoot();
+    }
+    if (legY === undefined) {
+      this.legLayer?.root.destroy(true);
+      this.legLayer = undefined;
+      return;
+    }
+    if (!this.legLayer) {
+      const { add } = this.root.scene;
+      const rim = add.graphics(),
+        ink = add.graphics(),
+        root = add.container(0, 0, [rim, ink]);
+      this.legLayer = { root, ink, rim };
+    }
+    this.legLayer.root.setDepth(10 + legY / 1000);
+  }
   private applyRoot() {
     const away = this.offset.x !== 0 || this.offset.y !== 0;
     this.root
@@ -724,7 +767,8 @@ export class HumanoidRig {
         (fidget.wait -= dt) <= 0
       )
         fidget.at = 0;
-      this.raise = fidgets === 'watch' ? spearLift(fidget.at) : 0;
+      this.raise =
+        fidgets === 'watch' || fidgets === 'armour' ? spearLift(fidget.at) : 0;
     }
     this.age += dt;
     this.clock = (this.clock + dt) % IDLE_PERIOD;
@@ -1059,8 +1103,9 @@ export class HumanoidRig {
     ink: Phaser.GameObjects.Graphics,
     r: number,
     color: number,
+    rim = this.rim,
   ): Pen {
-    const rim = this.rim.fillStyle(color, 1);
+    rim.fillStyle(color, 1);
     // The styles as last set: a line is drawn as a filled bar in its colour.
     let line = 1,
       lineColor = 0,
@@ -1208,11 +1253,24 @@ export class HumanoidRig {
     // stays one clean edge the whole way (fading it would show the overlaps).
     const rim = this.outline?.shown ?? 1;
     this.rimming = outlined() && rim > 0.02;
-    const g = this.rimmed(
-      this.ink.clear().setAlpha(alpha),
-      (rim * Math.max(RIM.small, RIM.px * Math.min(1, size))) / size,
-      struck ? RIM.struck : RIM.color,
-    );
+    const rimWidth =
+      (rim * Math.max(RIM.small, RIM.px * Math.min(1, size))) / size;
+    const rimColor = struck ? RIM.struck : RIM.color;
+    const g = this.rimmed(this.ink.clear().setAlpha(alpha), rimWidth, rimColor);
+    let legs = g;
+    if (this.legLayer) {
+      const { root, ink, rim } = this.legLayer;
+      root
+        .setPosition(this.root.x, this.root.y)
+        .setScale(this.root.scaleX, this.root.scaleY)
+        .setVisible(this.root.visible);
+      ink.clear().setAlpha(alpha).setScale(this.ink.scaleX, this.ink.scaleY);
+      rim
+        .clear()
+        .setAlpha(alpha ** 3)
+        .setScale(this.ink.scaleX, this.ink.scaleY);
+      legs = this.rimmed(ink, rimWidth, rimColor, rim);
+    }
     // Facing the viewer, near and far sides are the same distance away, so
     // they converge on one ink and one width.
     const ink = struck ? PAPER : 0x101316,
@@ -1223,7 +1281,10 @@ export class HumanoidRig {
       rear = mixColor(back, even, f);
     const width = (near: number, far: number, isNear: boolean) =>
       (isNear ? near : far) + ((near + far) / 2 - (isNear ? near : far)) * f;
-    const accent = look?.cloth ?? characterSkins[this.origin].cloth,
+    // An armoured guard's headband and sash are his own colour.
+    const banded =
+      this.outfit?.kind === 'armour' ? this.outfit.band : undefined;
+    const accent = banded ?? look?.cloth ?? characterSkins[this.origin].cloth,
       light = look?.accent ?? characterSkins[this.origin].accent;
     const stroke = (a: Point, b: Point, width: number, color = black) =>
       g.capsule(a.x, a.y, b.x, b.y, width, color);
@@ -1261,13 +1322,37 @@ export class HumanoidRig {
     // for the arms. A seated pose never turns (see `f`), so the scribe, who
     // is drawn whole and seated, is worn whenever the figure is held facing
     // the viewer.
-    const seated = this.viewer && !!pose.legs && this.outfit?.kind === 'scribe';
+    const seated =
+      this.viewer &&
+      !!pose.legs &&
+      (this.outfit?.kind === 'scribe' ||
+        this.outfit?.kind === 'mystic' ||
+        this.outfit?.kind === 'clerk');
     const outfit = f > 0.999 || seated ? this.outfit : null;
     // Attention eases in and out; a fidget dies away as attention arrives.
     const attention = smooth(this.attention.shown),
       fidget = fidgetWave(this.fidget.at) * (1 - attention);
     if (outfit?.kind === 'cook') {
       this.drawCook(g, outfit, accent, hips, shoulder, head, attention, fidget);
+      this.rimming = false;
+      return;
+    }
+    if (outfit?.kind === 'clerk') {
+      this.drawClerk(
+        g,
+        outfit,
+        accent,
+        hips,
+        shoulder,
+        head,
+        attention,
+        fidget,
+      );
+      this.rimming = false;
+      return;
+    }
+    if (outfit?.kind === 'mystic') {
+      this.drawMystic(g, outfit, accent, hips, shoulder, head, attention);
       this.rimming = false;
       return;
     }
@@ -1338,16 +1423,15 @@ export class HumanoidRig {
         x: bent.x + ((hip.x + ankle.x) / 2 - bent.x) * straight,
         y: bent.y + ((hip.y + ankle.y) / 2 - bent.y) * straight,
       };
-      stroke(hip, knee, width, color);
-      stroke(knee, ankle, width, color);
+      legs.capsule(hip.x, hip.y, knee.x, knee.y, width, color);
+      legs.capsule(knee.x, knee.y, ankle.x, ankle.y, width, color);
       // `toe` is degrees of plantarflexion about the ankle: positive points down.
       const toe = (foot.toe * Math.PI) / 180;
-      stroke(
-        ankle,
-        {
-          x: ankle.x + Math.cos(toe) * FOOT * (1 - f),
-          y: ankle.y + Math.sin(toe) * FOOT * (1 - f),
-        },
+      legs.capsule(
+        ankle.x,
+        ankle.y,
+        ankle.x + Math.cos(toe) * FOOT * (1 - f),
+        ankle.y + Math.sin(toe) * FOOT * (1 - f),
         width - 1,
         color,
       );
@@ -1446,6 +1530,12 @@ export class HumanoidRig {
     // A mantle lies over the shoulders and under the arm that holds the spear.
     if (watch) this.drawMantle(g, watch, shoulder);
     if (dealer) this.drawDealer(g, dealer, hips, shoulder, fidget);
+    const armour = outfit?.kind === 'armour' ? outfit : null;
+    if (armour)
+      this.drawArmour(g, armour, hips, shoulder, [
+        [nearHip, p.feet.near],
+        [farHip, p.feet.far],
+      ]);
     // Multiples of the striking arm, oldest and faintest first.
     if (fast > 0)
       for (const [j, alpha] of [
@@ -1469,6 +1559,32 @@ export class HumanoidRig {
             width(14, 12, true) * bulk.arm,
             black,
           ));
+    if (armour)
+      // A bracer on each forearm, from below the elbow to the wrist.
+      for (const [origin, limb, wrist] of [
+        [nearShoulder, p.arms.near, hand],
+        [farShoulder, p.arms.far, backHand],
+      ] as const) {
+        const elbow = end(
+            origin,
+            limb.upper + p.lean,
+            UPPER_ARM * (1 + p.stretch),
+          ),
+          along = (t: number): Point => ({
+            x: elbow.x + (wrist.x - elbow.x) * t,
+            y: elbow.y + (wrist.y - elbow.y) * t,
+          });
+        trace(g, [along(0.3), along(0.72)], 16, armour.plate);
+      }
+    if (armour)
+      // A guard on each shoulder, over the top of the arm.
+      for (const s of [-1, 1])
+        g.fillStyle(armour.plate, 1).fillEllipse(
+          shoulder.x + s * 21,
+          shoulder.y + 1,
+          25,
+          19,
+        );
     if (robe) this.drawRobe(g, robe, hips, shoulder, head, attention, fidget);
     // Small accessories carry class color without turning the silhouette into clothing.
     const headwear =
@@ -1493,11 +1609,13 @@ export class HumanoidRig {
           { x: head.x - 37, y: head.y + 17 - flutter },
           { x: head.x + 11, y: head.y + 25 },
         ),
+        // Facing the viewer the sash is knotted at one hip and its end
+        // hangs there, not down the middle.
         lerp(
           { x: hips.x - 25, y: hips.y + 16 + flutter },
           {
-            x: hips.x,
-            y: hips.y + 20,
+            x: hips.x + 13,
+            y: hips.y + 19,
           },
         ),
       ],
@@ -1537,13 +1655,24 @@ export class HumanoidRig {
       // His belt is already on, under the apron: only its end hangs behind.
       stroke({ x: hips.x - 12, y: hips.y - 2 }, sashEnd, 5, accent);
     else if (!robe && !dealer) {
+      // Over armour the sash goes right round the plates and ties at their
+      // edge, not just across the body underneath.
+      const girth = armour ? 11 : 0;
       stroke(
-        { x: hips.x - 8 - 2 * f, y: hips.y - 4 },
-        { x: hips.x + 8 + 2 * f, y: hips.y - 4 },
-        8,
+        { x: hips.x - 8 - 2 * f - girth, y: hips.y - 4 },
+        { x: hips.x + 8 + 2 * f + girth, y: hips.y - 4 },
+        armour ? 9 : 8,
         accent,
       );
-      stroke(hips, sashEnd, 5, accent);
+      // Side-on the end trails from the middle of the back; facing the
+      // viewer it hangs from a knot at the hip, with a shorter end beside it.
+      const tie = { x: hips.x + (10 + girth * 0.7) * f, y: hips.y - 3 * f },
+        tail = { x: sashEnd.x + girth * 0.7, y: sashEnd.y };
+      stroke(tie, tail, 5, accent);
+      if (f > 0.5) {
+        stroke(tie, { x: tail.x - 5, y: tail.y - 7 }, 4, accent);
+        g.fillStyle(accent, 1).fillCircle(tie.x, tie.y, 5);
+      }
     }
     if (this.back)
       g.fillStyle(accent).fillCircle(head.x - 15 * (1 - f), head.y, 4);
@@ -2060,6 +2189,77 @@ export class HumanoidRig {
       1,
     );
   }
+  /**
+   * Heavy armour over the forward-facing figure, drawn after the body and
+   * before the arm that holds the staff: greaves on the shins, a plated skirt
+   * in two halves, and a plain breastplate from collar to waist. The sash
+   * goes on over it afterwards, right round the plates, in the wearer's own
+   * colour; the bracers and the shoulder guards are drawn after the arms, so
+   * the guards sit over them (see `draw`).
+   */
+  private drawArmour(
+    g: Pen,
+    armour: Armour,
+    hips: Point,
+    shoulder: Point,
+    legs: [hip: Point, foot: Foot][],
+  ) {
+    const x = hips.x;
+    const from = (o: Point, dx: number, dy: number): Point => ({
+      x: o.x + dx,
+      y: o.y + dy,
+    });
+    const line = (points: Point[], width: number, color: number) =>
+      trace(g, points, width, color);
+    for (const [hip, foot] of legs) {
+      const down = (t: number): Point => ({
+        x: hip.x + (foot.x - hip.x) * t,
+        y: hip.y + (foot.y - hip.y) * t,
+      });
+      line([down(0.6), down(0.93)], 17, armour.plate);
+    }
+    // The skirt: a plate hanging over each thigh.
+    for (const s of [-1, 1]) {
+      const plate = [
+        from(hips, s * 2, -1),
+        from(hips, s * 21, -1),
+        from(hips, s * 23, 28),
+        from(hips, s * 3, 32),
+      ];
+      g.fillStyle(armour.plate, 1).fillPoints(polygon(plate), true);
+      line([plate[2], plate[3]], 2, armour.trim);
+    }
+    // The cuirass: one plain plate with a seam across the chest and a trim
+    // at the collar. Kept to a few bold shapes: detail made it busy.
+    const top = shoulder.y - 4,
+      bottom = hips.y - 3;
+    g.fillStyle(armour.plate, 1).fillPoints(
+      polygon([
+        { x: x - 17, y: top },
+        { x: x + 17, y: top },
+        { x: x + 19, y: bottom },
+        { x: x - 19, y: bottom },
+      ]),
+      true,
+    );
+    const chest = top + (bottom - top) * 0.45;
+    line(
+      [
+        { x: x - 17.5, y: chest },
+        { x: x + 17.5, y: chest },
+      ],
+      1.5,
+      PLATE.seam,
+    );
+    line(
+      [
+        { x: x - 17, y: top },
+        { x: x + 17, y: top },
+      ],
+      3,
+      armour.trim,
+    );
+  }
   /** A watchman's short mantle, round the shoulders and down to the chest. */
   private drawMantle(g: Pen, watch: Watch, shoulder: Point) {
     const from = (dx: number, dy: number): Point => ({
@@ -2339,6 +2539,241 @@ export class HumanoidRig {
     g.fillStyle(DEALER.fitting, 1).fillCircle(head.x, head.y - 23, 3.5);
   }
   /**
+   * The clerk, drawn whole in place of the standard figure: seated on the
+   * floor behind a low desk and sorted in front of it, so only what shows
+   * above the desk is drawn. The robe stops at the desk's back edge
+   * (`clerk.edge`), and both arms come forward over the desk, one hand
+   * steadying the scroll and the other writing. `fidget` (-1..1) writes a
+   * line; with `attention` (0..1) the brush lifts off the paper. He casts no
+   * shadow of his own: the desk is where it would fall. Only facing the
+   * viewer, in the seated pose.
+   */
+  private drawClerk(
+    g: Pen,
+    clerk: Clerk,
+    accent: number,
+    hips: Point,
+    shoulder: Point,
+    head: Point,
+    attention: number,
+    fidget: number,
+  ) {
+    const x = hips.x,
+      cut = -clerk.edge;
+    const at = (dx: number, y: number): Point => ({ x: x + dx, y });
+    const from = (o: Point, dx: number, dy: number): Point => ({
+      x: o.x + dx,
+      y: o.y + dy,
+    });
+    const line = (points: Point[], width: number, color: number) =>
+      trace(g, points, width, color);
+    this.shade.setAlpha(0);
+    line([shoulder, head], 11, BODY);
+    // The robe down to the desk. Its last few units are drawn without the
+    // rim, so no pale edge runs along the desk where the body is cut off.
+    const top = shoulder.y - 8,
+      half = (y: number) => 20 + (4 * (y - top)) / (cut - top),
+      slab = (from: number, to: number) =>
+        polygon([
+          { x: x - half(from), y: from },
+          { x: x + half(from), y: from },
+          { x: x + half(to), y: to },
+          { x: x - half(to), y: to },
+        ]);
+    g.fillStyle(clerk.robe, 1).fillPoints(slab(top, cut - 6), true);
+    const rimming = this.rimming;
+    this.rimming = false;
+    g.fillStyle(clerk.robe, 1).fillPoints(slab(cut - 7, cut), true);
+    this.rimming = rimming;
+    line(
+      [from(shoulder, -9, -9), from(shoulder, 0, 11), from(shoulder, 9, -9)],
+      3,
+      clerk.trim,
+    );
+    line([from(shoulder, 0, 11), at(2, cut - 4)], 2, clerk.fold);
+    // Head: a thin band on the brow, round spectacles, and a topknot with a
+    // spare brush pushed through it.
+    g.fillStyle(INK, 1)
+      .fillCircle(head.x, head.y, 21)
+      .fillCircle(head.x, head.y - 25, 7.5);
+    line([from(head, -19, -11), from(head, 19, -11)], 6, accent);
+    g.lineStyle(2, CLERK.rim, 1)
+      .strokeCircle(head.x - 8, head.y + 2, 6.5)
+      .strokeCircle(head.x + 8, head.y + 2, 6.5);
+    line([from(head, -1.5, 2), from(head, 1.5, 2)], 2, CLERK.rim);
+    g.fillStyle(CLERK.glint, 1)
+      .fillCircle(head.x - 10, head.y, 1.6)
+      .fillCircle(head.x + 6, head.y, 1.6);
+    line([from(head, -3, -40), from(head, 1, -16)], 2.5, CLERK.brush);
+    line([from(head, -3, -40), from(head, -4, -46)], 3.5, INK);
+    // What he has written so far, too faint to carry the rim.
+    for (const [a, b, y] of [
+      [-14, 10, -8],
+      [-14, 2, -1],
+    ])
+      g.capsule(x + a, y, x + b, y, 1.8, INK, 0.84);
+    // One hand steadies the scroll.
+    line([from(shoulder, -18, 0), at(-36, -52), at(-30, -25)], 15, clerk.robe);
+    g.fillStyle(INK, 1).fillCircle(x - 30, -22, 8);
+    // The other writes: along the line and back, or lifted for a visitor.
+    const hand = at(24 + 8 * fidget, -29 - 6 * attention);
+    line(
+      [
+        from(shoulder, 18, 0),
+        at(38 + 3 * fidget, -54 - 2 * attention),
+        from(hand, 0, -1),
+      ],
+      15,
+      clerk.robe,
+    );
+    g.fillStyle(INK, 1).fillCircle(hand.x, hand.y, 8);
+    line([from(hand, 10, -22), from(hand, -5, 17)], 3.2, CLERK.brush);
+    line([from(hand, -5, 17), from(hand, -7, 23)], 4, INK);
+  }
+  /**
+   * The mystic, drawn whole in place of the standard figure: cross-legged
+   * facing the viewer but hanging in the air, a hand resting on each knee
+   * in meditation, a band of silk adrift in a ring behind his shoulders and
+   * three paper charms in the air about him. He rises and sinks, his shadow
+   * shrinking as he goes up, and the silk and each charm drift on waves of
+   * their own (`mysticDrift`); with `attention` (0..1) he rises a little.
+   * Only facing the viewer, in the seated pose.
+   */
+  private drawMystic(
+    g: Pen,
+    mystic: Mystic,
+    accent: number,
+    hips: Point,
+    shoulder: Point,
+    head: Point,
+    attention: number,
+  ) {
+    const drift = mysticDrift(reducedMotion() ? 0 : this.age),
+      still = reducedMotion(),
+      sway = (k: number) => (still ? 0 : drift.sway(k)),
+      // He rises a little for whoever has come to him.
+      lift = (still ? 22 : drift.lift) + 5 * attention,
+      x = hips.x;
+    // Everything hangs `lift` above where it would sit; heights are from the
+    // floor he is not touching.
+    const at = (dx: number, y: number): Point => ({ x: x + dx, y: y - lift });
+    const from = (o: Point, dx: number, dy: number): Point => ({
+      x: o.x + dx,
+      y: o.y + dy - lift,
+    });
+    const line = (points: Point[], width: number, color: number) =>
+      trace(g, points, width, color);
+    // The higher he hangs, the smaller and fainter his shadow.
+    const high = (lift - 14) / 16;
+    this.shade
+      .setScale(0.95 - 0.2 * high, 0.85 - 0.15 * high)
+      .setAlpha(0.2 - 0.07 * high);
+    // The silk: up one side, over behind the head and down the other, its
+    // ends trailing out. Each stretch drifts a little differently.
+    const ends = [-1, 1].map((s) => at(s * 34, -58 + 3 * sway(s + 2))),
+      crown = [-1, 1].map((s) =>
+        at(s * 30 + 3 * sway(5), -152 + 4 * sway(6 + s)),
+      ),
+      ring = [
+        ...curve(ends[0], at(-74 - 5 * sway(1), -116 + 4 * sway(2)), crown[0]),
+        ...curve(crown[0], at(4 * sway(5), -173 + 4 * sway(6)), crown[1]).slice(
+          1,
+        ),
+        ...curve(
+          crown[1],
+          at(74 + 5 * sway(3), -116 + 4 * sway(4)),
+          ends[1],
+        ).slice(1),
+      ];
+    line(ring, 7, mystic.silk);
+    [-1, 1].forEach((s, i) =>
+      line(
+        curve(
+          ends[i],
+          at(s * 52, -36 + 5 * sway(7 + s)),
+          at(s * (67 + 4 * sway(9 + s)), -45 + 7 * sway(11 + s)),
+        ),
+        6,
+        mystic.silk,
+      ),
+    );
+    line(ring, 2, MYSTIC.sheen);
+    // Three charms in the air: each bobs and tips on its own.
+    for (const [k, cx, cy, tilt] of [
+      [0, -62, -150, -18],
+      [1, 64, -146, 16],
+      [2, 0, -180, 0],
+    ]) {
+      const centre = at(cx + 3 * sway(20 + k), cy + 5 * sway(30 + k)),
+        turn = ((tilt + 7 * sway(40 + k)) * Math.PI) / 180,
+        up = { x: Math.sin(turn), y: -Math.cos(turn) },
+        side = { x: Math.cos(turn), y: Math.sin(turn) },
+        point = (a: number, b: number): Point => ({
+          x: centre.x + side.x * a + up.x * b,
+          y: centre.y + side.y * a + up.y * b,
+        }),
+        card = [point(-5, 11), point(5, 11), point(5, -11), point(-5, -11)];
+      g.fillStyle(mystic.charm, 1).fillPoints(polygon(card), true);
+      card.forEach((q, i) => {
+        const next = card[(i + 1) % card.length];
+        g.capsule(q.x, q.y, next.x, next.y, 1.4, MYSTIC.edge);
+      });
+      line([point(0, 6), point(0, -5)], 1.6, MYSTIC.mark);
+      line([point(-2.5, 2), point(2.5, 2)], 1.6, MYSTIC.mark);
+    }
+    line([from(hips, 0, 0), from(shoulder, 0, 0)], 21, BODY);
+    line([from(shoulder, 0, 0), from(head, 0, 0)], 11, BODY);
+    // The lap of the robe over the crossed legs, its hem stirring.
+    const hem = 5 + 2 * sway(50);
+    g.fillStyle(mystic.robe, 1).fillPoints(
+      polygon([
+        ...curve(at(-44, -16), at(-30, -30), at(0, -30)),
+        ...curve(at(0, -30), at(30, -30), at(44, -16)).slice(1),
+        at(46, -2),
+        ...curve(at(46, -2), at(0, hem), at(-46, -2)).slice(1),
+      ]),
+      true,
+    );
+    line(curve(at(-46, -2), at(0, hem), at(46, -2)), 2.5, mystic.fold);
+    for (const s of [-1, 1])
+      line(
+        curve(at(s * 22, -24), at(s * 4, -12), at(s * 30, -3)),
+        1.6,
+        mystic.fold,
+      );
+    g.fillStyle(mystic.robe, 1).fillPoints(
+      polygon([
+        from(shoulder, -19, -6),
+        from(shoulder, 19, -6),
+        at(21, -26),
+        at(-21, -26),
+      ]),
+      true,
+    );
+    line(
+      [from(shoulder, -9, -8), from(shoulder, 0, 12), from(shoulder, 9, -8)],
+      3,
+      mystic.charm,
+    );
+    line([at(-17, -44), at(17, -44)], 5, mystic.charm);
+    // The meditation pose: arms out and down, a hand resting on each knee.
+    for (const s of [-1, 1]) {
+      line(
+        [from(shoulder, s * 17, 0), at(s * 33, -48), at(s * 37, -25)],
+        15,
+        mystic.robe,
+      );
+      g.fillStyle(INK, 1).fillCircle(x + s * 38, -22 - lift, 8);
+    }
+    // Head, band, and a topknot with a pin through it.
+    const top = from(head, 0, 0);
+    g.fillStyle(INK, 1)
+      .fillCircle(top.x, top.y, 21)
+      .fillCircle(top.x, top.y - 24, 7.5);
+    line([from(head, -19, -2), from(head, 19, -2)], 7, accent);
+    line([from(head, -11, -27), from(head, 11, -21)], 2.5, MYSTIC.pin);
+  }
+  /**
    * The scribe, drawn whole in place of the standard figure: seated
    * cross-legged facing the viewer, the legs under the lap of the robe, an
    * open scroll across the knees and a brush in one hand, an inkstone and
@@ -2616,6 +3051,9 @@ export class HumanoidRig {
         const next = box[(i + 1) % box.length];
         g.capsule(q.x, q.y, next.x, next.y, 3, 0x30251d);
       });
+    } else if (this.npcProp === 'brush') {
+      g.capsule(x - 8, y - 18, x + 10, y + 16, 3.3, CLERK.brush);
+      g.capsule(x + 10, y + 16, x + 13, y + 22, 4, INK);
     } else if (this.npcProp === 'scroll') {
       const middle = { x: (x + backHand.x) / 2, y: (y + backHand.y) / 2 - 9 };
       g.fillStyle(0xe4cfa0).fillRect(middle.x - 22, middle.y - 12, 44, 22);
@@ -2903,6 +3341,7 @@ export class HumanoidRig {
     this.pending = [];
     this.puffs = [];
     this.fx.destroy();
+    this.legLayer?.root.destroy(true);
     this.root.destroy(true);
   }
 }

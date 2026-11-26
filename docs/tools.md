@@ -15,6 +15,35 @@ the project folder. Add new tools here when they are made.
 | `npm run build`      | Typecheck and production build into `dist/`. `npm run preview` serves it.                                      |
 | `npm run test:e2e`   | Build, then the browser test. `npm run test:e2e:run` reuses an existing build.                                 |
 
+## Item tables: `npm run items`
+
+Prints every item's stats from `src/content/data/items.js`, a table per section
+(weapons, shields, armour, headGear, draughts, food), with a `seller` column.
+
+```
+npm run items                       every section
+npm run items -- weapons shields    only those sections
+npm run items -- --csv items.csv    one spreadsheet of every item
+```
+
+The data file itself is plain JavaScript: a chart script can
+`import { weapons } from './src/content/data/items.js'` directly.
+
+## Item values and the item editor
+
+`npm run items:report` writes `item-report.html` (git-ignored): every weapon,
+shield, armour and head gear with its stats, an estimated gold value from those
+stats, and price ÷ value, flagging items off the price trend. Higher tier items
+are meant to be less cost efficient, so each kind's price curve is fitted to its
+shop items. The formulas live in `src/content/itemValues.js`.
+
+`npm run items:edit` opens the same tables on the dev server (`items.html`) with
+every price and stat editable; values and flags update as you type. Save sends
+the changed numbers to `/__items/save` (`vite.config.ts`), which runs the game's
+item checks and writes just those numbers into `src/content/data/items.js`,
+keeping its comments and layout. Names, new items and shop stock are edited in
+the file itself.
+
 ## Balance simulator: `npm run sim`
 
 Fights a stage hundreds of times and prints the win rate, average rounds,
@@ -64,6 +93,7 @@ Production builds leave this code out.
 | `seals=<n>`            | Human Gateway seals broken, 0 to 20. The Gate Guard offers his errand from 10.                                                                               |
 | `tea=1`                | A cup of the Tea Lady's tea drunk: +5 Life and Qi over the limit at the next fight.                                                                          |
 | `sword=1`              | The Resting Swordsman's sword already given and in the bag.                                                                                                  |
+| `watch=<step>`         | The Temple Guards' quest: `none`, `hungry`, `supper`, `fed`, then `bet1`, `known1`, `even1` and so on to `settled`.                                          |
 | `errand=<step>`        | The errand: `none`, `carrying`, `answered`, `done`, `flask` or `served`.                                                                                     |
 
 Examples:

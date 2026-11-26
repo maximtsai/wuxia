@@ -104,8 +104,21 @@
   align-items: center;
   gap: 6px 12px;
   padding: 8px 14px 9px 9px;
+  border-image: none;
+  isolation: isolate;
   scale: var(--ui-scale, 1);
   transform-origin: top left;
+}
+/* Mute the atlas frame without dimming the bars or their focus highlights. */
+.overworld #interface > .player-hud.hud-cluster::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border: 1px solid transparent;
+  border-image: var(--ui-hud) 28 fill / 16px / 0 stretch;
+  filter: brightness(0.8) saturate(0.78);
+  pointer-events: none;
 }
 .hud-cluster .hud-portrait {
   grid-row: 1 / 3;
@@ -114,6 +127,66 @@
   height: 70px;
   display: grid;
   place-items: center;
+}
+#interface .hud-cluster button.hud-control {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  box-shadow: none;
+  pointer-events: auto;
+  cursor: pointer;
+}
+#interface .hud-cluster button.hud-portrait {
+  border-radius: 50%;
+}
+/* Hover-only parts: a box explains them, and nothing opens. */
+.hud-cluster .hud-info {
+  border-radius: 3px;
+  pointer-events: auto;
+  cursor: help;
+}
+.hud-cluster .hud-resource-info {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+}
+.hud-cluster .hud-info:is(:hover, :focus-visible) {
+  background: #ffe4ad14;
+  outline: none;
+  box-shadow: 0 0 0 1px #e4c16c66;
+}
+/* Points to spend: the portrait breathes gold until they are used. */
+#interface .hud-cluster button.hud-portrait.has-points,
+#interface
+  .hud-cluster
+  button.hud-portrait.has-points:is(:hover, :focus-visible):not(:disabled) {
+  box-shadow:
+    0 0 0 3px #f7d774,
+    0 0 20px 7px #f2cf6ccc;
+  animation: portrait-points 1.8s ease-in-out infinite;
+}
+@keyframes portrait-points {
+  50% {
+    box-shadow:
+      0 0 0 2px #f7d77499,
+      0 0 8px 2px #f2cf6c66;
+  }
+}
+.reduced-motion #interface .hud-cluster button.hud-portrait.has-points {
+  animation: none;
+}
+#interface
+  .hud-cluster
+  button.hud-control:is(:hover, :focus-visible):not(:disabled) {
+  background: #ffe4ad1c;
+  box-shadow: 0 0 0 1px #e4c16c99;
+}
+#interface .hud-cluster button.hud-control:active:not(:disabled) {
+  transform: none;
+  background: #ffe4ad32;
 }
 .hud-cluster .hud-portrait .portrait-sprite {
   display: block;
@@ -161,22 +234,7 @@
 }
 .hud-cluster .player-resources {
   display: grid;
-  gap: 3px;
-}
-.hud-cluster .resource {
-  margin: 0;
-  min-height: 20px;
-  grid-template-columns: 20px minmax(0, 1fr);
-  gap: 6px;
-}
-.hud-cluster .resource > span .ico {
-  --sprite-size: 19px;
-}
-.hud-cluster .resource-track {
-  height: 18px;
-}
-.hud-cluster .resource strong {
-  font-size: 11px;
+  gap: 5px;
 }
 .hud-cluster .hud-energy {
   display: grid;
@@ -210,7 +268,7 @@
   justify-content: flex-start;
   gap: 8px;
 }
-.hud-cluster .bottle-slot {
+#interface .hud-cluster button.bottle-slot {
   min-width: 0;
   min-height: 0;
   padding: 3px 9px 3px 4px;
@@ -219,6 +277,19 @@
   border: 1px solid #00000080;
   border-image: none;
   background: #00000045;
+}
+/* A bottle can be dragged onto the other slot. */
+.bottle-slot.has-bottle[data-slot] {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#interface .bottle-slot[data-slot].is-dragging {
+  opacity: 0.4;
+}
+#interface .bottle-slot[data-slot].is-drop-target {
+  outline: 2px solid var(--gold-bright, #e8c25a);
+  outline-offset: 1px;
 }
 .hud-cluster .potion-sprite {
   --sprite-size: 22px;
@@ -565,6 +636,10 @@ body.low-life #game::after {
   clip-path: polygon(30% 0, 70% 0, 70% 45%, 100% 45%, 50% 100%, 0 45%, 30% 45%);
   filter: drop-shadow(0 2px 2px #000a);
   animation: hint-bob 0.9s ease-in-out infinite;
+}
+.hint-pointer.from-below .hint-arrow {
+  top: calc(var(--hint-h) / 2 + 12px);
+  rotate: 180deg;
 }
 .reduced-motion .hint-ring,
 .reduced-motion .hint-arrow {

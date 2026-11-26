@@ -1,9 +1,14 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import type { IncomingMessage } from 'node:http';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { format, resolveConfig } from 'prettier';
 import { defineConfig, type Plugin } from 'vite';
-import { validateSkillData, validateTreeData } from './src/content/schema.ts';
+import {
+  itemColumns,
+  validateItemData,
+  validateSkillData,
+  validateTreeData,
+} from './src/content/schema.ts';
 
 const dataFile = (name: 'skills' | 'tree') =>
   fileURLToPath(new URL(`./src/content/data/${name}.json`, import.meta.url));
@@ -85,9 +90,105 @@ function contentEditor(): Plugin {
   };
 }
 
+const itemsFile = fileURLToPath(
+  new URL('./src/content/data/items.js', import.meta.url),
+);
+/** Gear sections items.html edits, and their number columns. */
+const editableSections = ['weapons', 'shields', 'armour', 'headGear'] as const;
+type ItemChange = {
+  section: (typeof editableSections)[number];
+  id: string;
+  field: string;
+  value: number;
+};
+
+/**
+ * Puts one number into items.js in place: the `field` line inside the `id`
+ * entry inside `export const section`. Comments and layout are untouched.
+ */
+function setItemNumber(text: string, c: ItemChange) {
+  const start = text.indexOf(`export const ${c.section} =`);
+  if (start < 0) throw new Error(`No section ${c.section}`);
+  const next = text.indexOf('export const ', start + 1),
+    end = next < 0 ? text.length : next;
+  const entry = text.indexOf(`\n  ${c.id}: {`, start);
+  if (entry < 0 || entry > end) throw new Error(`No ${c.section}.${c.id}`);
+  const close = text.indexOf('\n  },', entry);
+  const block = text.slice(entry, close);
+  const line = new RegExp(`(\\n    ${c.field}: )\\d+(,)`);
+  if (!line.test(block)) throw new Error(`No ${c.section}.${c.id}.${c.field}`);
+  return (
+    text.slice(0, entry) +
+    block.replace(line, `$1${c.value}$2`) +
+    text.slice(close)
+  );
+}
+
+/** Dev-server-only endpoint that lets items.html save item numbers to items.js. */
+function itemEditor(): Plugin {
+  return {
+    name: 'item-editor',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/__items/save', (req, res) => {
+        const reply = (status: number, body: object) => {
+          res.statusCode = status;
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify(body));
+        };
+        // Requiring a JSON content type forces a CORS preflight for cross-site requests.
+        if (
+          req.method !== 'POST' ||
+          !req.headers['content-type']?.startsWith('application/json')
+        )
+          return reply(405, { issues: ['POST JSON only'] });
+        void (async () => {
+          try {
+            const { changes } = JSON.parse(await readBody(req)) as {
+              changes: ItemChange[];
+            };
+            if (!Array.isArray(changes) || !changes.length)
+              return reply(400, { issues: ['No changes'] });
+            // The file as it is now (a fresh import, past the module cache).
+            const current = (await import(
+              `${pathToFileURL(itemsFile).href}?t=${Date.now()}`
+            )) as Record<string, Record<string, Record<string, unknown>>>;
+            const next = structuredClone({ ...current });
+            for (const c of changes) {
+              const columns = itemColumns[c.section] as readonly string[];
+              if (
+                !editableSections.includes(c.section) ||
+                !Object.hasOwn(next[c.section], c.id) ||
+                !columns.includes(c.field) ||
+                c.field === 'name' ||
+                typeof c.value !== 'number'
+              )
+                return reply(400, {
+                  issues: [`Cannot edit ${c.section}.${c.id}.${c.field}`],
+                });
+              next[c.section][c.id][c.field] = c.value;
+            }
+            const issues = validateItemData(next);
+            if (issues.length)
+              return reply(422, { issues: issues.map((i) => i.message) });
+            let text = await readFile(itemsFile, 'utf8');
+            for (const c of changes) text = setItemNumber(text, c);
+            await writeFile(itemsFile, text);
+            reply(200, { ok: true, saved: changes.length });
+          } catch (error) {
+            reply(400, {
+              issues: [error instanceof Error ? error.message : String(error)],
+            });
+          }
+        })();
+      });
+    },
+  };
+}
+
 export default defineConfig({
   base: './',
-  plugins: [contentEditor()],
+  plugins: [contentEditor(), itemEditor()],
   build: {
     outDir: 'dist',
     emptyOutDir: true,

@@ -214,7 +214,7 @@
     "target": "self",
     "hits": 0,
     "power": 2,
-    "description": "+2 Speed and critical scaling per rank."
+    "description": "Act sooner and land critical hits more often. +2 Speed per rank."
   },
   "energyField": {
     "name": "Energy Field",
@@ -226,7 +226,7 @@
     "target": "self",
     "hits": 0,
     "power": 7,
-    "description": "+7 qi damage scaling per rank."
+    "description": "Your Qi attacks hit harder with each rank. +7 base Qi attack power per rank."
   },
   "innerStrength": {
     "name": "Inner Strength",
@@ -238,6 +238,6 @@
     "target": "self",
     "hits": 0,
     "power": 5,
-    "description": "+5 physical damage scaling per rank."
+    "description": "Your physical attacks hit harder with each rank. +5 base physical attack power per rank."
   }
 }

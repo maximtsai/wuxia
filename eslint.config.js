@@ -21,6 +21,7 @@ export default defineConfig([
         fetch: 'readonly',
         Buffer: 'readonly',
         setTimeout: 'readonly',
+        URL: 'readonly',
       },
     },
   },

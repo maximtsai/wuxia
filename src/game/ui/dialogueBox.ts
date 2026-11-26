@@ -1,4 +1,5 @@
 import type { ClassId } from '../../content/phase2';
+import { voices } from '../../content/dialogue';
 import { talkChoices, type TalkState } from '../../core/dialogue';
 import {
   npcPresentation,
@@ -7,6 +8,7 @@ import {
 } from '../characters/npcPresentation';
 import { characterSkins } from '../characters/poses';
 import { button } from './controls';
+import { language } from '../../text';
 
 const escape = (text: string) =>
   text.replace(
@@ -27,8 +29,38 @@ export const PAUSE_SECONDS = 0.4;
 export const STOP_SECONDS = 0.3,
   COMMA_SECONDS = 0.16;
 /** A word that ends a sentence or a clause, closing quotes aside. */
-const STOP = /[.?!]["'’”)]*$/,
-  COMMA = /[,:;]["'’”)]*$/;
+const STOP = /[.?!。！？]["'’”)」』）]*$/,
+  COMMA = /[,:;、，：；]["'’”)」』）]*$/;
+/** Scripts written without spaces between words. */
+const UNSPACED =
+  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
+const segmenters = new Map<string, Intl.Segmenter>();
+/**
+ * A run of text split into the words it is typed in: as it is in languages
+ * that put spaces between words, by the language's own word breaks where they
+ * do not. Punctuation stays with the word before it; an opening mark, with the
+ * word after.
+ */
+function wordsOf(run: string) {
+  if (!UNSPACED.test(run) || typeof Intl.Segmenter !== 'function') return [run];
+  const lang = language();
+  let segmenter = segmenters.get(lang);
+  if (!segmenter)
+    segmenters.set(
+      lang,
+      (segmenter = new Intl.Segmenter(lang, { granularity: 'word' })),
+    );
+  const words: string[] = [];
+  let opening = '';
+  for (const { segment, isWordLike } of segmenter.segment(run))
+    if (isWordLike) {
+      words.push(opening + segment);
+      opening = '';
+    } else if (words.length) words[words.length - 1] += segment;
+    else opening += segment;
+  if (opening) words.push(opening);
+  return words;
+}
 
 /**
  * A line as it is typed: its words, each with the second it appears and
@@ -44,17 +76,18 @@ export function typedLine(text: string) {
   for (const token of text.split(/(#|\s+)/))
     if (token === '#') at += PAUSE_SECONDS;
     else if (!token.trim()) space = space || (!!token && words.length > 0);
-    else {
-      words.push({ text: token, at, space });
-      at +=
-        WORD_SECONDS +
-        (STOP.test(token)
-          ? STOP_SECONDS
-          : COMMA.test(token)
-            ? COMMA_SECONDS
-            : 0);
-      space = false;
-    }
+    else
+      for (const word of wordsOf(token)) {
+        words.push({ text: word, at, space });
+        at +=
+          WORD_SECONDS +
+          (STOP.test(word)
+            ? STOP_SECONDS
+            : COMMA.test(word)
+              ? COMMA_SECONDS
+              : 0);
+        space = false;
+      }
   return {
     words,
     plain: words.map((w) => (w.space ? ' ' : '') + w.text).join(''),
@@ -68,6 +101,15 @@ export function typedLine(text: string) {
  * so a new character needs no art. A robed character shows their hair,
  * collar, braid and flower instead of a headband.
  */
+/** An armoured guard's portrait: plates, shoulder guards, and their own band. */
+function armourPortrait(
+  band: string,
+  plate: string,
+  trim: string,
+  pole: string,
+) {
+  return `<svg class="talk-portrait" viewBox="0 0 120 132" aria-hidden="true">${pole}<path d="M16 132 C19 106 37 95 60 95 C83 95 101 106 104 132 Z" fill="${plate}"/><path d="M40 99 Q60 109 80 99" stroke="${trim}" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="22" cy="111" rx="18" ry="13" fill="${plate}"/><ellipse cx="98" cy="111" rx="18" ry="13" fill="${plate}"/><line x1="60" y1="98" x2="60" y2="80" stroke="#232a31" stroke-width="15" stroke-linecap="round"/><g stroke="${band}" stroke-linecap="round" fill="none"><path d="M36 51 L13 60" stroke-width="5"/><path d="M36 53 L18 73" stroke-width="4"/></g><circle cx="60" cy="56" r="27" fill="#101316"/><path d="M34 51 L86 54" stroke="${band}" stroke-width="9" stroke-linecap="round"/></svg>`;
+}
 export function talkPortrait(skin: ClassId, prop?: NpcProp, outfit?: Outfit) {
   // Of the robes only the lady's has a portrait: the sage does not talk.
   const robe = outfit?.kind === 'robe' && outfit.cut === 'lady' ? outfit : null;
@@ -93,6 +135,13 @@ export function talkPortrait(skin: ClassId, prop?: NpcProp, outfit?: Outfit) {
   // A watchman: his mantle across the shoulders and his hat for a headband.
   if (watch)
     return `<svg class="talk-portrait" viewBox="0 0 120 132" aria-hidden="true">${pole}<path d="M16 132 C19 105 37 93 60 93 C83 93 101 105 104 132 Z" fill="${hex(watch.mantle)}"/><path d="M20 126 C40 132 80 132 100 126" stroke="${hex(watch.hem)}" stroke-width="3" fill="none"/><line x1="60" y1="96" x2="60" y2="80" stroke="#232a31" stroke-width="15" stroke-linecap="round"/><circle cx="60" cy="56" r="27" fill="#101316"/><path d="M12.4 48.3 L60 2 L107.6 48.3 Q60 58.6 12.4 48.3 Z" fill="${hex(watch.hat)}"/><g stroke="${hex(watch.rim)}" fill="none" stroke-linecap="round"><path d="M12.4 48.3 Q60 58.6 107.6 48.3" stroke-width="3"/><path d="M44.6 17.4 L34.3 45.7 M60 4.6 L60 52 M75.4 17.4 L85.7 45.7" stroke-width="1.8"/></g></svg>`;
+  if (outfit?.kind === 'armour')
+    return armourPortrait(
+      hex(outfit.band),
+      hex(outfit.plate),
+      hex(outfit.trim),
+      pole,
+    );
   return `<svg class="talk-portrait" viewBox="0 0 120 132" aria-hidden="true">${pole}<path d="M20 132 C22 104 38 94 60 94 C82 94 98 104 100 132 Z" fill="#232a31"/><line x1="60" y1="98" x2="60" y2="80" stroke="#232a31" stroke-width="15" stroke-linecap="round"/><g stroke="${cloth}" stroke-linecap="round" fill="none"><path d="M36 51 L13 60" stroke-width="5"/><path d="M36 53 L18 73" stroke-width="4"/></g><circle cx="60" cy="56" r="27" fill="#101316"/><path d="M34 51 L86 54" stroke="${cloth}" stroke-width="9" stroke-linecap="round"/></svg>`;
 }
 
@@ -123,7 +172,10 @@ export function dialogueBox(view: DialogueView): string {
     line = typedLine(talk.talk.lines[talk.line] ?? ''),
     text = line.plain,
     choices = talkChoices(talk),
-    look = npcPresentation[talk.speaker],
+    // In a talk shared between figures, each line names who says it.
+    who = talk.talk.by?.[talk.line],
+    look = npcPresentation[who ?? talk.speaker],
+    shown = (who && voices[who]) || name,
     elapsed = view.typed ?? (view.fresh ? 0 : Infinity),
     typing = elapsed < line.seconds;
   // Words appear one after another, with a beat at each pause mark; the
@@ -142,7 +194,7 @@ export function dialogueBox(view: DialogueView): string {
     choices.length
       ? '<div class="dialogue-dim"></div>'
       : '<button class="dialogue-advance" data-command="dialogue-next" data-value="" aria-label="Continue"></button>'
-  }<div class="dialogue-box"><div class="dialogue-portrait">${talkPortrait(look?.skin ?? 'balanced', look?.prop, look?.outfit)}</div><strong class="dialogue-name">${escape(name)}</strong><p class="dialogue-line" aria-live="polite"><span class="visually-hidden">${escape(text)}</span><span class="dialogue-letters" aria-hidden="true">${letters}</span></p>${
+  }<div class="dialogue-box"><div class="dialogue-portrait">${talkPortrait(look?.skin ?? 'balanced', look?.prop, look?.outfit)}</div><strong class="dialogue-name">${escape(shown)}</strong><p class="dialogue-line" aria-live="polite"><span class="visually-hidden">${escape(text)}</span><span class="dialogue-letters" aria-hidden="true">${letters}</span></p>${
     choices.length
       ? ''
       : '<span class="dialogue-more" aria-hidden="true"></span>'

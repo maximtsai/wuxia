@@ -10,6 +10,7 @@ import {
   type ShieldId,
   type WeaponId,
 } from '../content/catalog';
+import type { Carried } from '../content/world';
 import type { Intent } from '../core/types';
 
 export type IconKind =
@@ -88,6 +89,7 @@ export const weaponFrames = {
   scholarFan: 'weapon-scholar-fan',
   shieldbreaker: 'weapon-shieldbreaker',
   willowStaff: 'weapon-willow-staff',
+  talismanBrush: 'weapon-talisman-brush',
 } as const satisfies Record<WeaponId, string>;
 
 export function weaponIcon(id: WeaponId) {
@@ -101,6 +103,7 @@ export const shieldFrames = {
   spiritWard: 'equipment-spirit-ward',
   towerShield: 'equipment-tower-shield',
   bronzeMirror: 'equipment-bronze-mirror',
+  silkVeil: 'equipment-silk-veil',
   ironShield: 'equipment-iron-shield',
   riftAegis: 'equipment-rift-aegis',
   jadeShield: 'equipment-jade-shield',
@@ -110,6 +113,7 @@ export const armourFrames = {
   silkRobe: 'equipment-silk-robe',
   lamellarCoat: 'equipment-lamellar-coat',
   cloudRobe: 'equipment-cloud-robe',
+  craneMantle: 'equipment-crane-mantle',
 } as const satisfies Record<ArmourId, string>;
 export const headFrames = {
   clothHeadband: 'equipment-cloth-headband',
@@ -132,6 +136,10 @@ export function itemIcon(id: ItemId) {
   return sprite(itemFrame(id), 'item-icon');
 }
 
+/** Quest items the player carries (`carried` in content/world.ts). */
+export const carriedFrames: Record<Carried['id'], string> = {
+  supper: 'dish-feast',
+};
 export const foodFrames: Record<FoodId, string> = {
   riceBall: 'dish-rice-ball',
   dumplings: 'dish-dumplings',
@@ -179,6 +187,7 @@ const commandIcons: Record<string, IconKind> = {
   'level-up-skills': 'tree',
   map: 'map',
   journal: 'journal',
+  'field-notes': 'journal',
   progression: 'character',
   equipment: 'equipment',
   skills: 'tree',

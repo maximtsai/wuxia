@@ -16,26 +16,25 @@ stats, skills or stage order (`docs/reference-sinjid.md`), in line with `tdd.md`
   telegraphs and learn to answer.
 - A new mechanic appears **alone first**, then later in combination.
 - Fights differ in **what you should do**, not only in how long they take.
-- Balance stays manageable: one level curve, with each type tilting it.
+- Balance stays manageable: each type's numbers are written out once, and a
+  stage just lists who it sends.
 
-## 2. Stats: level baseline × type profile
+## 2. Stats: fixed per type, normal and elite
 
-Keep today's level formula as the **baseline** (an average foe of that level), and
-give each type a **profile** that tilts it:
+There is no level formula. Each type has its own fixed stats in
+`src/content/data/enemies.js` (Life, Qi, Speed, damage, Physical Defense, Qi
+Resistance, starting shield), in up to two versions:
 
-| Profile field | Meaning                            | Typical range |
-| ------------- | ---------------------------------- | ------------- |
-| `life`        | × baseline Life                    | 0.7–1.6       |
-| `damage`      | × baseline damage                  | 0.7–1.4       |
-| `speed`       | + baseline Speed                   | −4 to +6      |
-| `defense`     | + physical defense                 | 0 to +6       |
-| `qiDefense`   | + qi resistance                    | 0 to +6       |
-| `shield`      | starting shield, × level           | 0–6           |
-| `qi`          | × baseline Qi (fuels its Qi moves) | 0.5–1.5       |
+- **Normal**: the rank and file, which is also what fights in groups.
+- **Elite**: the same fighter with stronger numbers, for when it fights alone
+  or returns later at full strength. Its name says "Elite". A type with no
+  elite has `elite: null`.
 
-Group shares (pairs 72% Life / 70% damage, trios 48% / 30%) apply on top. A stage
-is then just: level + a list of types. Rebalancing a type changes it everywhere it
-appears; rebalancing a level band changes everyone in it.
+A stage is a fixed list of enemies (`stages` in the same file), with `elite:`
+in front of an id for the elite. Harder stages simply name stronger types and
+elites, so rebalancing a type changes it everywhere it appears. Groups get no
+automatic discount: a trio is three full fighters, so crowded stages use normal
+versions.
 
 ## 3. Moves
 
@@ -73,7 +72,7 @@ extra enemy mid-fight. Both are listed only where noted below.
 
 ### Human Gateway — bandits and martial schools
 
-| Type                    | Profile tilt                      | Defining mechanic            | Moves (pattern)                                                                  | Answer                                       |
+| Type                    | Original tilt (history)           | Defining mechanic            | Moves (pattern)                                                                  | Answer                                       |
 | ----------------------- | --------------------------------- | ---------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------- |
 | **Road Brigand**        | baseline                          | Telegraphed haymaker         | Slash, Slash, **Haymaker** ×1.8                                                  | Guard or drink before the haymaker           |
 | **Alley Cutpurse**      | Life ×0.8, Speed +5               | Fast twin cuts               | **Twin cuts** (2 hits ×0.55), Slash                                              | Burst it down first; shields soak small hits |
@@ -170,10 +169,9 @@ Shade is faint and quick. `/?rigPreview=1&enemies=1` lines them all up.
 ## 5. Knock-on changes
 
 - **Gate preview:** style icons come from each type's role (Brawler, Qi user,
-  Mender, Guardian), and warnings come from its profile instead of being estimated
-  from neighbouring stages: Shielded (shield > 0), Quick (Speed ≥ +4), Hits hard
-  (damage ≥ ×1.2), Tough (Life ≥ ×1.3), plus new ones such as **Escalates** or
-  **Drains Qi** for stacking buffs and drains.
+  Mender, Guardian), and warnings come from the type: Shielded (shield > 0),
+  its `traits` (Quick, Hits hard, Tough), plus **Escalates** and **Drains Qi**
+  from stacking buffs and drains in its moves.
 - **Telegraphs:** every move needs an intent glyph (the canvas already has blade,
   qi orb, cross and shield; buff, drain and multi-hit would be new).
 - **Content data:** types and stages move into editable data next to `skills.json`,

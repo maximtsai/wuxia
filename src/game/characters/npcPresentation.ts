@@ -2,7 +2,14 @@ import type { ClassId } from '../../content/phase2';
 import type { Motion } from './poses';
 
 export type NpcProp =
-  'hammer' | 'scroll' | 'bowl' | 'bottle' | 'staff' | 'spear' | 'sword';
+  | 'hammer'
+  | 'scroll'
+  | 'brush'
+  | 'bowl'
+  | 'bottle'
+  | 'staff'
+  | 'spear'
+  | 'sword';
 /**
  * A robed figure (HumanoidRig.drawRobe). `cut` is who wears it: a lady with
  * her hands folded in her sleeves, hair down and a flower in it, or a sage
@@ -78,10 +85,53 @@ export interface Scribe {
   fold: number;
   paper: number;
 }
+/**
+ * A mystic hovering cross-legged off the floor, drawn whole
+ * (HumanoidRig.drawMystic): a robe over crossed legs, a hand on each knee
+ * in meditation, a long band of silk adrift in a ring behind him and
+ * three paper charms hanging in the air. All of it moves, always. The
+ * headband takes the skin's cloth colour.
+ */
+export interface Mystic {
+  kind: 'mystic';
+  robe: number;
+  fold: number;
+  silk: number;
+  charm: number;
+}
+/**
+ * A clerk seated on the floor behind a low desk, drawn whole
+ * (HumanoidRig.drawClerk): spectacles, a robe, a spare brush through his
+ * topknot, and both arms forward onto the desk, one hand writing. Only what
+ * shows above the desk is drawn: `edge` is how far above his seat, in rig
+ * units, the desk's back edge is, and the body stops there. His room object
+ * sorts him in front of the desk (`sortY`) so the arms lie over it. The band
+ * on his brow takes the skin's cloth colour.
+ */
+export interface Clerk {
+  kind: 'clerk';
+  robe: number;
+  fold: number;
+  trim: number;
+  edge: number;
+}
+/**
+ * Heavy armour over the standard figure (HumanoidRig.drawArmour): rows of
+ * plates over the chest, shoulder guards, a plated skirt, bracers and
+ * greaves. `band` is the colour of the wearer's headband and sash, in place
+ * of the skin's cloth colour: it is all that tells two guards apart.
+ */
+export interface Armour {
+  kind: 'armour';
+  plate: number;
+  trim: number;
+  band: number;
+}
 /** A seated figure's idle habit (HumanoidRig.setHabit). */
 export type Habit = 'leg';
 /** Clothes worn facing the viewer, in place of some or all of the figure. */
-export type Outfit = Robe | Cook | Watch | Scribe | Dealer | Smith;
+export type Outfit =
+  Robe | Cook | Watch | Scribe | Dealer | Smith | Mystic | Clerk | Armour;
 /** The Gate Guard's hat and mantle, at his post and away from it. */
 const watchman: Watch = {
   kind: 'watch',
@@ -90,6 +140,17 @@ const watchman: Watch = {
   hat: 0xd2ab62,
   rim: 0x9a7a3c,
 };
+/** The Temple Guards' plates, the same on both; only `band` differs. */
+const templePlate = {
+  kind: 'armour',
+  plate: 0x586b78,
+  trim: 0xc9973f,
+} as const;
+/**
+ * How each character is shown, by its room object's id. An object with more
+ * than one figure may give a later figure its own entry under `id#index`
+ * (`guards#1` is the second Temple Guard); a figure without one uses `id`.
+ */
 export const npcPresentation: Record<
   string,
   {
@@ -150,14 +211,34 @@ export const npcPresentation: Record<
     prop: 'hammer',
     outfit: { kind: 'smith', apron: 0x7a5236, edge: 0x523521 },
   },
-  archivist: { pose: 'read', skin: 'caster', prop: 'scroll' },
-  // The Master Forge's seller of Qi gear, seated cross-legged on the floor in
-  // deep violet silk, brushing charms onto yellow talisman paper.
+  'field-chronicler': { pose: 'seated-write', skin: 'warrior', prop: 'brush' },
+  // The Library's keeper, at the reading desk with his brush.
+  archivist: {
+    pose: 'meditate',
+    skin: 'caster',
+    front: true,
+    outfit: {
+      kind: 'clerk',
+      robe: 0x5f7d95,
+      fold: 0x3f5669,
+      trim: 0xf3ead6,
+      edge: 49,
+    },
+  },
+  // The Master Forge's seller of Qi gear, the smith's opposite: hovering
+  // cross-legged in deep violet silk, meditating with a hand on each knee,
+  // silk and yellow paper charms adrift around him.
   hermit: {
     pose: 'meditate',
     skin: 'caster',
     front: true,
-    outfit: { kind: 'scribe', robe: 0x4a3a78, fold: 0x2a2050, paper: 0xe8c65a },
+    outfit: {
+      kind: 'mystic',
+      robe: 0x4a3a78,
+      fold: 0x2a2050,
+      silk: 0xb9a6e6,
+      charm: 0xe8c65a,
+    },
   },
   mentor: {
     pose: 'instruct',
@@ -193,7 +274,21 @@ export const npcPresentation: Record<
       tie: 0xb6473c,
     },
   },
-  guards: { pose: 'sentry', skin: 'balanced', prop: 'staff', front: true },
+  // Two alike in heavy armour: the first wears blue, the second red.
+  guards: {
+    pose: 'sentry',
+    skin: 'balanced',
+    prop: 'staff',
+    front: true,
+    outfit: { ...templePlate, band: 0x4f7fc4 },
+  },
+  'guards#1': {
+    pose: 'sentry',
+    skin: 'balanced',
+    prop: 'staff',
+    front: true,
+    outfit: { ...templePlate, band: 0xc8493c },
+  },
   'gate-guard': {
     pose: 'sentry',
     skin: 'balanced',

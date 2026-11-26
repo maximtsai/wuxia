@@ -32,6 +32,7 @@ import {
   treeAllocationReason,
 } from './tree/allocation';
 import { applyTreeStat, treeModifiers } from './tree/effects';
+import { leveling } from '../content/balance';
 export function starter(p: Player): SkillId {
   return classes[p.classId ?? 'balanced'].starter;
 }
@@ -46,7 +47,9 @@ export function playerDefense(p: Player, kind: 'physical' | 'magic') {
     p.armour ? armours[p.armour] : null,
     p.head ? headGear[p.head] : null,
   ].reduce(
-    (sum, d) => sum + (d ? (kind === 'physical' ? d.physical : d.qi) : 0),
+    (sum, d) =>
+      sum +
+      (d ? (kind === 'physical' ? d.physicalDefense : d.qiResistance) : 0),
     0,
   );
   return (
@@ -61,22 +64,25 @@ export function playerDefense(p: Player, kind: 'physical' | 'magic') {
 export const heldWeapon = (p: Player) =>
   p.weapon ? weapons[p.weapon] : BARE_HANDS;
 /** Stats added by the shield, armour and head gear you wear. */
-function gearBonus(p: Player): Required<StatBonus> {
+function gearBonus(p: Player): StatBonus {
   const sum = { maxLife: 0, maxMana: 0, speed: 0 };
-  for (const b of [
-    p.shield ? shields[p.shield].bonus : undefined,
-    p.armour ? armours[p.armour].bonus : undefined,
-    p.head ? headGear[p.head].bonus : undefined,
+  for (const d of [
+    p.shield ? shields[p.shield] : null,
+    p.armour ? armours[p.armour] : null,
+    p.head ? headGear[p.head] : null,
   ]) {
-    sum.maxLife += b?.maxLife ?? 0;
-    sum.maxMana += b?.maxMana ?? 0;
-    sum.speed += b?.speed ?? 0;
+    if (!d) continue;
+    sum.maxLife += d.maxLife;
+    sum.maxMana += d.maxMana;
+    sum.speed += d.speed;
   }
   return sum;
 }
 export function syncStats(p: Player, index: TreeIndex = treeIndex) {
   const c = classes[p.classId ?? 'balanced'],
-    bonus = Math.floor(p.level / 5) * 2,
+    bonus =
+      Math.floor(p.level / leveling.milestoneLevels) *
+      leveling.statsPerMilestone,
     tree = treeModifiers(p.tree, index),
     // Worn shields, armour and head gear may add stats.
     extra = gearBonus(p);
@@ -95,7 +101,7 @@ export function syncStats(p: Player, index: TreeIndex = treeIndex) {
     tree,
     'maxLife',
     c.life +
-      (p.level - 1) * 5 +
+      (p.level - 1) * leveling.lifePerLevel +
       count('life') * c.growth.life +
       (extra.maxLife ?? 0),
     1,
@@ -104,11 +110,16 @@ export function syncStats(p: Player, index: TreeIndex = treeIndex) {
     tree,
     'maxMana',
     c.mana +
-      (p.level - 1) * 5 +
+      (p.level - 1) * leveling.qiPerLevel +
       count('mana') * c.growth.mana +
       (extra.maxMana ?? 0),
   );
-  p.maxEnergy = applyTreeStat(tree, 'maxEnergy', 50 + (p.level - 1) * 3, 1);
+  p.maxEnergy = applyTreeStat(
+    tree,
+    'maxEnergy',
+    leveling.baseEnergy + (p.level - 1) * leveling.energyPerLevel,
+    1,
+  );
 }
 /** A technique's rank: the highest granted by your origin and allocated tree nodes. */
 export function skillRank(p: Player, id: SkillId, index = treeIndex) {
@@ -143,7 +154,11 @@ export function effectiveSpeed(p: Player) {
   return p.speed + skillRank(p, 'shadowBlend') * 2;
 }
 export function earnedSkillPoints(p: Player) {
-  return p.level - 1 + Math.floor(p.level / 5);
+  return (
+    (p.level - 1) * leveling.skillPointsPerLevel +
+    Math.floor(p.level / leveling.milestoneLevels) *
+      leveling.skillPointsPerMilestone
+  );
 }
 /** Each allocated tree node spends one Skill Point; your origin is free. */
 export function freeSkillPoints(p: Player) {
@@ -244,17 +259,19 @@ export function selectClass(p: Player, id: ClassId) {
 }
 /** EXP needed to leave `level`; at the level cap EXP stays capped at the last span. */
 export function xpToNext(level: number) {
-  return 50 * Math.min(level, 99);
+  return leveling.expPerLevel * Math.min(level, LEVEL_CAP);
 }
+/** The highest level. A rule, not a tuning number. */
+export const LEVEL_CAP = 99;
 export function addExperience(p: Player, amount: number) {
   p.xp += amount;
   let levels = 0;
-  while (p.level < 99 && p.xp >= xpToNext(p.level)) {
+  while (p.level < LEVEL_CAP && p.xp >= xpToNext(p.level)) {
     p.xp -= xpToNext(p.level);
     p.level++;
     levels++;
   }
-  if (p.level === 99) p.xp = Math.min(p.xp, 4950);
+  if (p.level === LEVEL_CAP) p.xp = Math.min(p.xp, xpToNext(LEVEL_CAP));
   syncStats(p);
   if (levels) {
     p.life = p.maxLife;

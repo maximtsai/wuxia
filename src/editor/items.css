@@ -1,0 +1,215 @@
+/* Item values: the read-only report (npm run items:report) and the editor
+   (items.html) share this sheet. */
+:root {
+  --bg: #f6f3ec;
+  --panel: #fffdf8;
+  --text: #23201a;
+  --muted: #776f62;
+  --line: #e2dbcc;
+  --accent: #8a5a1c;
+  --ok-bg: #e5f1df;
+  --ok: #2f5d1f;
+  --cheap-bg: #e2ecf7;
+  --cheap: #1f4a78;
+  --pricey-bg: #fbecd6;
+  --pricey: #7a4a0c;
+  --far-bg: #f7dcdc;
+  --far: #8a1f1f;
+  --edited: #fff3c4;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #1b1915;
+    --panel: #24211c;
+    --text: #ece6da;
+    --muted: #a39a8a;
+    --line: #3a352c;
+    --accent: #e3b56a;
+    --ok-bg: #26391f;
+    --ok: #b9e0a6;
+    --cheap-bg: #1f3044;
+    --cheap: #b5d2f2;
+    --pricey-bg: #3e2e17;
+    --pricey: #f1cf98;
+    --far-bg: #47201f;
+    --far: #f2b2b0;
+    --edited: #4a3f17;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  padding: 24px 16px 48px;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    15px/1.5 system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+}
+main {
+  max-width: 1180px;
+  margin: 0 auto;
+}
+h1 {
+  font-size: 24px;
+  margin: 0 0 4px;
+}
+h2 {
+  font-size: 18px;
+  margin: 32px 0 4px;
+}
+p {
+  margin: 0 0 10px;
+  color: var(--muted);
+}
+.formula {
+  font-size: 13px;
+  max-width: 900px;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 0;
+}
+.scroll {
+  overflow-x: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+}
+th,
+td {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+th {
+  text-align: left;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  background: var(--panel);
+}
+th:hover {
+  color: var(--text);
+}
+th.sorted::after {
+  content: ' ▲';
+}
+th.sorted.desc::after {
+  content: ' ▼';
+}
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+td.name {
+  font-weight: 600;
+}
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+.muted {
+  color: var(--muted);
+  font-size: 12px;
+}
+.tag {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.ok {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.cheap {
+  background: var(--cheap-bg);
+  color: var(--cheap);
+}
+.far-cheap,
+.far-pricey {
+  background: var(--far-bg);
+  color: var(--far);
+}
+.pricey {
+  background: var(--pricey-bg);
+  color: var(--pricey);
+}
+
+/* Editor only. */
+td input {
+  width: 64px;
+  padding: 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+td input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+}
+td input.edited {
+  background: var(--edited);
+  border-color: var(--accent);
+}
+td input:invalid {
+  border-color: var(--far);
+  color: var(--far);
+}
+.savebar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 10px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.savebar button {
+  padding: 6px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--panel);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.savebar button.secondary {
+  background: transparent;
+  color: var(--accent);
+}
+.savebar button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.savebar .status {
+  font-size: 13px;
+  color: var(--muted);
+}
+.savebar .status.error {
+  color: var(--far);
+}

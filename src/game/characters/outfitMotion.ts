@@ -20,8 +20,14 @@ export const FIDGET_PAUSE = {
   watch: [6, 7],
   // Not used: the smith hammers steadily (`hammerBlow`), not now and then.
   smith: [3, 4],
+  // An armoured guard shifts his staff, as the watchman does his spear.
+  armour: [7, 9],
   // The dealer tips the sword he rests on the floor, and sets it straight.
   dealer: [5, 6],
+  // The clerk writes a line every little while.
+  clerk: [2.5, 4],
+  // Not used: the mystic is always adrift (`mysticDrift`).
+  mystic: [5, 5],
   // The scribe writes a line every little while.
   scribe: [2.5, 4],
   // A seated figure with a habit (the swordsman and his leg).
@@ -42,6 +48,20 @@ export function hammerBlow(seconds: number) {
   if (t < 0.67) return -0.3 + 1.3 * ((t - 0.55) / 0.12) ** 2;
   if (t < 0.76) return 1;
   return 1 - ease((t - 0.76) / 0.24);
+}
+/**
+ * The floating mystic at `seconds`, never still: `lift` is how far he hangs
+ * off the floor in rig units, rising and sinking; `sway(k)` is a slow -1..1
+ * wave for whatever drifts around him, a different one for each `k`, so the
+ * silk and the charms never move in step.
+ */
+export function mysticDrift(seconds: number) {
+  return {
+    lift: 22 + 8 * Math.sin(seconds * 1.5),
+    sway: (k: number) =>
+      Math.sin(seconds * (0.9 + 0.23 * k) + k * 1.9) * 0.7 +
+      Math.sin(seconds * (1.7 + 0.11 * k) + k * 0.8) * 0.3,
+  };
 }
 /** Length of the swordsman's leg rub: slower than a fidget. */
 export const RUB_SECONDS = 2.6;

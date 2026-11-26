@@ -13,8 +13,14 @@ import {
   SWORDSMAN_GIFT,
   teaPrice,
   roomObjects,
+  SUPPER_PRICE,
+  SUPPER_TIP,
+  WATCH_POT,
+  watchBets,
 } from '../content/world';
 import { itemPrice, type ItemId } from '../content/catalog';
+import { DELIVERY_PAY } from '../content/balance';
+import { shops } from '../content/data/items.js';
 import { bagFull, giveItem, owns } from './progression';
 import type { Session } from './types';
 export function travelReason(s: Session, to: string): string | null {
@@ -97,7 +103,7 @@ export function delivery(s: Session) {
   if (s.world.room === 'library' && s.world.delivery) {
     s.world.delivery = false;
     s.world.deliveries++;
-    s.player.gold += 35;
+    s.player.gold += DELIVERY_PAY;
     return true;
   }
   return false;
@@ -151,6 +157,43 @@ export function tea(s: Session) {
   return true;
 }
 /**
+ * The Temple Guards' quest, one step per call, each only in the room of the
+ * people concerned (`watchSteps` in content/world.ts). Supper is asked for in
+ * their hall, bought at the Food Seller's and paid back on delivery; then
+ * each bet is taken in the hall once enough seals are broken, answered in the
+ * room of whoever knows, and settled back in the hall. The third pays out
+ * the pot.
+ */
+export function watch(s: Session) {
+  if (s.battle || !s.player.classId) return false;
+  const w = s.world,
+    p = s.player,
+    hall = w.room === 'statue';
+  if (w.watch === 'none' && hall) w.watch = 'hungry';
+  else if (w.watch === 'hungry' && w.room === 'potions') {
+    if (p.gold < SUPPER_PRICE) return false;
+    p.gold -= SUPPER_PRICE;
+    w.watch = 'supper';
+  } else if (w.watch === 'supper' && hall) {
+    p.gold += SUPPER_PRICE + SUPPER_TIP;
+    w.watch = 'fed';
+  } else {
+    const at = w.watch,
+      bet = watchBets.find(
+        (b) => b.ready === at || b.asked === at || b.known === at,
+      );
+    if (!bet) return false;
+    if (bet.ready === at && hall && w.cleared.human >= bet.seals)
+      w.watch = bet.asked;
+    else if (bet.asked === at && w.room === bet.room) w.watch = bet.known;
+    else if (bet.known === at && hall) {
+      w.watch = bet.done;
+      if (bet.done === 'settled') p.gold += WATCH_POT;
+    } else return false;
+  }
+  return true;
+}
+/**
  * The Resting Swordsman's sword, handed over once, in his room, when every
  * Human Gateway seal is broken. It goes into the inventory, not the hand.
  */
@@ -169,41 +212,11 @@ export function swordGift(s: Session) {
   return true;
 }
 /**
- * What each equipment seller sells, by their id, in shelf order: weapons,
- * shields, armour, then head gear. In the Master Forge the Forge-smith sells
- * iron and the Silk Hermit Qi gear.
+ * What each equipment seller sells, by their id, in shelf order (from
+ * `content/data/items.js`, which checks every id). In the Master Forge the
+ * Forge-smith sells iron and the Silk Hermit Qi gear.
  */
-export const shopStock: Readonly<Record<string, readonly ItemId[]>> = {
-  merchant: [
-    'earned',
-    'scholarFan',
-    'oakCudgel',
-    'swift',
-    'woodenShield',
-    'buckler',
-    'compositeShield',
-    'silkRobe',
-    'lamellarCoat',
-    'clothHeadband',
-  ],
-  smith: [
-    'tempered',
-    'focus',
-    'ironMace',
-    'shieldbreaker',
-    'towerShield',
-    'bronzeMirror',
-  ],
-  hermit: [
-    'willowStaff',
-    'spiritOrb',
-    'spiritWard',
-    'cloudRobe',
-    'silkHeadband',
-    'jadeCirclet',
-  ],
-  masterwork: ['masterwork', 'templeMaul', 'riftAegis'],
-};
+export const shopStock = shops as Readonly<Record<string, readonly ItemId[]>>;
 /**
  * The equipment seller being shopped with: `preferred` when they are in this
  * room (the one the player stands by), else the room's first seller.
