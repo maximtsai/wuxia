@@ -141,13 +141,9 @@ export function overworldHud(view: OverworldView): string {
     p.maxEnergy > 0 ? Math.max(0, Math.min(1, p.energy / p.maxEnergy)) : 0;
   const name = p.classId ? classes[p.classId].name : theme.player;
   // Points waiting to be spent make the portrait glow and open where they go.
-  const statsDue = p.classId ? Math.max(0, p.level - 1 - p.choices.length) : 0,
-    skillsDue = p.classId ? freeSkillPoints(p) : 0,
-    due = [
-      statsDue ? t('hud.statsDue', { count: statsDue }) : '',
-      skillsDue ? t('hud.skillsDue', { count: skillsDue }) : '',
-    ].filter(Boolean),
-    portraitOpens = !statsDue && skillsDue ? 'skills' : 'progression';
+  const skillsDue = freeSkillPoints(p),
+    due = skillsDue > 0 ? [t('hud.skillsDue', { count: skillsDue })] : [],
+    portraitOpens = due.length ? 'skills' : 'progression';
   const portraitDetail: CombatDetail = {
     name: t('hud.level', { name, level: p.level }),
     effect:

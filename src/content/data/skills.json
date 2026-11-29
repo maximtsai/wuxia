@@ -4,11 +4,10 @@
     "icon": "01",
     "cost": 15,
     "level": 1,
-    "requires": [],
     "kind": "physical",
     "target": "single",
     "hits": 1,
-    "power": 18,
+    "power": 21,
     "description": "A strong Strength-scaled strike."
   },
   "shuriken": {
@@ -16,11 +15,10 @@
     "icon": "02",
     "cost": 20,
     "level": 1,
-    "requires": [],
     "kind": "physical",
     "target": "all",
     "hits": 1,
-    "power": 10,
+    "power": 13,
     "description": "Strike every living enemy."
   },
   "doubleStrike": {
@@ -28,11 +26,10 @@
     "icon": "03",
     "cost": 20,
     "level": 1,
-    "requires": ["stab"],
     "kind": "physical",
     "target": "single",
     "hits": 2,
-    "power": 8,
+    "power": 11,
     "description": "Strike one enemy twice."
   },
   "speedStrike": {
@@ -40,11 +37,10 @@
     "icon": "04",
     "cost": 20,
     "level": 1,
-    "requires": ["stab"],
     "kind": "physical",
     "target": "single",
     "hits": 1,
-    "power": 14,
+    "power": 17,
     "description": "Damage scales with Speed instead of Strength."
   },
   "energyShot": {
@@ -52,11 +48,10 @@
     "icon": "05",
     "cost": 25,
     "level": 1,
-    "requires": ["shuriken"],
     "kind": "magic",
     "target": "single",
     "hits": 1,
-    "power": 24,
+    "power": 27,
     "description": "Qi damage, reduced by Qi Resistance."
   },
   "blastFire": {
@@ -64,11 +59,10 @@
     "icon": "06",
     "cost": 25,
     "level": 1,
-    "requires": ["shuriken"],
     "kind": "magic",
     "target": "all",
     "hits": 2,
-    "power": 5,
+    "power": 8,
     "effect": "burn",
     "description": "Hit all enemies twice and Burn for two of their turns."
   },
@@ -77,11 +71,10 @@
     "icon": "07",
     "cost": 20,
     "level": 1,
-    "requires": ["doubleStrike"],
     "kind": "physical",
     "target": "single",
     "hits": 1,
-    "power": 18,
+    "power": 21,
     "effect": "shield",
     "description": "Extra damage against shields."
   },
@@ -90,11 +83,10 @@
     "icon": "08",
     "cost": 1,
     "level": 5,
-    "requires": ["energyField"],
     "kind": "magic",
     "target": "all",
     "hits": 1,
-    "power": 0,
+    "power": 63,
     "effect": "manaBomb",
     "description": "Spend all remaining Qi to damage every enemy."
   },
@@ -103,7 +95,6 @@
     "icon": "09",
     "cost": 0,
     "level": 10,
-    "requires": ["innerStrength"],
     "kind": "physical",
     "target": "single",
     "hits": 1,
@@ -118,7 +109,6 @@
     "icon": "10",
     "cost": 30,
     "level": 10,
-    "requires": ["innerStrength"],
     "kind": "physical",
     "target": "single",
     "hits": 1,
@@ -133,11 +123,10 @@
     "icon": "11",
     "cost": 40,
     "level": 10,
-    "requires": ["shadowBlend", "manaBomb"],
     "kind": "magic",
     "target": "single",
     "hits": 1,
-    "power": 38,
+    "power": 41,
     "effect": "weaken",
     "description": "Damage and Weaken: target deals 25% less damage for two turns."
   },
@@ -146,11 +135,10 @@
     "icon": "12",
     "cost": 60,
     "level": 10,
-    "requires": ["blastFire", "heal"],
     "kind": "magic",
     "target": "single",
     "hits": 3,
-    "power": 16,
+    "power": 19,
     "description": "Three qi hits against a single enemy."
   },
   "execution": {
@@ -158,11 +146,10 @@
     "icon": "13",
     "cost": 70,
     "level": 15,
-    "requires": ["avenger", "split"],
     "kind": "physical",
     "target": "single",
     "hits": 4,
-    "power": 18,
+    "power": 21,
     "description": "Four physical hits against a single enemy."
   },
   "charge": {
@@ -170,37 +157,34 @@
     "icon": "14",
     "cost": 0,
     "level": 1,
-    "requires": ["energyShot"],
     "kind": "support",
     "target": "self",
     "hits": 0,
     "power": 25,
     "effect": "charge",
-    "description": "Restore 25 Qi per rank, up to maximum Qi."
+    "description": "Restores Qi up to your maximum."
   },
   "heal": {
     "name": "Heal",
     "icon": "15",
     "cost": 15,
     "level": 5,
-    "requires": ["charge"],
     "kind": "support",
     "target": "self",
     "hits": 0,
-    "power": 0,
+    "power": 25,
     "effect": "heal",
-    "description": "Restore Life. Heals more with each rank."
+    "description": "Restores a portion of your maximum Life."
   },
   "shadowReplicate": {
     "name": "Shadow Replicate",
     "icon": "16",
     "cost": 100,
     "level": 15,
-    "requires": ["shadowStrike"],
     "kind": "support",
     "target": "self",
     "hits": 0,
-    "power": 0,
+    "power": 3,
     "effect": "summon",
     "description": "Summon a shadow ally. It joins the fight next round, and enemies can attack it."
   },
@@ -209,35 +193,32 @@
     "icon": "P1",
     "cost": 0,
     "level": 1,
-    "requires": ["speedStrike"],
     "kind": "passive",
     "target": "self",
     "hits": 0,
     "power": 2,
-    "description": "Act sooner and land critical hits more often. +2 Speed per rank."
+    "description": "Adds 2 Speed."
   },
   "energyField": {
     "name": "Energy Field",
     "icon": "P2",
     "cost": 0,
     "level": 1,
-    "requires": ["energyShot"],
     "kind": "passive",
     "target": "self",
     "hits": 0,
     "power": 7,
-    "description": "Your Qi attacks hit harder with each rank. +7 base Qi attack power per rank."
+    "description": "Adds 7 base power to Qi attacks."
   },
   "innerStrength": {
     "name": "Inner Strength",
     "icon": "P3",
     "cost": 0,
     "level": 5,
-    "requires": ["verticalStrike"],
     "kind": "passive",
     "target": "self",
     "hits": 0,
     "power": 5,
-    "description": "Your physical attacks hit harder with each rank. +5 base physical attack power per rank."
+    "description": "Adds 5 base power to physical attacks."
   }
 }

@@ -572,76 +572,14 @@
 .potion-offer > strong {
   color: var(--text);
 }
-.offer-heading {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-.offer-heading .ui-sprite {
-  --sprite-size: 27px;
-}
-.offer-heading .item-icon,
-.equipped-summary .item-icon {
-  --sprite-size: 38px;
-}
 .item-icon {
   --sprite-size: 28px;
   margin-right: 7px;
-}
-.equipped-summary {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-.equipment-items > button {
-  text-align: left;
-}
-/* Item art, useful stats, prices and actions keep the same positions in shops. */
-.shop-intro {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  justify-content: space-between;
-  margin: 8px 0 15px;
-}
-.shop-intro p {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 15px;
 }
 .shop-wallet {
   flex: 0 0 auto;
   color: var(--gold);
   font-size: 18px;
-}
-.shop-row {
-  display: grid;
-  grid-template-columns: 42px minmax(0, 1fr) auto;
-  gap: 9px;
-  padding: 16px 0;
-  background: var(--ui-divider) top / 100% 2px no-repeat;
-  align-items: start;
-}
-.shop-row > .ui-sprite {
-  --sprite-size: 40px;
-  margin: 3px 0 0;
-}
-.shop-item-info {
-  min-width: 0;
-}
-.shop-item-info h3 {
-  margin: 0 0 5px;
-  font:
-    650 15px / 1.4 'Noto Sans',
-    sans-serif;
-  color: var(--text);
-}
-.shop-item-info p,
-.shop-item-info small {
-  margin: 4px 0;
-  color: var(--text-muted);
-  font-size: 12px;
-  line-height: 1.5;
 }
 .shop-stats {
   display: flex;
@@ -659,46 +597,6 @@
 .shop-stats .ico {
   --sprite-size: 16px;
   margin: 0;
-}
-.shop-stats .shop-improvement {
-  color: #b2c998;
-}
-.shop-item-info .shop-owned {
-  color: #d3bd8c;
-}
-.shop-purchase {
-  display: grid;
-  justify-items: end;
-  gap: 9px;
-  max-width: 112px;
-}
-.shop-purchase > strong {
-  font-weight: 600;
-  color: var(--gold);
-}
-.shop-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 4px;
-}
-#interface .shop-actions button {
-  padding: 6px 9px;
-  min-height: 34px;
-  font-size: 12px;
-}
-.shop-actions .ico {
-  display: none;
-}
-.shop-list + button {
-  margin-top: 12px;
-  width: 100%;
-}
-.world-modal.shop-modal {
-  width: 480px;
-  max-width: 46%;
-  top: 13%;
-  max-height: 81%;
 }
 #interface .target-button.selected {
   border-image-source: var(--ui-primary);
@@ -1227,16 +1125,18 @@
   gap: 10px;
   margin: 10px 0 14px;
 }
+/* The item fills most of the tile; its price sits along the bottom edge. */
 #interface .item-tiles > button.item-tile[data-command] {
   display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
   justify-items: center;
-  align-content: center;
-  gap: 4px;
+  align-items: center;
+  gap: 0;
   width: 84px;
   height: 84px;
   min-width: 0;
   min-height: 0;
-  padding: 6px;
+  padding: 3px 4px 4px;
   border-image-source: var(--ui-button);
   transition: transform 0.12s ease;
 }
@@ -1255,13 +1155,15 @@
   opacity: 0.75;
 }
 .item-tile .item-icon {
-  --sprite-size: 40px;
+  --sprite-size: 56px;
+  margin: 0;
 }
 .item-tile .tile-price {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 16px;
+  font-size: 15px;
+  line-height: 1;
   color: var(--gold);
 }
 .item-tile .tile-price .ico {
@@ -1448,8 +1350,13 @@
   opacity: 0.45;
   filter: grayscale(0.6);
 }
+/* The item fills its slot: larger in the equipment slots than in the bag. */
 .gear-slot .item-icon {
-  --sprite-size: 42px;
+  --sprite-size: 50px;
+  margin: 0;
+}
+.gear-doll .gear-slot .item-icon {
+  --sprite-size: 58px;
 }
 .gear-slot .slot-ghost {
   opacity: 0.16;
@@ -1492,6 +1399,20 @@
 .gear-panel.is-selling button.gear-slot[data-gear-item] {
   cursor: pointer;
   border-color: #c9a45a;
+}
+/* An item on its way between slots, or into the shop's coin slot. */
+.gear-flight {
+  position: fixed;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  transform-origin: center;
+  filter: drop-shadow(0 8px 10px #000a);
+}
+.gear-flight .ui-sprite {
+  --sprite-size: var(--flight-size);
+  margin: 0;
 }
 .gear-ghost {
   position: fixed;

@@ -22,19 +22,21 @@ Every development tool (balance simulator, jump links, screenshots, rig
 workshop, editor) is listed in [docs/tools.md](docs/tools.md).
 
 Choose a class and travel up to Provision Hall, then left to Human Gateway.
-Open **Encounters / Training** at a portal or in the Training Yard. **Skill Tree** (shown
-bottom right while points are unspent, otherwise in the ☰ options menu) opens the
-shared skill tree, where connected nodes and technique
-ranks spend the same Skill Points; **Character** offers stat choices (and respec previews at the Mentor upstairs). Select an
-action and target, then confirm. All 16 active skills stay visible as temporary
-prototype content; prerequisites determine availability. Basic Attack restores 10
+Open **Encounters / Training** at a portal or in the Training Yard. You earn your
+first Skill Point at level 2. Open **Skill Tree** from the glowing HUD portrait or the ☰ menu
+to unlock connected nodes and techniques. Stats grow automatically as you level
+up. **Character** shows your stats and offers a respec preview at the upstairs
+Mentor. Choose a target and use a learned action. Basic Attack restores 10
 Qi after resolving. Tab/Enter activates controls, keys 1–9 select skills, and
 Escape closes menus or pauses. E interacts with a nearby object; otherwise it
 enters a nearby doorway when its approach hint appears, if unlocked.
 Hiding the tab or minimising pauses until explicitly resumed; clicking outside the window does not.
 
 Each class starts with one draught of its own. Draughts you buy are kept; you carry two at a time and swap them at the seller. Bottles refill after gate fights;
-training does not refill them. The Keeper restores Life and Qi; food restores Energy. Save at the meditating monk; the game also autosaves to one
+training does not refill them. Quick Draught lets the first drink in each fight
+keep your turn. After a gate defeat, **Retry prepared** restores your entry
+resources and supplies without charging Energy again. The Keeper restores Life
+and Qi. Food restores Energy. Save at the meditating monk. The game also autosaves to one
 separate slot after each won encounter. Saves from older builds are not
 converted; the next save replaces them.
 

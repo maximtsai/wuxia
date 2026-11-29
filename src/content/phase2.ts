@@ -1,15 +1,10 @@
 import { campaign } from './world';
-import {
-  enemyTypes,
-  typeForRole,
-  type EnemyType,
-  type EnemyTypeId,
-} from './enemies';
+import { enemyTypes, type EnemyType, type EnemyTypeId } from './enemies';
+import { trainingFighters, trainingFights } from './data/enemies.js';
 import rawSkills from './data/skills.json' with { type: 'json' };
 import { validateSkillData, type ClassId, type Skill } from './schema';
 import type { ItemId, PotionId } from './catalog';
 export type { ClassId, Skill } from './schema';
-export type StatChoice = 'strength' | 'speed' | 'life' | 'mana';
 export const classes = {
   balanced: {
     name: 'Wanderer',
@@ -21,8 +16,6 @@ export const classes = {
     magic: 2,
     defense: 3,
     magicDefense: 2,
-    growth: { strength: 2, speed: 2, life: 10, mana: 10 },
-    starter: 'shuriken',
     potion: 'balance',
   },
   warrior: {
@@ -35,8 +28,6 @@ export const classes = {
     magic: 0,
     defense: 5,
     magicDefense: 0,
-    growth: { strength: 3, speed: 1, life: 15, mana: 5 },
-    starter: 'stab',
     potion: 'vigor',
   },
   caster: {
@@ -49,8 +40,6 @@ export const classes = {
     magic: 5,
     defense: 0,
     magicDefense: 5,
-    growth: { strength: 1, speed: 2, life: 10, mana: 15 },
-    starter: 'charge',
     potion: 'qi',
   },
   shadow: {
@@ -63,8 +52,6 @@ export const classes = {
     magic: 3,
     defense: 2,
     magicDefense: 2,
-    growth: { strength: 1, speed: 3, life: 10, mana: 10 },
-    starter: 'shadowBlend',
     potion: 'acceleration',
   },
 } as const satisfies Record<
@@ -107,78 +94,64 @@ export interface EncounterDefinition {
   /** Equipment given on the first clear (boss stages). */
   reward?: ItemId;
 }
-const enemy = (
-  name: string,
-  life: number,
-  speed: number,
-  damage: number,
-  behavior: EnemyDefinition['behavior'] = 'striker',
-  shield = 0,
-): EnemyDefinition => ({
-  name,
-  life,
-  mana: 40,
-  speed,
-  damage,
-  defense: 2,
-  magicDefense: 2,
-  shield,
-  behavior,
-  type: typeForRole[behavior],
-});
+/** A hand-made fight's fighters, from `data/enemies.js`. */
+const fight = (id: keyof typeof trainingFights): EnemyDefinition[] =>
+  trainingFights[id].map((fighter) => {
+    const f = trainingFighters[fighter as keyof typeof trainingFighters];
+    return {
+      name: f.name,
+      type: f.type as EnemyTypeId,
+      behavior: enemyTypes[f.type as EnemyTypeId].role,
+      life: f.life,
+      mana: f.qi,
+      speed: f.speed,
+      damage: f.damage,
+      defense: f.physicalDefense,
+      magicDefense: f.qiResistance,
+      shield: f.shield,
+    };
+  });
 export const encounters: Record<string, EncounterDefinition> = {
   ...campaign,
   practice: {
     name: 'Practice duel',
     level: 1,
-    enemies: [enemy('Sentinel', 58, 8, 9)],
+    enemies: fight('practice'),
     xp: 30,
     gold: 12,
   },
   pair: {
     name: 'Shielded pair',
     level: 3,
-    enemies: [
-      enemy('Guard', 105, 14, 15, 'striker', 40),
-      enemy('Scout', 85, 21, 12),
-    ],
+    enemies: fight('pair'),
     xp: 100,
     gold: 24,
   },
   adepts: {
     name: 'Arcane duo',
     level: 7,
-    enemies: [
-      enemy('Invoker', 170, 23, 24, 'caster', 45),
-      enemy('Mender', 150, 18, 16, 'healer', 30),
-    ],
+    enemies: fight('adepts'),
     xp: 240,
     gold: 40,
   },
   veterans: {
     name: 'Veteran challenge',
     level: 12,
-    enemies: [
-      enemy('Champion', 330, 31, 38, 'striker', 110),
-      enemy('Hexer', 260, 29, 30, 'caster', 80),
-    ],
+    enemies: fight('veterans'),
     xp: 450,
     gold: 60,
   },
   mastery: {
     name: 'Mastery trial',
     level: 15,
-    enemies: [
-      enemy('Warden', 500, 40, 48, 'striker', 170),
-      enemy('Oracle', 390, 35, 34, 'healer', 120),
-    ],
+    enemies: fight('mastery'),
     xp: 700,
     gold: 90,
   },
   basicWard: {
     name: 'Basic Training',
     level: 1,
-    enemies: [enemy('Basic Ward', 80, 15, 7, 'ward', 300)],
+    enemies: fight('basicWard'),
     xp: 0,
     gold: 0,
     training: { cost: 2, xp: 3 },
@@ -186,7 +159,7 @@ export const encounters: Record<string, EncounterDefinition> = {
   ward: {
     name: 'Training',
     level: 5,
-    enemies: [enemy('Training Ward', 180, 30, 14, 'ward', 500)],
+    enemies: fight('ward'),
     xp: 0,
     gold: 0,
     training: { cost: 3, xp: 5 },
@@ -194,7 +167,7 @@ export const encounters: Record<string, EncounterDefinition> = {
   advancedWard: {
     name: 'Advanced Training',
     level: 10,
-    enemies: [enemy('Advanced Ward', 300, 40, 23, 'ward', 700)],
+    enemies: fight('advancedWard'),
     xp: 0,
     gold: 0,
     training: { cost: 10, xp: 20 },
@@ -208,9 +181,6 @@ export function validateContent() {
     );
   if (activeSkills.length !== 16 || passiveSkills.length !== 3)
     throw new Error('Invalid roster');
-  for (const c of Object.values(classes))
-    if (!Object.hasOwn(skills, c.starter))
-      throw new Error('Unknown skill ' + c.starter);
   // Combat lays out one to three enemies (see game/battleLayout.ts).
   for (const e of Object.values(encounters))
     if (e.enemies.length < 1 || e.enemies.length > 3)

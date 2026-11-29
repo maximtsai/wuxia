@@ -110,5 +110,58 @@ full mechanics and [writing style](docs/writing-style.md) for player-facing copy
     unless the thing is about combat and exact damage or mechanics are what the
     player needs to decide.
 
+12. **Tune difficulty from players, not the simulator.** The balance simulator
+    plays like a perfect player who never hesitates, so use it to compare
+    changes, never to set the final numbers: those come from watching someone
+    new play their first session with nobody helping. Keep something tight at
+    every stage. If every fight is safe and every price affordable, there is
+    nothing left to decide, and a shop becomes a checklist.
+
+13. **Answer every refused press with a reason.** A locked door, an item the
+    player cannot afford or is too weak to wear, a full bag, too little Energy:
+    each answers at once, where the player is looking, with the refusal sound
+    and a few words saying what would make it work ("Needs 18 Strength",
+    "Bag full"). Silence reads as a misclick, and one generic line for every
+    case gives no reason.
+
+14. **Give each choice its own identity.** Every class, seller, enemy type and
+    kind of gear is one idea a player can name, with every part of it serving
+    that idea and nothing another option already owns. No option is always
+    best: two reasonable players should pick differently, and it should matter
+    later.
+
+15. **Let things travel instead of appearing.** Whatever is won, bought, sold
+    or moved goes from where it was to where it is kept, so the eye can follow
+    it: a draught flies to its slot, gear to its bag slot, gold to the purse.
+    What is earned counts up as it lands; what is spent leaves at once.
+
+16. **Spend emphasis only where action is needed.** The HUD and the room stay
+    plain at rest. A glow, pulse or bright edge means "act on this", like the
+    portrait glowing while points wait to be spent, and goes away once that is
+    done. If everything stands out, nothing does.
+
+17. **Give big moments a beat.** A boss arriving, the blow that ends a fight
+    and a defeat each get a warning or a pause before the result, so the
+    player sees what caused it. A win can take its time; a defeat gets one
+    short beat that shows its cause, then play goes on.
+
+18. **Frame limits as earned; let penalties follow mistakes.** Players feel a
+    loss about twice as much as an equal gain, so a limit on ordinary play is
+    stated as what is left to earn or a bonus that runs out, not as something
+    blocked or taken. A penalty is fine when it is the clearly communicated
+    consequence of a poor choice, like losing a fight: the player should see
+    what caused it and what it costs, as defeat leaves you at 1 Life and
+    walking slowly until you recover.
+
+Two rules hold for any fix:
+
+- **Readable from the screen.** A rule the player cannot see is not a fix: no
+  hidden bonuses, and nothing that needs a new paragraph of explanation to
+  work. Prefer signs the game already uses (an icon, a counter, a bar). A few
+  words on the thing itself at the moment they matter, such as a refusal's
+  reason, are fine; optional detail goes in a hover or tap box.
+- **Consistent.** The same sign means the same thing everywhere, and no object
+  is an exception to a rule the player has already learned.
+
 Balance values remain provisional. The current full-recovery fee is 5 gold;
 the fee can change without changing the affordability waiver or unlimited use.

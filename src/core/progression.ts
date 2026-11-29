@@ -4,7 +4,6 @@ import {
   type ClassId,
   type Skill,
   type SkillId,
-  type StatChoice,
 } from '../content/phase2';
 import { treeIndex, type TreeNodeId } from '../content/tree';
 import type { TreeIndex } from '../content/schema';
@@ -33,9 +32,6 @@ import {
 } from './tree/allocation';
 import { applyTreeStat, treeModifiers } from './tree/effects';
 import { leveling } from '../content/balance';
-export function starter(p: Player): SkillId {
-  return classes[p.classId ?? 'balanced'].starter;
-}
 /**
  * Your Physical Defense or Qi Resistance: class, tree nodes, then worn armour
  * and head gear. It protects only your Life; a shield has its own defense,
@@ -86,33 +82,18 @@ export function syncStats(p: Player, index: TreeIndex = treeIndex) {
     tree = treeModifiers(p.tree, index),
     // Worn shields, armour and head gear may add stats.
     extra = gearBonus(p);
-  const count = (id: StatChoice) => p.choices.filter((v) => v === id).length;
-  p.strength = applyTreeStat(
-    tree,
-    'strength',
-    c.strength + bonus + count('strength') * c.growth.strength,
-  );
-  p.speed = applyTreeStat(
-    tree,
-    'speed',
-    c.speed + bonus + count('speed') * c.growth.speed + (extra.speed ?? 0),
-  );
+  p.strength = applyTreeStat(tree, 'strength', c.strength + bonus);
+  p.speed = applyTreeStat(tree, 'speed', c.speed + bonus + (extra.speed ?? 0));
   p.maxLife = applyTreeStat(
     tree,
     'maxLife',
-    c.life +
-      (p.level - 1) * leveling.lifePerLevel +
-      count('life') * c.growth.life +
-      (extra.maxLife ?? 0),
+    c.life + (p.level - 1) * leveling.lifePerLevel + (extra.maxLife ?? 0),
     1,
   );
   p.maxMana = applyTreeStat(
     tree,
     'maxMana',
-    c.mana +
-      (p.level - 1) * leveling.qiPerLevel +
-      count('mana') * c.growth.mana +
-      (extra.maxMana ?? 0),
+    c.mana + (p.level - 1) * leveling.qiPerLevel + (extra.maxMana ?? 0),
   );
   p.maxEnergy = applyTreeStat(
     tree,
@@ -121,9 +102,8 @@ export function syncStats(p: Player, index: TreeIndex = treeIndex) {
     1,
   );
 }
-/** A technique's rank: the highest granted by your origin and allocated tree nodes. */
-export function skillRank(p: Player, id: SkillId, index = treeIndex) {
-  return treeModifiers(p.tree, index).grantedRanks[id] ?? 0;
+export function hasSkill(p: Player, id: SkillId, index = treeIndex) {
+  return treeModifiers(p.tree, index).grantedSkills.has(id);
 }
 /** Skill definition with tree modifiers applied to cost, power, and hits. */
 export function effectiveSkill(
@@ -151,9 +131,13 @@ export function effectiveSkill(
   };
 }
 export function effectiveSpeed(p: Player) {
-  return p.speed + skillRank(p, 'shadowBlend') * 2;
+  return (
+    p.speed +
+    (hasSkill(p, 'shadowBlend') ? effectiveSkill(p, 'shadowBlend').power : 0)
+  );
 }
 export function earnedSkillPoints(p: Player) {
+  if (!p.classId) return 0;
   return (
     (p.level - 1) * leveling.skillPointsPerLevel +
     Math.floor(p.level / leveling.milestoneLevels) *
@@ -162,7 +146,7 @@ export function earnedSkillPoints(p: Player) {
 }
 /** Each allocated tree node spends one Skill Point; your origin is free. */
 export function freeSkillPoints(p: Player) {
-  return earnedSkillPoints(p) - (p.tree?.allocated?.length ?? 0);
+  return earnedSkillPoints(p) - p.tree.allocated.length;
 }
 /** Why a tree node cannot be allocated right now, or null when it can. */
 export function treeNodeReason(p: Player, id: TreeNodeId): string | null {
@@ -182,21 +166,12 @@ export function treeNodeReason(p: Player, id: TreeNodeId): string | null {
   if (freeSkillPoints(p) < 1) return 'No Skill Points';
   return null;
 }
-/**
- * The node you buy to learn a technique: its lowest-rank grant outside an
- * origin. A class starter comes free with its own origin; other classes learn
- * it from the rank II node beside that origin.
- */
 export function techniqueNode(skill: SkillId) {
-  const rank = (n: (typeof treeIndex.nodes)[number]) =>
-    Math.min(
-      ...n.effects.map((e) =>
-        e.type === 'grantSkill' && e.skill === skill ? e.rank : Infinity,
-      ),
-    );
-  return treeIndex.nodes
-    .filter((n) => n.kind !== 'origin' && rank(n) < Infinity)
-    .sort((a, b) => rank(a) - rank(b))[0]?.id as TreeNodeId | undefined;
+  return treeIndex.nodes.find((node) =>
+    node.effects.some(
+      (effect) => effect.type === 'grantSkill' && effect.skill === skill,
+    ),
+  )?.id as TreeNodeId | undefined;
 }
 /**
  * The unbought nodes on the shortest path from your origin to `goal`, in the
@@ -228,16 +203,6 @@ export function allocateNode(p: Player, id: TreeNodeId) {
   p.life = Math.min(p.life, p.maxLife);
   p.mana = Math.min(p.mana, p.maxMana);
   p.energy = Math.min(p.energy, p.maxEnergy);
-  return true;
-}
-export function chooseStat(p: Player, id: StatChoice) {
-  if (
-    !['strength', 'speed', 'life', 'mana'].includes(id) ||
-    p.choices.length >= p.level - 1
-  )
-    return false;
-  p.choices.push(id);
-  syncStats(p);
   return true;
 }
 export function selectClass(p: Player, id: ClassId) {
@@ -281,38 +246,29 @@ export function addExperience(p: Player, amount: number) {
   return levels;
 }
 export function respecPreview(p: Player) {
-  const preview = {
+  const preview: Player = {
     ...p,
-    choices: [],
+    bag: [...p.bag],
     tree: { origin: p.tree.origin, allocated: [], masteries: {} },
-  } as Player;
+  };
   syncStats(preview);
+  dropTooHeavy(preview);
   return {
     price: p.level,
     strength: preview.strength,
     speed: preview.speed,
     maxLife: preview.maxLife,
     maxMana: preview.maxMana,
-    statPoints: p.level - 1,
     skillPoints: earnedSkillPoints(p),
     treeNodes: p.tree.allocated.length,
     /** Worn items the lower Strength would take off. */
-    unequip: worn(p).filter(
-      (id) =>
-        p.strength >= itemStrength(id) && preview.strength < itemStrength(id),
-    ),
+    unequip: preview.bag.slice(p.bag.length),
   };
 }
 export function respec(p: Player) {
   const v = respecPreview(p);
-  if (
-    !p.classId ||
-    (!p.choices.length && !p.tree.allocated.length) ||
-    p.gold < v.price
-  )
-    return false;
+  if (!p.classId || !p.tree.allocated.length || p.gold < v.price) return false;
   p.gold -= v.price;
-  p.choices = [];
   resetTreeProgress(p.tree);
   syncStats(p);
   p.life = Math.min(p.life, p.maxLife);

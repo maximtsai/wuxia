@@ -1,5 +1,5 @@
 import { classes, type CombatAction, type Skill } from '../../content/phase2';
-import { effectiveSpeed, heldWeapon, skillRank } from '../progression';
+import { effectiveSkill, effectiveSpeed, heldWeapon } from '../progression';
 import { applyTreeStat, treeModifiers } from '../tree/effects';
 import type { Player } from '../types';
 
@@ -15,11 +15,10 @@ export const basicAttack: Skill = {
   icon: 'A',
   cost: 0,
   level: 1,
-  requires: [],
   kind: 'physical',
   target: 'single',
   hits: 1,
-  power: 7,
+  power: 10,
   description: '',
 };
 
@@ -28,7 +27,6 @@ export function calculateActionPower(
   player: Player,
   skill: Skill,
   id: CombatAction,
-  rank: number,
   manaBeforeCost: number,
   target?: { life: number },
 ) {
@@ -39,16 +37,19 @@ export function calculateActionPower(
     qi = skill.kind === 'magic';
   let power =
     skill.power +
-    rank * 3 +
     // The weapon's flat damage for this kind of attack.
     (qi ? weapon.qi : weapon.physical) +
     (skill.kind === 'magic'
       ? characterClass.magic +
-        skillRank(player, 'energyField') * 7 +
+        (tree.grantedSkills.has('energyField')
+          ? effectiveSkill(player, 'energyField').power
+          : 0) +
         applyTreeStat(tree, 'qiPower', 0)
       : player.strength * 0.6 +
         characterClass.physical +
-        skillRank(player, 'innerStrength') * 5 +
+        (tree.grantedSkills.has('innerStrength')
+          ? effectiveSkill(player, 'innerStrength').power
+          : 0) +
         applyTreeStat(tree, 'physicalPower', 0));
   if (id === 'speedStrike')
     power += effectiveSpeed(player) - player.strength * 0.6;
@@ -57,8 +58,7 @@ export function calculateActionPower(
   if (skill.effect === 'avenger')
     power = (player.maxLife - player.life) * percent;
   if (skill.effect === 'enemyLife') power = (target?.life ?? 0) * percent;
-  if (skill.effect === 'manaBomb')
-    power = manaBeforeCost * (0.55 + 0.08 * rank);
+  if (skill.effect === 'manaBomb') power = (manaBeforeCost * skill.power) / 100;
   // Then the weapon's scaling: a % bonus on the attack's total damage.
   return power * (1 + (qi ? weapon.qiScaling : weapon.physicalScaling) / 100);
 }

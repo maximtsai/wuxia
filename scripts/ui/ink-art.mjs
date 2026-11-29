@@ -1,5 +1,6 @@
 /** Vector UI masters and generated dish entries; no text is baked into the art. */
 import {
+  bossRiftItemArtwork,
   emptyBottle,
   forgeItemArtwork,
   merchantItemArtwork,
@@ -160,13 +161,8 @@ for (const [name, svg] of Object.entries(glyphs))
 
 // Large, distinct silhouettes keep item identification useful at shop size.
 const itemShapes = {
-  masterwork: `<path d="m7 15 9-12 6-2-2 6-10 12Z" fill="#f0e8ce"/><path d="m12 12 7-8" stroke="#bd5b49" stroke-width="1.8"/><path d="m5 13 8 7M2 23l6-7" stroke="#e3c16e" stroke-width="3"/><path d="m3 21 3-3" stroke="#bd5b49" stroke-width="3"/>`,
-  // Boss rewards.
-  captainSabre: `<path d="M5 17C12 14 18 9 21 2c2 7-3 13-12 17Z" fill="#d9dccf"/><path d="m4 15 6 6" stroke="#c9634d" stroke-width="3"/><path d="M2 23l4-5" stroke="#8a5a34" stroke-width="2.6"/><circle cx="3" cy="22" r="1.6" fill="#e3c16e"/>`,
-  sealCutter: `<path d="m7 16 10-13 5-1-1 5-11 11Z" fill="#e9e3cf"/><path d="m9 14 9-10" stroke="#bd5b49" stroke-width="1.6"/><path d="m4 13 8 8" stroke="#2f2a22" stroke-width="3"/><path d="M2 23l5-6" stroke="#bd5b49" stroke-width="2.6"/><path d="m4 14 2-2M10 20l2-2" stroke="#e3c16e" stroke-width="2"/>`,
   // The Resting Swordsman's sword, still in its sheath as it lay on his mat.
   swordsmanBlade: `<path d="M20.5 3.5 9 15.5" stroke="#8a5f3c" stroke-width="4.6" stroke-linecap="round"/><path d="m21.6 2.4-2.4 2.5" stroke="#e3c16e" stroke-width="4.8" stroke-linecap="round"/><path d="m12.4 12-1.6 1.7" stroke="#e3c16e" stroke-width="4.8"/><path d="m5.2 12.6 6.2 6.2" stroke="#e3c16e" stroke-width="2.6" stroke-linecap="round"/><path d="M7.6 16.4 3.4 21" stroke="#bd5b49" stroke-width="3.2"/><circle cx="2.9" cy="21.6" r="1.9" fill="#e3c16e"/>`,
-  templeMaul: `<path d="M5 22 13 10" stroke="#5c4330" stroke-width="2.8" stroke-linecap="round"/><path d="M9 4.5 16 1l6 9-7 3.5Z" fill="#9aa0a0" stroke="#e3c16e" stroke-width="1.8"/><path d="m12 5 6 8" stroke="#5d6363" stroke-width="1.4"/>`,
   // A folding fan held open: paper between thin ribs, a pivot at the base.
   // A splitting axe: a broad bearded head on a long haft, a spike behind.
   // A round bronze mirror-shield: polished face, a ring of studs, a glint.
@@ -182,9 +178,6 @@ const itemShapes = {
   talismanBrush: `<path d="M5 21 16.5 7.5" stroke="#5c4330" stroke-width="2.4" stroke-linecap="round"/><path d="m16.5 7.5 2-2.4c1.6-1.4 3.4-.4 3 1.2-.4 1.8-2.4 3-4.4 2.6Z" fill="#2b2620" stroke="#e8e0cc" stroke-width="1"/><path d="M3 9.5h5.6v9H3Z" fill="#e8c65a" stroke="#8a5f3c" stroke-width="1" transform="rotate(-14 5.8 14)"/><path d="M4.6 12.2h2.6M4.4 14.6h2.4" stroke="#b6473c" stroke-width="1.2" transform="rotate(-14 5.8 14)"/>`,
   silkVeil: `<path d="M12 2c5 2 8 2 9 2v8c0 5-4 9-9 10-5-1-9-5-9-10V4c1 0 4 0 9-2Z" fill="#8b7cc4" stroke="#ece6fb" stroke-width="1.6"/><path d="M5 7c3 2 11 2 14 0M5 11c3 2 11 2 14 0M6 15c3 2 9 2 12 0" fill="none" stroke="#d8d0f2" stroke-width="1"/><circle cx="12" cy="10" r="2.4" fill="#e9f0fb" stroke="#6f5aa8" stroke-width="1"/>`,
   craneMantle: `<path d="M7 3h10l4 6-3 2-1-2v12H7V9L6 11 3 9Z" fill="#e9eef0" stroke="#5b6670" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 12c2 1 6 1 8 0M8 15.5c2 1 6 1 8 0M8 19c2 1 6 1 8 0" fill="none" stroke="#9aa6ad" stroke-width="1.1"/><path d="M10 3c.6 2 3.4 2 4 0" fill="none" stroke="#b6473c" stroke-width="1.6"/>`,
-  ironShield: `<path d="M12 2 21 5v7c0 6-4 9-9 11-5-2-9-5-9-11V5Z" fill="#8b9294" stroke="#d9dcd2" stroke-width="2"/><path d="M12 5v15M6 10h12" stroke="#4c5254" stroke-width="2"/><circle cx="12" cy="10" r="2.2" fill="#c9cfc7"/>`,
-  jadeShield: `<circle cx="12" cy="12" r="10" fill="#5f9e7d" stroke="#e3c16e" stroke-width="2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#cfe8d4" stroke-width="1.6"/><path d="M12 6.5v11M6.5 12h11" stroke="#2f5a45" stroke-width="1.4"/><circle cx="12" cy="12" r="1.6" fill="#f0e2b0"/>`,
-  riftAegis: `<path d="M12 2 21 7l-2 10-7 5-7-5L3 7Z" fill="#6a4f93" stroke="#d8c6f2" stroke-width="2"/><path d="m12 5 5 4-2 7-3 2-3-2-2-7Z" fill="#b99ee6" stroke="#f1e8ff" stroke-width="1"/><path d="M12 8v7" stroke="#f1e8ff" stroke-width="1.4"/>`,
 };
 const shieldArt = new Set([
   'silkRobe',
@@ -195,9 +188,6 @@ const shieldArt = new Set([
   'jadeCirclet',
   'silkVeil',
   'craneMantle',
-  'ironShield',
-  'riftAegis',
-  'jadeShield',
 ]);
 // Frame names are kebab-case: ironShield → equipment-iron-shield.
 const kebab = (id) => id.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
@@ -261,5 +251,6 @@ export default [
   ...potionArtwork,
   ...merchantItemArtwork,
   ...forgeItemArtwork,
+  ...bossRiftItemArtwork,
   ...serviceArtwork,
 ];

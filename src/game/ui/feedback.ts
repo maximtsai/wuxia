@@ -11,6 +11,8 @@ const TONE: Record<Tone, string> = {
   loss: '#d98b5f',
   deny: '#e0574a',
 };
+/** How long a boss's entrance holds the fight. */
+export const BOSS_BEAT_MS = 1700;
 const reduced = () =>
   document.documentElement.classList.contains('reduced-motion') ||
   matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -232,6 +234,41 @@ export class Feedback {
       duration: 260,
       easing: 'ease-out',
     }).onfinish = () => el.remove();
+  }
+  /**
+   * A boss's entrance: its name on a dark band across the field, held long
+   * enough to read before anyone moves (rule 17 of gamedesign.md).
+   */
+  bossBanner(stage: Element | null, label: string, name: string) {
+    if (!stage) return;
+    this.layer.querySelector('.fx-boss')?.remove();
+    const r = stage.getBoundingClientRect();
+    const el = this.add('fx-boss', null);
+    el.innerHTML = `<small></small><strong></strong>`;
+    el.querySelector('small')!.textContent = label;
+    el.querySelector('strong')!.textContent = name;
+    Object.assign(el.style, {
+      left: `${r.left}px`,
+      top: `${r.top + r.height * 0.36}px`,
+      width: `${r.width}px`,
+      fontSize: `${Math.max(18, Math.min(46, r.width * 0.03))}px`,
+    });
+    el.animate(
+      reduced()
+        ? [
+            { opacity: 0 },
+            { opacity: 1, offset: 0.1 },
+            { opacity: 1, offset: 0.85 },
+            { opacity: 0 },
+          ]
+        : [
+            { opacity: 0, transform: 'scaleY(0.2)' },
+            { opacity: 1, transform: 'scaleY(1)', offset: 0.12 },
+            { opacity: 1, transform: 'scaleY(1)', offset: 0.82 },
+            { opacity: 0, transform: 'scaleY(0.6)' },
+          ],
+      { duration: BOSS_BEAT_MS, easing: 'ease-out' },
+    ).onfinish = () => el.remove();
   }
   /** The room's name on a plaque at the top of the stage, briefly. */
   banner(stage: Element | null, text: string) {

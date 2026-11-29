@@ -58,6 +58,38 @@
   position: fixed;
   background: radial-gradient(ellipse at 30% 50%, #1b140e 0%, #0d0a07 100%);
 }
+/* A boss's entrance: a dark band across the field with its name. */
+.fx-boss {
+  position: fixed;
+  display: grid;
+  justify-items: center;
+  gap: 0.1em;
+  padding: 0.45em 0 0.55em;
+  background: linear-gradient(
+    90deg,
+    #0000,
+    #1a0807e6 18%,
+    #1a0807e6 82%,
+    #0000
+  );
+  border-block: 2px solid #b8473b;
+  color: #f6e7cf;
+  font-family: 'Marcellus', Georgia, serif;
+  text-shadow: 0 2px 6px #000c;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: center;
+}
+.fx-boss small {
+  color: #f0645a;
+  font-size: 0.45em;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+}
+.fx-boss strong {
+  font-weight: 400;
+  letter-spacing: 0.04em;
+}
 .fx-banner {
   position: fixed;
   translate: none;

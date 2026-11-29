@@ -92,10 +92,6 @@ export const weaponFrames = {
   talismanBrush: 'weapon-talisman-brush',
 } as const satisfies Record<WeaponId, string>;
 
-export function weaponIcon(id: WeaponId) {
-  return sprite(weaponFrames[id], 'item-icon');
-}
-
 export const shieldFrames = {
   woodenShield: 'equipment-wooden-shield',
   buckler: 'equipment-buckler',

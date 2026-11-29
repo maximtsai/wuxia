@@ -23,10 +23,13 @@ if (!target || args.includes('--help')) {
   --runs <n>       fights per row (default 300)
   --potions <0-1>  drink a potion below this share of Life (default: never)
   --seed <n>       random seed (default 1)
+  --gear none      fight with the Old knife only (default: the best gear the
+                   shops sold by then, from the gold of every earlier stage)
+  --show-gear      list what each row's player wore
 
-Play style: menders first, then the weakest enemy; the class's starting
-skill when it can be used, otherwise Attack. Stat picks are spread evenly and
-no other skills are learned, so treat results as relative, not absolute.`);
+Play style: menders first, then the weakest enemy. Each class allocates its
+skill tree and chooses from the actions it can use. Results help compare builds
+and tuning changes.`);
   process.exit(target ? 0 : 1);
 }
 
@@ -39,6 +42,7 @@ const common = {
   runs: Number(flag('runs', 300)),
   potionBelow: Number(flag('potions', 0)),
   seed: Number(flag('seed', 1)),
+  gear: flag('gear') !== 'none',
 };
 const rows = [];
 for (const classId of classIds) {
@@ -79,4 +83,9 @@ const widths = table[0].map((_, c) =>
 );
 for (const row of table)
   console.log(row.map((cell, c) => cell.padEnd(widths[c])).join('  '));
-console.log(`\n${common.runs} fights per row, seed ${common.seed}.`);
+if (args.includes('--show-gear'))
+  for (const r of rows)
+    console.log(`${r.stage} ${r.classId}: ${r.gear.join(', ') || 'nothing'}`);
+console.log(
+  `\n${common.runs} fights per row, seed ${common.seed}, ${common.gear ? 'shop gear' : 'no gear'}.`,
+);

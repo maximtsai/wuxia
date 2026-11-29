@@ -1,9 +1,15 @@
 import { icon, itemIcon, type IconKind } from '../icons';
 import { bottleDock } from '../bottleDock';
 import { gearPanel } from './gear';
+import { t } from '../../text';
 import { goldAmount } from './currency';
 import { equipmentShop, foodShop, potionShop, type ShopPrompt } from './shops';
-import { gatePreview, type Danger, type FoeStyle } from '../../core/preview';
+import {
+  bossOf,
+  gatePreview,
+  type Danger,
+  type FoeStyle,
+} from '../../core/preview';
 import type { EncounterDefinition } from '../../content/phase2';
 
 import {
@@ -21,11 +27,10 @@ import {
   type FoodId,
   type ItemId,
 } from '../../content/catalog';
-import { classes, encounters, type StatChoice } from '../../content/phase2';
+import { encounters } from '../../content/phase2';
 import { ENTRY_ENERGY, criticalChance, entryReason } from '../../core/session';
 import {
   effectiveSpeed,
-  freeSkillPoints,
   playerDefense,
   respecPreview,
   LEVEL_CAP,
@@ -124,7 +129,8 @@ function gateOffer(view: MenuView, id: string, d: EncounterDefinition) {
   const reward = d.training
     ? `${icon('energy', 'Energy ')}${d.training.cost} per hit · ${d.training.xp} EXP per hit, double once its shield breaks`
     : `${icon('energy', 'Energy ')}${ENTRY_ENERGY} to enter · ${d.xp} EXP · ${icon('gold', 'Gold ')}${d.gold}${d.reward ? ` · <span class="gate-item">${itemIcon(d.reward)}${itemName(d.reward)}</span>` : ''}`;
-  return `<div class="potion-offer gate-offer"><div class="gate-head"><strong>${d.name}</strong>${d.training ? '' : `<span class="danger danger-${look.danger}">${dangerWord[look.danger]}</span>`}</div><div class="gate-foes" aria-label="Opponents">${foes}${look.warnings.map((w) => `<span class="gate-warn">${w === 'Escalates' ? 'Gets stronger the longer the fight lasts' : w}</span>`).join('')}</div><p class="gate-reward">${reward}</p>${button('Enter ' + d.name, 'fight', id, !!why)}${why ? `<small>${why}</small>` : ''}</div>`;
+  const boss = bossOf(d);
+  return `<div class="potion-offer gate-offer${boss ? ' is-boss' : ''}"><div class="gate-head"><strong>${d.name}</strong>${boss ? `<span class="gate-boss">${t('boss.label')}</span>` : ''}${d.training ? '' : `<span class="danger danger-${look.danger}">${dangerWord[look.danger]}</span>`}</div><div class="gate-foes" aria-label="Opponents">${foes}${look.warnings.map((w) => `<span class="gate-warn">${w === 'Escalates' ? 'Gets stronger the longer the fight lasts' : w}</span>`).join('')}</div><p class="gate-reward">${reward}</p>${button('Enter ' + d.name, 'fight', id, !!why)}${why ? `<small>${why}</small>` : ''}</div>`;
 }
 export function menuMarkup(view: MenuView): string {
   const p = view.session.player,
@@ -194,23 +200,19 @@ export function menuMarkup(view: MenuView): string {
     return `<h2>Equipment</h2>${gearPanel(p, { carried: carried(w) })}<section class="gear-draughts"><h3>Equipped potions</h3>${bottleDock(p)}</section>${button('Close equipment', 'equipment')}`;
   if (view.menu === 'skills') return treeScreen(p, view.treeSelected);
   if (view.menu === 'progression') {
-    const c = classes[p.classId ?? 'balanced'],
-      v = respecPreview(p);
-    const unspent = p.level - 1 - p.choices.length,
-      stats = (['strength', 'speed', 'life', 'mana'] as StatChoice[]).map(
-        (id) =>
-          [
-            id,
-            id === 'mana' ? 'Qi' : id[0].toUpperCase() + id.slice(1),
-            id === 'life' ? p.maxLife : id === 'mana' ? p.maxMana : p[id],
-          ] as const,
-      );
+    const v = respecPreview(p),
+      stats = [
+        ['Strength', p.strength],
+        ['Speed', p.speed],
+        ['Life', p.maxLife],
+        ['Qi', p.maxMana],
+      ] as const;
     const upstairs = view.session.world.room === 'upstairs';
     // What the numbers buy: each line is a figure the player meets in a
     // fight, with the fewest words that say what moves it.
     const crit = Math.round(criticalChance(effectiveSpeed(p)) * 100),
       attack = Math.floor(
-        calculateActionPower(p, basicAttack, 'attack', 1, p.mana),
+        calculateActionPower(p, basicAttack, 'attack', p.mana),
       ),
       // Class, tree and the equipped shield, as combat counts them.
       defense = playerDefense(p, 'physical'),
@@ -238,19 +240,9 @@ export function menuMarkup(view: MenuView): string {
     ]
       .map(([term, detail]) => `<div><dt>${term}</dt><dd>${detail}</dd></div>`)
       .join('')}</dl>`;
-    // Choices as buttons while some wait; otherwise just the numbers.
-    return `<h2>Character</h2>${
-      unspent
-        ? `<p>${unspent} stat choice${unspent === 1 ? '' : 's'} to make</p><div class="stat-choices">${stats
-            .map(
-              ([id, name, current]) =>
-                `<button data-command="stat" data-value="${id}" aria-label="Increase ${name.toLowerCase()}">${name} ${current} → ${current + c.growth[id]}</button>`,
-            )
-            .join('')}</div>`
-        : `<p class="stat-list">${stats.map(([, name, current]) => `<span>${name} ${current}</span>`).join('')}</p>`
-    }${sheet}${upstairs ? `<hr><h3>Training refund</h3>${view.respecOpen ? '' : button('Preview refund', 'respec-preview')}` : ''}${
+    return `<h2>Character</h2><p class="stat-list">${stats.map(([name, current]) => `<span>${name} ${current}</span>`).join('')}</p>${sheet}${upstairs ? `<hr><h3>Training refund</h3>${view.respecOpen ? '' : button('Preview refund', 'respec-preview')}` : ''}${
       upstairs && view.respecOpen
-        ? `<p>Pay ${goldAmount(v.price)} to reset your stat choices and allocated skill tree nodes. You can then spend ${v.statPoints} stat choice${v.statPoints === 1 ? '' : 's'} and ${v.skillPoints} Skill Point${v.skillPoints === 1 ? '' : 's'}. You keep your class, level and starting technique.</p><p>Strength ${p.strength} → ${v.strength}<br>Speed ${p.speed} → ${v.speed}<br>Max Life ${p.maxLife} → ${v.maxLife}<br>Max Qi ${p.maxMana} → ${v.maxMana}</p><p>If a resource limit falls below what you have, that resource drops to the new limit.${v.unequip.length ? ` ${v.unequip.map(itemName).join(', ')} will go back to your bag.` : ''}</p><p>You have ${goldAmount(p.gold)}.</p>${button('Refund training', 'respec-confirm', '', p.gold < v.price || (!p.choices.length && freeSkillPoints(p) === v.skillPoints))}${button('Cancel', 'respec-preview')}`
+        ? `<p>Pay ${goldAmount(v.price)} to reset ${v.treeNodes} skill tree node${v.treeNodes === 1 ? '' : 's'}. You’ll have ${v.skillPoints} Skill Point${v.skillPoints === 1 ? '' : 's'} to spend.</p><p>Strength ${p.strength} → ${v.strength}<br>Speed ${p.speed} → ${v.speed}<br>Max Life ${p.maxLife} → ${v.maxLife}<br>Max Qi ${p.maxMana} → ${v.maxMana}</p><p>If a resource limit falls below what you have, that resource drops to the new limit.${v.unequip.length ? ` ${v.unequip.map(itemName).join(', ')} will go back to your bag.` : ''}</p><p>You have ${goldAmount(p.gold)}.</p>${button('Refund training', 'respec-confirm', '', p.gold < v.price || !v.treeNodes)}${button('Cancel', 'respec-preview')}`
         : ''
     }${button('Close character', 'progression')}`;
   }

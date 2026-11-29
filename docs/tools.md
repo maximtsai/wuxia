@@ -56,6 +56,8 @@ npm run sim -- monster                    every stage of a portal (human, monste
 npm run sim -- rift-5 --class caster --level 27 --runs 1000
 npm run sim -- human --class warrior --offset 0   each stage at its own level
 npm run sim -- human-12 --potions 0.35    drink a Life potion below 35% Life
+npm run sim -- human --gear none          the Old knife only, no other gear
+npm run sim -- human-10 --show-gear       list what each player wore
 ```
 
 Defaults: the player is one level above the stage, 300 fights per row, seed 1
@@ -63,9 +65,16 @@ Defaults: the player is one level above the stage, 300 fights per row, seed 1
 
 How the simulated player is built and plays (`src/dev/simulate.ts`):
 
-- Stat picks are spread evenly (Strength, Life, Speed, Qi in turn).
-- Techniques are learned in the order listed in `BUILDS` for each class, each
-  as soon as it is allowed; spare points raise ranks round-robin. No tree nodes.
+- Stats grow automatically, and the simulator spends the same Skill Points as a player.
+- Gear (`shopGear`): what the player could have bought before the stage, with
+  the gold of every campaign stage below its level, from the shops open by
+  then (the Rift's only for Rift stages). Slots are bought in order with a
+  share of the gold left (weapon half, shield half, armour 60%, head gear the
+  rest), each the best piece it can afford and has the Strength for; weapons
+  are judged by the class's main kind of attack. The first win's Balanced
+  blade is free. `--gear none` turns it off.
+- Techniques are learned through connected tree nodes in the order listed in
+  `BUILDS` for each class. Spare points go to reachable masteries and other nodes.
 - Each turn: a potion when below `--potions`; Heal below 45% Life; otherwise the
   usable action with the highest expected damage (power × hits × targets), and
   Gather Qi instead of a plain Attack when it has it. Menders are targeted
@@ -205,7 +214,7 @@ rest from comparing state between renders (`listen()`).
 | ui-open-menu / ui-close  | the top-right options menu opens / closes                                                                   |
 | ui-denied                | an action is refused (can't afford, full already, locked door, sealed stair)                                |
 | coins                    | gold changes in the rooms (buying, deliveries), unless a service played its own sound                       |
-| skill-learn              | a skill rank, tree node or stat point is spent                                                              |
+| skill-learn              | a skill tree node is allocated                                                                              |
 | level-up                 | the player gains a level (two rising chimes, one of two versions)                                           |
 | save                     | a manual save succeeds                                                                                      |
 | step-wood                | every 95 units walked, quietly, with varied pitch                                                           |

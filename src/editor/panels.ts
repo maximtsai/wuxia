@@ -84,7 +84,7 @@ export function mountPanels(
         body = `${statSelect(effect.stat)}${num('percent', effect.percent, 'Percent')}<span class="unit">%</span>`;
         break;
       case 'grantSkill':
-        body = `${skillSelect(effect.skill)}<span class="unit">rank</span>${num('rank', effect.rank, 'Rank')}`;
+        body = skillSelect(effect.skill);
         break;
       case 'skillModifier':
         body = `${skillSelect(effect.skill)}<select ${data('field')} aria-label="Field">${skillModifierFields
@@ -214,9 +214,7 @@ export function mountPanels(
       ['Qi power', 0, applyTreeStat(mods, 'qiPower', 0)],
     ];
     const skillLines = [
-      ...Object.entries(mods.grantedRanks).map(
-        ([id, rank]) => `${esc(skillName(id))}: granted at rank ${rank}`,
-      ),
+      ...[...mods.grantedSkills].map((id) => `${esc(skillName(id))}: learned`),
       ...Object.entries(mods.skillModifiers).map(
         ([id, mod]) =>
           `${esc(skillName(id))}: ${skillModifierFields
@@ -240,7 +238,7 @@ export function mountPanels(
       .join('')}</tbody></table>
     <h3>Skills</h3>${skillLines.length ? `<ul>${skillLines.map((l) => `<li>${l}</li>`).join('')}</ul>` : '<p class="muted">No skill effects.</p>'}
     <h3>Flags</h3>${mods.flags.size ? `<ul>${[...mods.flags].map((f) => `<li><code>${esc(f)}</code></li>`).join('')}</ul>` : '<p class="muted">None.</p>'}
-    <p class="hint">Stats come from the game's syncStats with class ${esc(c.name)} at level ${level} and no stat choices.</p>`;
+    <p class="hint">Stats include automatic growth for ${esc(c.name)} at level ${level}.</p>`;
   }
 
   // ---------- Skills tab ----------
@@ -285,20 +283,12 @@ export function mountPanels(
           ${field('Qi cost', num('cost'))}
           ${field('Level', num('level'))}
           ${field('Hits', num('hits'))}
-          ${field('Power', num('power'))}
+          ${field(skill.effect === 'heal' ? 'Max Life restored (%)' : skill.effect === 'manaBomb' ? 'Spent Qi to damage (%)' : 'Power', num('power'))}
           ${field('Uses per fight', `<input ${data('uses')} type="number" min="1" step="1" value="${skill.uses ?? ''}" placeholder="unlimited">`)}
           ${field('Life percent', `<input ${data('percent')} type="number" min="0" step="1" value="${skill.percent ?? ''}" placeholder="none">`)}
           ${field('Cannot crit', `<input ${data('noCrit')} type="checkbox"${skill.noCrit ? ' checked' : ''}>`)}
         </div>
         ${field('Description', `<textarea ${data('description')} rows="2">${esc(skill.description)}</textarea>`, true)}
-        <h3>Requires</h3>
-        <div class="requires">${ids
-          .filter((other) => other !== id)
-          .map(
-            (other) =>
-              `<label class="check"><input id="s-req-${esc(other)}" type="checkbox" data-skill-id="${esc(id)}" data-requires="${esc(other)}"${skill.requires.includes(other) ? ' checked' : ''}> ${esc(skillName(other))}</label>`,
-          )
-          .join('')}</div>
         <h3>Used by tree nodes</h3>
         ${usedBy.length ? `<ul class="chips">${usedBy.map((n) => `<li><button class="link" data-goto-node="${esc(n.id)}">${esc(n.name)}</button></li>`).join('')}</ul>` : '<p class="muted">No tree node grants or modifies this skill.</p>'}
         <p class="hint">Skill ids are referenced by game code (for example Lightfoot Steps adds Speed), so skills can be tuned here but not added, renamed, or removed. The game requires exactly 16 active and 3 passive skills.</p>
@@ -377,7 +367,7 @@ export function mountPanels(
       return null;
     }
     const target = effect as unknown as Record<string, unknown>;
-    if (key === 'amount' || key === 'percent' || key === 'rank') {
+    if (key === 'amount' || key === 'percent') {
       const n = parseNumber(control);
       if (n === null) return 'Enter a number';
       target[key] = n;
@@ -501,18 +491,12 @@ export function mountPanels(
     'change',
     (e) => {
       const control = e.target as FormControl;
-      const { skillId, skillField, requires } = control.dataset;
+      const { skillId, skillField } = control.dataset;
       const skill: Skill | undefined = skillId
         ? state.skills[skillId]
         : undefined;
       if (!skill) return;
-      if (requires)
-        editor.commit(() => {
-          skill.requires = (control as HTMLInputElement).checked
-            ? [...skill.requires, requires]
-            : skill.requires.filter((r) => r !== requires);
-        });
-      else if (skillField)
+      if (skillField)
         report(
           editor.commit(() => {
             const target = skill as unknown as Record<string, unknown>;

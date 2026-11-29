@@ -25,7 +25,7 @@ import { GamepadInput } from '../gamepad';
 import { Hints } from '../ui/hints';
 import { preloadSfx, Sfx, type SoundName } from '../sfx';
 import { Feedback, visible, type Tone } from '../ui/feedback';
-import { icon, potionFrames } from '../icons';
+import { icon, itemFrame, potionFrames } from '../icons';
 import { sprite } from '../ui/atlas';
 
 import {
@@ -78,8 +78,6 @@ import {
   activeSkills,
   encounters,
   type ClassId,
-  type SkillId,
-  type StatChoice,
   type CombatAction,
 } from '../../content/phase2';
 import {
@@ -101,9 +99,8 @@ import { dispatchCombatCommand } from '../../core/combat/commands';
 import {
   freeSkillPoints,
   selectClass,
-  chooseStat,
   respec,
-  skillRank,
+  hasSkill,
   allocateNode,
   treeNodeReason,
   takeOff,
@@ -113,6 +110,8 @@ import {
   wearReason,
 } from '../../core/progression';
 import { gearDrag } from '../ui/gearDrag';
+import { bossOf } from '../../core/preview';
+import { BOSS_BEAT_MS } from '../ui/feedback';
 import { language, t } from '../../text';
 import { DELIVERY_PAY } from '../../content/balance';
 import {
@@ -201,7 +200,6 @@ const ACTIONS = new Set([
   'watch-supper',
   'rest',
   'tree-allocate',
-  'stat',
   'fight',
 ]);
 
@@ -243,6 +241,8 @@ export class SliceScene extends Phaser.Scene {
   private keys = new Set<string>();
   private paused = false;
   private enemyWait = 800;
+  /** Milliseconds left of a boss's entrance, while nobody may act. */
+  private bossBeat = 0;
   private panel!: HTMLElement;
   private exitOverlay!: HTMLElement;
   private exitMarkup = '';
@@ -272,6 +272,8 @@ export class SliceScene extends Phaser.Scene {
   private fresh = { menu: false, options: false, card: false, notice: false };
   /** Effects found by `listen()`, played once the new panel is on screen. */
   private effects: (() => void)[] = [];
+  /** Set while a gear drag is being dropped: the item already moved with the pointer. */
+  private gearDropped = false;
   /** A sound already played for the current command. */
   private soundPlayed = false;
   private commandDepth = 0;
@@ -613,8 +615,8 @@ export class SliceScene extends Phaser.Scene {
           return;
         }
         if (this.session.battle && !e.repeat && /^[1-9]$/.test(e.key)) {
-          const learned = activeSkills.filter(
-            (id) => skillRank(this.session.player, id as SkillId) > 0,
+          const learned = activeSkills.filter((id) =>
+            hasSkill(this.session.player, id),
           );
           const id = learned[Number(e.key) - 1];
           if (id) this.command('use', id, this.session.battle.token);
@@ -792,7 +794,13 @@ export class SliceScene extends Phaser.Scene {
           this.render();
           return;
         }
-        if (b && !b.disabled && b.getAttribute('aria-disabled') !== 'true')
+        // A dimmed shop tile still answers: its refusal says why (rule 13).
+        if (
+          b &&
+          !b.disabled &&
+          (b.getAttribute('aria-disabled') !== 'true' ||
+            b.dataset.command === 'buy-item')
+        )
           this.command(
             b.dataset.command!,
             b.dataset.value,
@@ -836,9 +844,11 @@ export class SliceScene extends Phaser.Scene {
     gearDrag(
       this.panel,
       (from, to) => {
+        this.gearDropped = true;
         if (to === 'sell') this.command('gear-sell', from.id);
         else if (to === 'bag') this.command('gear-off', itemKind(from.id));
         else this.command('gear-wear', from.id);
+        this.gearDropped = false;
       },
       abort.signal,
     );
@@ -1017,6 +1027,11 @@ export class SliceScene extends Phaser.Scene {
     this.audio.unlock();
   }
   private handleCommand(command: string, value?: string, token?: number) {
+    // Nobody acts while a boss's name is still on the field.
+    if (command === 'use' && this.bossBeat > 0 && this.session.battle) {
+      this.soundPlayed = true;
+      return;
+    }
     if (command === 'use' && value === 'attack')
       this.hints?.done('first-fight');
     if (command === 'use' && value?.startsWith('potion'))
@@ -1195,6 +1210,31 @@ export class SliceScene extends Phaser.Scene {
       this.menu = null;
       this.enemyWait = 800;
       this.notice = '';
+      // A boss enters with its name across the field; the fight waits.
+      const boss = bossOf(encounters[s.battle!.encounterId]);
+      if (boss) {
+        this.bossBeat = BOSS_BEAT_MS;
+        this.enemyWait += BOSS_BEAT_MS;
+        this.effects.push(() =>
+          this.fx.bossBanner(
+            document.querySelector('#game'),
+            t('boss.label'),
+            boss.name,
+          ),
+        );
+      }
+    }
+    if (
+      command === 'retry' &&
+      !this.characters.settling() &&
+      dispatchCombatCommand(s, { type: 'retry-prepared', token: Number(value) })
+    ) {
+      this.enemyWait = 800;
+      this.fightAge = 0;
+      this.slowMotion = 0;
+      this.notice = '';
+      this.optionsOpen = false;
+      this.characters.sync(s);
     }
     if (
       command === 'target' &&
@@ -1265,9 +1305,13 @@ export class SliceScene extends Phaser.Scene {
         // A buy lands in the bag beside the stock; the slot says enough.
         // The seller the shop shows: the one picked, else the room's first.
         const seller = sellerHere(s, this.seller)?.id ?? null,
-          why = buyReason(s, seller, value);
-        if (buyItem(s, seller, value)) this.characters.gesture('purchase');
-        this.notice = why && why !== 'Owned' ? why : '';
+          why = buyReason(s, seller, value),
+          from = this.itemRect(`.item-tile[data-value="${value}"]`);
+        if (buyItem(s, seller, value)) {
+          this.characters.gesture('purchase');
+          this.flyGear(value, from, `.gear-bag [data-gear-item="${value}"]`);
+        } else this.showReason(`.item-tile[data-value="${value}"]`);
+        this.notice = why === 'Owned' ? 'You already own it.' : (why ?? '');
       }
       if (command === 'rest') {
         const restored = rest(s);
@@ -1398,13 +1442,29 @@ export class SliceScene extends Phaser.Scene {
           : (reason ?? 'Cannot allocate this node.');
       }
       if (command === 'gear-wear' && value && isItem(value)) {
-        const why = wearReason(p, value);
-        if (!equip(s, value)) this.play('ui-denied');
+        const why = wearReason(p, value),
+          kind = itemKind(value),
+          old = p[kind],
+          from = this.itemRect(`.gear-bag [data-gear-item="${value}"]`),
+          slot = this.itemRect(`[data-gear-slot="${kind}"]`);
+        if (!equip(s, value)) {
+          this.play('ui-denied');
+          this.showReason(`.gear-bag [data-gear-item="${value}"]`, true);
+        } else {
+          // It goes to its slot; what it replaces takes its place in the bag.
+          this.flyGear(value, from, `[data-gear-slot="${kind}"]`);
+          if (old)
+            this.flyGear(old, slot, `.gear-bag [data-gear-item="${old}"]`);
+        }
         this.notice = why ?? '';
       }
       if (command === 'gear-off' && value) {
-        const full = bagFull(p);
+        const full = bagFull(p),
+          id = p[value as ItemKind],
+          from = this.itemRect(`[data-gear-slot="${value}"]`);
         if (!takeOff(p, value as ItemKind)) this.play('ui-denied');
+        else if (id)
+          this.flyGear(id, from, `.gear-bag [data-gear-item="${id}"]`);
         this.notice = full ? 'Your bag is full' : '';
       }
       if (command === 'gear-sell-mode') {
@@ -1420,13 +1480,21 @@ export class SliceScene extends Phaser.Scene {
       }
       if (command === 'gear-sell-cancel') this.selling = null;
       if (command === 'gear-sell-confirm' && value && isItem(value)) {
-        if (sellItem(p, value)) this.characters.gesture('purchase');
+        const from = this.itemRect(`[data-gear-item="${value}"]`),
+          gold = p.gold;
+        if (sellItem(p, value)) {
+          this.characters.gesture('purchase');
+          // Into the coin slot, then the gold counts up as it lands; until
+          // then the counters keep showing what it was.
+          this.effects.push(() => this.countGold(gold, gold));
+          this.flyGear(value, from, '[data-gear-sell]', () =>
+            this.countGold(gold, p.gold),
+          );
+        }
         this.selling = null;
         this.sellMode = false;
         this.notice = '';
       }
-      if (command === 'stat' && chooseStat(p, value as StatChoice))
-        this.notice = 'Stat choice applied.';
       if (command === 'respec-preview' && s.world.room === 'upstairs')
         this.respecOpen = !this.respecOpen;
       if (
@@ -1463,6 +1531,7 @@ export class SliceScene extends Phaser.Scene {
     if (this.session.battle) {
       const before = this.titleAlpha();
       this.fightAge += delta;
+      if (this.bossBeat > 0) this.bossBeat -= delta;
       if (this.titleAlpha() !== before) this.draw();
     } else if (this.fightAge) {
       this.fightAge = 0;
@@ -1669,7 +1738,7 @@ export class SliceScene extends Phaser.Scene {
       level: p.level,
       gold: p.gold,
       charges: p.bottles.reduce((n, b) => n + b.charges, 0),
-      points: (p.tree?.allocated?.length ?? 0) + p.choices.length,
+      points: p.tree.allocated.length,
       life: p.life,
       mana: p.mana,
       energy: Math.floor(p.energy),
@@ -1953,6 +2022,144 @@ export class SliceScene extends Phaser.Scene {
       { duration: 560, easing: 'ease-out' },
     );
   }
+  /**
+   * After the redraw, a refused tile or slot shows its hover box (its reason
+   * in red) where the player is looking; `shake` also shakes it, for refusals
+   * the command's own feedback does not cover.
+   */
+  private showReason(selector: string, shake = false) {
+    this.effects.push(() => {
+      const el = this.panel.querySelector<HTMLElement>(selector);
+      if (!el) return;
+      if (shake) this.fx.shake(el);
+      this.floatDetail(el);
+    });
+  }
+  /** Where an item's picture is now, to fly it from after the redraw. */
+  private itemRect(selector: string) {
+    const el = this.panel.querySelector(selector);
+    return (el?.querySelector('.ui-sprite') ?? el)?.getBoundingClientRect();
+  }
+  /**
+   * After the redraw, flies an item's picture from `from` to the element at
+   * `to` (rule 15 of gamedesign.md); a bag or equipment slot hides its own
+   * picture until it lands. Dropped drags and reduced motion skip it.
+   */
+  private flyGear(
+    id: ItemId,
+    from: DOMRect | undefined,
+    to: string,
+    landed?: () => void,
+  ) {
+    if (!from?.width || this.gearDropped || reducedMotion()) {
+      // Still after the redraw, so it follows anything queued before it.
+      if (landed) this.effects.push(landed);
+      return;
+    }
+    this.effects.push(() => {
+      const target = this.panel.querySelector<HTMLElement>(to),
+        art = target?.matches('[data-gear-item]')
+          ? target.querySelector<HTMLElement>('.ui-sprite')
+          : null,
+        end = (art ?? target)?.getBoundingClientRect();
+      if (!target || !end?.width) {
+        landed?.();
+        return;
+      }
+      // Into a slot it lands at the slot's picture size; into the coin
+      // slot it shrinks away.
+      const into = art ? end : from,
+        size = art ? end.width : from.width,
+        flight = document.createElement('div');
+      flight.className = 'gear-flight';
+      flight.setAttribute('aria-hidden', 'true');
+      flight.innerHTML = sprite(itemFrame(id), 'item-icon');
+      flight.style.setProperty('--flight-size', `${size}px`);
+      Object.assign(flight.style, {
+        left: `${into.left}px`,
+        top: `${into.top}px`,
+        width: `${size}px`,
+        height: `${size}px`,
+      });
+      document.body.append(flight);
+      art?.style.setProperty('opacity', '0');
+      const cx = (r: DOMRect) => r.left + r.width / 2,
+        cy = (r: DOMRect) => r.top + r.height / 2,
+        dx = cx(from) - cx(into),
+        dy = cy(from) - cy(into),
+        ex = cx(end) - cx(into),
+        ey = cy(end) - cy(into),
+        start = from.width / size;
+      flight
+        .animate(
+          [
+            { transform: `translate(${dx}px, ${dy}px) scale(${start})` },
+            {
+              transform: `translate(${(dx + ex) / 2}px, ${(dy + ey) / 2 - 50}px) scale(${art ? (1 + start) / 2 : 0.8}) rotate(-8deg)`,
+              offset: 0.5,
+            },
+            art
+              ? { transform: 'translate(0, 0) scale(1)' }
+              : {
+                  transform: `translate(${ex}px, ${ey}px) scale(0.2)`,
+                  opacity: 0.2,
+                },
+          ],
+          { duration: 380, easing: 'ease-in-out' },
+        )
+        .finished.finally(() => {
+          flight.remove();
+          art?.style.removeProperty('opacity');
+          target.animate(
+            [
+              { transform: 'scale(1)' },
+              { transform: 'scale(1.12)', offset: 0.4 },
+              { transform: 'scale(1)' },
+            ],
+            { duration: 220, easing: 'ease-out' },
+          );
+          landed?.();
+        });
+    });
+  }
+  /** Gold counts up from `from` to `to` on the counters that show it. */
+  private countGold(from: number, to: number) {
+    const counters = [
+      ...document.querySelectorAll<HTMLElement>(
+        '.gear-shop-head .shop-wallet, .world-tools .gold-counter',
+      ),
+    ];
+    // The amount is the counter's text that is a number.
+    const numbers = counters
+      .map((c) => {
+        const walker = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n; n = walker.nextNode())
+          if (/\d/.test(n.textContent ?? '')) return n;
+        return null;
+      })
+      .filter((n): n is Node => !!n);
+    const show = (amount: number) => {
+      for (const n of numbers)
+        if (n.isConnected)
+          n.textContent = (n.textContent ?? '').replace(
+            /\d[\d,]*/,
+            String(amount),
+          );
+    };
+    show(from);
+    if (to <= from || reducedMotion()) {
+      show(to);
+      return;
+    }
+    const began = performance.now(),
+      ms = 450;
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - began) / ms);
+      show(Math.round(from + (to - from) * t));
+      if (t < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
   private render() {
     if (this.menu !== 'shop') this.shopPrompt = null;
     if (this.menu !== 'vendor') {
@@ -2110,9 +2317,6 @@ export class SliceScene extends Phaser.Scene {
         modal?.querySelector<HTMLButtonElement>(
           'button[data-command="fight"]:not([disabled])',
         ) ??
-        modal?.querySelector<HTMLButtonElement>(
-          '.shop-actions button:not([disabled])',
-        ) ??
         this.panel.querySelector<HTMLButtonElement>(
           '.service-actions button:not([disabled]), .table-item[aria-pressed="true"]',
         ) ??
@@ -2166,8 +2370,7 @@ export class SliceScene extends Phaser.Scene {
     const roaming = calm && !b && !this.menu;
     want(
       'skill-point',
-      // The glowing portrait leads to the tree once no stat choice waits.
-      roaming && freeSkillPoints(p) > 0 && p.choices.length >= p.level - 1,
+      roaming && freeSkillPoints(p) > 0,
       '.hud-portrait[data-command="skills"]',
     );
     want(

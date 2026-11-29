@@ -66,6 +66,13 @@ function warnings(stage: EncounterDefinition): Warning[] {
   return found.slice(0, 2);
 }
 
+/** The boss a stage sends, if it sends one. */
+export function bossOf(stage: EncounterDefinition | undefined) {
+  return (
+    stage?.enemies.find((e) => (enemyTypes[e.type] as EnemyType).boss) ?? null
+  );
+}
+
 export function gatePreview(id: string, playerLevel: number): GatePreview {
   const stage = encounters[id];
   return {

@@ -196,12 +196,11 @@ unlock the entire tree; do not add a point cap to prevent this.
 
 ### Origin starts
 
-At character creation, activate the chosen origin anchor for free and grant
-**one unspent tree point** immediately. The player spends it on an adjacent node;
-there is no fixed pre-learned technique. The anchor is not part of the purchasable
-node budget. Each other origin anchor is a freely traversable junction once reached
-through an allocated path; it does not change the character's origin or grant
-another starting point. The character's own anchor remains the connectivity root.
+At character creation, activate the chosen origin anchor for free. Characters
+begin with Basic Attack and earn their first Skill Point at level 2, when they
+can allocate an adjacent node. Each other origin anchor is a free junction once
+reached through an allocated path. The character's own anchor remains the
+connectivity root.
 
 Origins grant position, slightly different starting stats, and starting
 equipment—not growth multipliers. All classes use identical automatic per-level
@@ -266,8 +265,7 @@ multiply baseline recovery.
 - Respec resets the **entire tree**, not individual nodes or disconnected branches.
   Preview all refunded allocations, restored points, and equipment consequences.
   Confirmation removes every purchased node and mastery, retaining only the
-  character's free origin anchor. Refund all spent points, including the initial
-  point, without awarding that initial point a second time. Preserve unspent points,
+  character's free origin anchor. Refund all spent points. Preserve unspent points,
   origin, earned progression, and the existing transactional confirmation rules.
 - Travel nodes must give useful combat stats rather than functioning as taxes.
 - Tree nodes require stable internal IDs and versioned save migrations.

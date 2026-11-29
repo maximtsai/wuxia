@@ -117,6 +117,29 @@ export const forgeItemArtwork = [
   ...item,
 }));
 
+const bossRiftSheet = 'references/ui/atlas/boss-rift-equipment-sheet-v1.png';
+const bossRiftCrops = {
+  'weapon-captain-sabre': [57, 13, 358, 428],
+  'equipment-iron-shield': [514, 19, 301, 411],
+  'equipment-jade-shield': [1365, 39, 370, 378],
+  'equipment-rift-aegis': [968, 462, 282, 409],
+};
+
+export const bossRiftItemArtwork = [
+  ...Object.entries(bossRiftCrops).map(([name, crop]) => ({
+    name,
+    png: bossRiftSheet,
+    crop,
+    imageSize: [1774, 887],
+    center: true,
+  })),
+  // These were drawn upright and rotated into position after cropping.
+  ...['seal-cutter', 'masterwork', 'temple-maul'].map((id) => ({
+    name: `weapon-${id}`,
+    png: `references/ui/atlas/boss-rift-${id}.png`,
+  })),
+].map((item) => ({ w: 64, h: 64, ...item }));
+
 // The empty slot uses the original outline and has no generated counterpart.
 export const emptyBottle = outline(
   '<path d="M36 29h24v28c42 20 34 77-12 77S-4 77 36 57Z" fill="#63665e" stroke="#1d211b" stroke-width="6"/><path d="M36 29h24v28c42 20 34 77-12 77S-4 77 36 57Z" fill="none" stroke="#e7d5ad" stroke-width="3"/><path d="M33 14h30v15H33Z" fill="#a47a4d" stroke="#30271c" stroke-width="3"/><path d="M36 31h24v8H36Z" fill="#c6b18b" stroke-width="2"/><path d="M28 95q2-17 9-21" fill="none" stroke="#f4debf" stroke-width="4"/>',

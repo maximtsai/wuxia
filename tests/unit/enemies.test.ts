@@ -15,7 +15,11 @@ import {
   returnToRoom,
   type Session,
 } from '../../src/core/session';
-import { addExperience, selectClass } from '../../src/core/progression';
+import {
+  addExperience,
+  allocateNode,
+  selectClass,
+} from '../../src/core/progression';
 
 const noCrit = () => 0.99;
 afterEach(() => {
@@ -116,6 +120,7 @@ describe('enemy types', () => {
     rounds(s, 2);
     expect(s.battle!.statuses.some((v) => v.kind === 'weaken')).toBe(true);
     const h = duel(['hexer']);
+    expect(allocateNode(h.player, 'technique-stab')).toBe(true);
     const before = h.player.mana;
     rounds(h, 2, (x) => act(x, 'stab', x.battle!.token, noCrit, 'enemy0'));
     expect(h.log.some((l) => /Hexer drains \d+ of your Qi/.test(l))).toBe(true);

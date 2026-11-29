@@ -45,7 +45,7 @@ import {
   playerDefense,
   addExperience,
   effectiveSkill,
-  skillRank,
+  hasSkill,
   earnedSkillPoints,
   giveItem,
   heldWeapon,
@@ -67,10 +67,10 @@ import {
   calculateActionPower,
 } from './combat/actions';
 import { copyTreeProgress, newTreeProgress } from './tree/allocation';
+import { hasTreeFlag } from './tree/effects';
 export type { Player, Session, Battle, Bottle } from './types';
 export const copyPlayer = (p: Player): Player => ({
   ...p,
-  choices: [...p.choices],
   bag: [...p.bag],
   bottles: p.bottles.map((b) => ({ ...b })),
   potionSlots: [...p.potionSlots],
@@ -86,7 +86,6 @@ export function newSession(): Session {
     maxEnergy: 50,
     classId: null,
     level: 1,
-    choices: [],
     weapon: 'starter',
     armour: null,
     shield: null,
@@ -109,7 +108,9 @@ export function newSession(): Session {
     levelUp: null,
     encounterResult: null,
     position: { x: 580, y: 590 },
-    log: ['Choose a class. Walking is free; normal encounters cost 10 Energy.'],
+    log: [
+      `Choose a class. Walking is free. Gate fights cost ${ENTRY_ENERGY} Energy.`,
+    ],
   };
 }
 function log(s: Session, message: string) {
@@ -273,12 +274,18 @@ function activate(s: Session) {
     round: b.round,
   });
 }
-function newBattle(s: Session, id: string, token = 0) {
+function newBattle(
+  s: Session,
+  id: string,
+  preparation: Player | null,
+  token = 0,
+) {
   s.levelUp = null;
   s.encounterResult = null;
   const d = encounters[id];
   const b: Battle = {
     encounterId: id,
+    preparation,
     enemies: d.enemies.map((e, i) => ({
       ...e,
       id: `enemy${i}`,
@@ -301,6 +308,7 @@ function newBattle(s: Session, id: string, token = 0) {
     vicious: false,
     cleansed: 0,
     extraTurns: 0,
+    quickDraughtUsed: false,
     playerShield: s.player.shield ? shields[s.player.shield].shield : 0,
     statuses: [],
     intents: {},
@@ -320,6 +328,14 @@ function newBattle(s: Session, id: string, token = 0) {
   });
   setIntents(s);
   activate(s);
+  s.log = [
+    d.training
+      ? 'Training: each hit costs Energy. Collect earned EXP when you leave.'
+      : `Encounter entry: ${ENTRY_ENERGY} Energy.`,
+    b.actor === 'player'
+      ? 'You act first.'
+      : `${b.enemies.find((e) => e.id === b.actor)?.name ?? 'The enemy'} acts first.`,
+  ];
 }
 /** Energy a non-training fight costs to enter. */
 export { ENTRY_ENERGY, WOUNDED_PACE };
@@ -350,16 +366,22 @@ export function beginBattle(s: Session, id = 'practice') {
     s.player.life += TEA_BONUS;
     s.player.mana += TEA_BONUS;
   }
-  newBattle(s, id);
-  s.log = [
-    encounters[id].training
-      ? 'Training: each hit costs Energy. Collect earned EXP when you leave.'
-      : `Encounter entry: ${ENTRY_ENERGY} Energy.`,
-    s.battle!.actor === 'player'
-      ? 'You act first.'
-      : `${s.battle!.enemies.find((e) => e.id === s.battle!.actor)?.name ?? 'The enemy'} acts first.`,
-  ];
+  newBattle(s, id, encounters[id].training ? null : copyPlayer(s.player));
   return true;
+}
+export function retryPrepared(s: Session, token: number) {
+  const b = s.battle;
+  if (!b?.preparation || b.turn !== 'defeat' || b.token !== token) return false;
+  Object.assign(s.player, copyPlayer(b.preparation));
+  newBattle(s, b.encounterId, b.preparation, b.token + 1);
+  s.log[0] = 'Retry prepared. No extra Energy spent.';
+  return true;
+}
+export function quickDraughtReady(s: Session) {
+  const b = s.battle;
+  return (
+    !!b && !b.quickDraughtUsed && hasTreeFlag(s.player.tree, 'quick-draught')
+  );
 }
 export function slottedBottle(p: Player, slot: number) {
   return p.bottles.find((b) => b.id === p.potionSlots[slot]);
@@ -397,8 +419,6 @@ export interface ActionInfo {
   target: Skill['target'];
   /** Present for limited-use techniques; `left` counts the current encounter. */
   uses?: { left: number; max: number };
-  /** Rank and learning requirements, for the ranks screen (not shown in combat). */
-  requirements?: string;
 }
 export function actionInfo(s: Session, id: CombatAction): ActionInfo {
   if (id === 'potion0' || id === 'potion1') {
@@ -407,7 +427,7 @@ export function actionInfo(s: Session, id: CombatAction): ActionInfo {
     return {
       name: `Slot ${i + 1}: ${b ? potions[b.type].name : 'Empty'}`,
       detail: b
-        ? `${potionDescription(b.type)} · ${b.charges}/${potions[b.type].charges} charges`
+        ? `${potionDescription(b.type)} · ${b.charges}/${potions[b.type].charges} charges${quickDraughtReady(s) ? ' · Quick Draught keeps your turn.' : ''}`
         : 'Choose at the potion seller',
       cost: 0,
       target: 'self' as const,
@@ -416,28 +436,19 @@ export function actionInfo(s: Session, id: CombatAction): ActionInfo {
   if (id === 'attack')
     return {
       name: 'Attack',
-      detail: `Free physical attack. One enemy; restores ${BASIC_ATTACK_QI_GAIN} Qi after resolving. Power ${Math.floor(calculateActionPower(s.player, basicAttack, 'attack', 1, s.player.mana))} before defense and critical.`,
+      detail: `Free physical attack. One enemy; restores ${BASIC_ATTACK_QI_GAIN} Qi after resolving. Power ${Math.floor(calculateActionPower(s.player, basicAttack, 'attack', s.player.mana))} before defense and critical.`,
       cost: 0,
       target: 'single' as const,
     };
-  const d: Skill = effectiveSkill(s.player, id),
-    rank = skillRank(s.player, id);
+  const d = effectiveSkill(s.player, id);
   const target = s.battle?.enemies.find(
     (e) => e.id === s.battle?.selectedTarget && e.life > 0,
   );
-  const power = calculateActionPower(
-    s.player,
-    d,
-    id,
-    rank,
-    s.player.mana,
-    target,
-  );
+  const power = calculateActionPower(s.player, d, id, s.player.mana, target);
   return {
     name: d.name,
     detail:
-      `${d.description}${d.percent !== undefined ? ` Deals ${d.percent}% of ${d.effect === 'avenger' ? 'your missing Life' : "the target's current Life"}.` : ''}${d.noCrit ? ' Cannot critically strike.' : ''}${d.hits ? ` Power ${Math.floor(power)} per hit before defense and critical.` : ''}${d.effect === 'heal' ? ` Restores ${healAmount(s.player, rank)} Life.` : ''}`.trim(),
-    requirements: `Rank ${rank}/10. Requires level ${d.level}${d.requires.length ? ', ' + d.requires.map((v) => skills[v as SkillId].name).join(', ') : ''}.`,
+      `${d.description}${d.percent !== undefined ? ` Deals ${d.percent}% of ${d.effect === 'avenger' ? 'your missing Life' : "the target's current Life"}.` : ''}${d.noCrit ? ' Cannot critically strike.' : ''}${d.hits ? ` Power ${Math.floor(power)} per hit before defense and critical.` : ''}${d.effect === 'heal' ? ` Restores ${healAmount(s.player, d)} Life.` : ''}${d.effect === 'charge' ? ` Restores ${d.power} Qi.` : ''}`.trim(),
     cost: d.cost,
     target: d.target,
     uses:
@@ -467,7 +478,7 @@ export function unavailable(
     if (!Object.hasOwn(skills, id)) return 'Unknown skill';
     const d: Skill = effectiveSkill(p, id);
     if (d.kind === 'passive') return 'Passive skill';
-    if (!skillRank(p, id)) return 'Not learned';
+    if (!hasSkill(p, id)) return 'Not learned';
     if (d.uses !== undefined && (b.usesSpent[id] ?? 0) >= d.uses)
       return 'No uses left';
     if (d.effect === 'avenger' && p.life === p.maxLife)
@@ -537,9 +548,8 @@ function gainQi(s: Session, amount: number, source: string) {
   });
   log(s, `${source}: restored ${gained} Qi.`);
 }
-/** Life restored by Heal at `rank`, capped at full Life. */
-export function healAmount(p: Player, rank: number) {
-  return Math.floor(p.maxLife * Math.min(1, 0.13 + 0.12 * rank));
+function healAmount(p: Player, skill: Skill) {
+  return Math.floor((p.maxLife * Math.min(100, skill.power)) / 100);
 }
 function bankExperience(s: Session, amount: number) {
   s.battle!.earned.xp += amount;
@@ -668,7 +678,7 @@ function settlement(s: Session) {
       s,
       definition(s).training
         ? 'Training defeat. Collect earned EXP when you return.'
-        : 'Defeat. You fall back out of the gate.',
+        : 'Defeat. Retry with your entry supplies or return to the temple.',
     );
     return true;
   }
@@ -774,11 +784,12 @@ export function act(
   });
   if (id === 'potion0' || id === 'potion1') {
     const bottle = slottedBottle(p, id === 'potion0' ? 0 : 1)!,
-      d = potions[bottle.type];
+      d = potions[bottle.type],
+      quick = quickDraughtReady(s);
     bottle.charges--;
     log(
       s,
-      `${d.name}: spent 1 charge${d.effect === 'accelerate' ? '' : ', 1 turn'}.`,
+      `${d.name}: spent 1 charge${quick || d.effect === 'accelerate' ? '' : ', 1 turn'}.`,
     );
     if (d.life || d.mana) recover(s, d.life, d.mana);
     if (d.effect === 'ward') b.ward = WARD_ATTACKS;
@@ -786,11 +797,12 @@ export function act(
     if (d.effect === 'cleanse') {
       b.statuses = [];
       // Counted down at the end of each of your turns, this one included.
-      b.cleansed = CLEANSE_TURNS + 1;
+      b.cleansed = CLEANSE_TURNS + Number(!quick);
       log(s, 'Cleansed: Burn, Silence and Weaken are gone.');
     }
     // The drink's own turn and one more come back before the enemies act.
-    if (d.effect === 'accelerate') b.extraTurns = 2;
+    if (d.effect === 'accelerate')
+      b.extraTurns = quick ? Math.max(1, b.extraTurns) : 2;
     // Fire through every enemy, past defense (shields still soak it), and
     // it keeps burning.
     if (d.effect === 'fire')
@@ -798,10 +810,16 @@ export function act(
         hit(s, e.id, FIERY_DAMAGE, 'magic', 0, false, false, true);
         if (e.life > 0) status(s, e.id, 'burn', 0, FIERY_BURN_TURNS);
       }
+    if (quick) {
+      b.quickDraughtUsed = true;
+      b.token++;
+      log(s, 'Quick Draught: your turn continues.');
+      settlement(s);
+      return true;
+    }
   } else {
     const d: Skill = id === 'attack' ? basicAttack : effectiveSkill(p, id);
-    const rank = id === 'attack' ? 1 : skillRank(p, id),
-      mana = p.mana;
+    const mana = p.mana;
     p.mana -= d.cost;
     if (d.effect === 'manaBomb') p.mana = 0;
     if (d.uses !== undefined) {
@@ -813,8 +831,8 @@ export function act(
       );
     }
     log(s, `${d.name}: ${d.effect === 'manaBomb' ? mana : d.cost} Qi spent.`);
-    if (d.effect === 'heal') recover(s, healAmount(p, rank), 0);
-    else if (d.effect === 'charge') recover(s, 0, 25 * rank);
+    if (d.effect === 'heal') recover(s, healAmount(p, d), 0);
+    else if (d.effect === 'charge') recover(s, 0, d.power);
     else if (d.effect === 'summon') {
       b.shadow = {
         id: 'shadow',
@@ -823,7 +841,7 @@ export function act(
         maxLife: Math.floor(p.maxLife * 0.5),
         mana: 0,
         speed: effectiveSpeed(p),
-        damage: Math.floor(p.strength * 0.5) + rank * 3,
+        damage: Math.floor(p.strength * 0.5) + d.power,
         defense: 2,
         magicDefense: 2,
         shield: 0,
@@ -851,7 +869,7 @@ export function act(
             break;
           }
           const unshielded = e.shield === 0;
-          const power = calculateActionPower(p, d, id, rank, mana, e);
+          const power = calculateActionPower(p, d, id, mana, e);
           const weak = b.statuses.some((v) => v.kind === 'weaken')
               ? WEAKEN_FACTOR
               : 1,
@@ -864,7 +882,7 @@ export function act(
             e.id,
             power * weak * vicious * (crit ? CRIT_MULTIPLIER : 1),
             d.kind === 'magic' ? 'magic' : 'physical',
-            d.effect === 'shield' ? rank * 12 : 0,
+            d.effect === 'shield' ? 12 : 0,
             crit,
           );
           if (training) {

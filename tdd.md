@@ -274,8 +274,8 @@ The full specification is in [abilities.md](abilities.md). Structural rules:
 
 **Origins**
 
-- The chosen origin anchor is free, and a new character receives **one unspent point**
-  to allocate immediately. No fixed technique is pre-learned.
+- The chosen origin anchor is free. Characters earn their first Skill Point at
+  level 2 and begin with Basic Attack.
 - Other origin anchors are free junctions when reached. They grant no origin change and
   no bonus points.
 
@@ -325,7 +325,7 @@ Vows, evolutions, and masteries described in `abilities.md`.
 - A temple NPC (the upstairs Mentor) offers **very cheap** respecs. Price is balance
   data but should never make experimentation feel costly.
 - Tree respec is a **full reset**: every purchased node and mastery is refunded,
-  including the initial point if spent, without duplicating it. The free origin
+  without duplicating any points. The free origin
   anchor, unspent points, class, level, EXP, and automatic growth are preserved. Because
   stats come only from starting values, automatic growth, equipment, and tree nodes,
   a tree respec is the only stat respec.
@@ -512,7 +512,7 @@ description in the shared preview.
 ### 4.8 Defeat and Retry prepared — Approved
 
 - On defeat, offer **Retry prepared** and **Return to temple**.
-- After the 10-Energy entry fee is charged, capture a preparation snapshot: current
+- After the encounter entry fee is charged, capture a preparation snapshot: current
   Life/Qi/Energy, potion charges and both slots, equipment and build, and relevant
   persistent state, plus the encounter definition and initial setup.
 - Retry restores that snapshot and resets enemies, turns, temporary statuses,
@@ -676,20 +676,17 @@ deliveries. Gold buys equipment, potions, and cheap respecs.
 
 ## 7. Save system — Approved
 
-- Versioned format storing stable IDs, never Phaser objects, with migrations.
+- Versioned format storing stable IDs. Development builds use the current version.
 - Handle invalid or unavailable storage gracefully; never overwrite a valid save with
   incomplete initialization state.
 - Persist class, level, EXP, stats, tree origin/allocations/masteries and point
   accounting, inventory, equipment, owned potions with slots and charges, portal
-  progress, current Life/Qi/Energy, quest state, and legacy Skill Points and ranks while
-  they remain active.
+  progress, current Life/Qi/Energy, and quest state.
 - Save explicitly from any room outside combat. Battle saves stay blocked. Automatic
   save points require a separate, deliberate decision.
-- Schema v5 is current. v6 adds claimed one-time reward IDs when rewards are
-  implemented; do not silently reinterpret v5.
-- When shared-tree progression replaces legacy ranks, add explicit earned/spent/unspent
-  tree-point accounting through a versioned migration, and never count the initial
-  point in both legacy Skill Points and the tree.
+- Schema v10 stores the shared-tree build. Earned Skill Points come from leveling
+  up, and allocated nodes account for spending. Earlier
+  development saves require starting a new game.
 - A storage adapter lets local and CrazyGames persistence share one interface. No cloud
   sync or conflict resolution until requirements exist.
 
@@ -899,33 +896,29 @@ Acceptance records for completed phases are in [docs/history.md](docs/history.md
   are validated at startup and editable in the dev-only content editor
   (`npm run editor`). Tree nodes can carry stat, stat-percentage, grant-skill,
   skill-modifier, and flag effects that apply in combat and derived stats.
-- An overworld **Skills** screen shows the tree and allocates connected nodes from the
-  class origin. It links to the legacy technique ranks.
-- The Mentor respec is a full tree reset (§3.4), refunding every node along with
-  ranks and stat choices.
+- Each class earns its first Skill Point at level 2. The overworld **Skills**
+  screen allocates connected nodes from the class origin. Techniques unlock
+  through the tree and masteries modify specific effects.
+- All classes share automatic stat growth. The Mentor respec refunds every
+  purchased node (§3.4).
+- Quick Draught is on the inner Windstep path. Retry prepared restores the
+  post-entry snapshot and resets encounter effects, including Quick Draught
+  and limited technique uses (§4.8).
 - Limited-use techniques (§4.4), first applied to Avenger: 0 Qi, 2 uses, and base
   power equal to 250% of missing Life. The `technique-avenger` node grants it, and its
   child mastery adds a third use.
 - Split is renamed **Cut Down**: 30 Qi and one hit for 20% of the target's current
   Life, and it cannot crit. The `technique-cut-down` node grants it, and its child
   mastery raises the damage to 25%.
-- Saves record a content hash. Saves made against earlier content refund invalid
-  nodes and ranks instead of failing to load.
-
-**Interim:** Tree nodes currently spend the legacy Skill Point pool shared with ranks,
-so the initial point is never counted twice. A new character's point pays for the
-free starter rank, so the first tree point arrives at level 2 rather than at creation
-(§3.3). Most tree nodes are still placeholders.
+- Saves on the current schema record a content hash so they can refund
+  disconnected or removed nodes after content edits.
 
 **Phase 3.5 — approved, not yet implemented:**
 
-- Replace legacy ranks with the final shared tree, techniques, and explicit tree-point
-  accounting once the roster is approved.
-- Identical per-level growth for all classes, removal of the per-level stat choice,
-  and narrower starting-stat differences.
+- Finalize the shared tree and technique roster, and narrow starting-stat differences.
 - Tree node gradient: stat nodes between abilities, fundamental center nodes (Qi
-  recovery toward Cultivator, Life recovery toward Warrior, Quick Draught toward
-  Windstep), extreme edge nodes with drawbacks.
+  recovery toward Cultivator and Life recovery toward Warrior), extreme edge
+  nodes with drawbacks.
 - Tree text search and filters (§3.3).
 - Limited-use counts for techniques beyond Avenger, and showing uses in the action
   preview.
@@ -939,18 +932,17 @@ free starter rank, so the first tree point arrives at level 2 rather than at cre
 
 ## 12. Open questions
 
-| Topic               | Question                                                                                                                                                      |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Center nodes        | Do further fundamental nodes sit between the specialist directions?                                                                                           |
-| Limited-use moves   | Beyond Avenger (2 uses, 3 with its mastery): which techniques are limited, their counts, evolution inheritance, Training Ward behavior?                       |
-| Tree points         | Until ranks are removed, should tree nodes keep sharing the legacy Skill Point pool (first tree point at level 2), or get separate tree-point accounting now? |
-| Starting stats      | Exact successor starting stats per class.                                                                                                                     |
-| Catch-up path       | Are Training Ward and mini-quests enough repeatable EXP/gold with Human stages locked?                                                                        |
-| Mini-quests         | Content, rewards, gating, and count per campaign section.                                                                                                     |
-| Respec price        | Exact "very cheap" price.                                                                                                                                     |
-| Potions             | Names, prices, capacities, buffs, duplicates, starting bottles, stacking.                                                                                     |
-| Energy              | Capacity growth and food/restoration amounts.                                                                                                                 |
-| Training Ward       | Shield-breaking-hit boundary and non-damaging-action exploit resistance.                                                                                      |
-| Crit constants      | Base chance, cap, multiplier, eligible action types.                                                                                                          |
-| Monster/Rift replay | Do replays grant full normal rewards, or reduced rewards?                                                                                                     |
-| Equipment           | Item identities, unique stage rewards, and replay eligibility.                                                                                                |
+| Topic               | Question                                                                                                                                |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Center nodes        | Do further fundamental nodes sit between the specialist directions?                                                                     |
+| Limited-use moves   | Beyond Avenger (2 uses, 3 with its mastery): which techniques are limited, their counts, evolution inheritance, Training Ward behavior? |
+| Starting stats      | Exact successor starting stats per class.                                                                                               |
+| Catch-up path       | Are Training Ward and mini-quests enough repeatable EXP/gold with Human stages locked?                                                  |
+| Mini-quests         | Content, rewards, gating, and count per campaign section.                                                                               |
+| Respec price        | Exact "very cheap" price.                                                                                                               |
+| Potions             | Names, prices, capacities, buffs, duplicates, starting bottles, stacking.                                                               |
+| Energy              | Capacity growth and food/restoration amounts.                                                                                           |
+| Training Ward       | Shield-breaking-hit boundary and non-damaging-action exploit resistance.                                                                |
+| Crit constants      | Base chance, cap, multiplier, eligible action types.                                                                                    |
+| Monster/Rift replay | Do replays grant full normal rewards, or reduced rewards?                                                                               |
+| Equipment           | Item identities, unique stage rewards, and replay eligibility.                                                                          |

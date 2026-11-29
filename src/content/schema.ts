@@ -26,10 +26,10 @@ export interface Skill {
   icon: string;
   cost: number;
   level: number;
-  requires: string[];
   kind: (typeof skillKinds)[number];
   target: (typeof skillTargets)[number];
   hits: number;
+  /** Base damage, recovery amount, or percentage for Heal and Qi Burst. */
   power: number;
   effect?: (typeof skillEffects)[number];
   description: string;
@@ -88,7 +88,7 @@ export type SkillModifierField = (typeof skillModifierFields)[number];
 export type TreeEffect =
   | { type: 'stat'; stat: TreeStat; amount: number }
   | { type: 'statPercent'; stat: TreeStat; percent: number }
-  | { type: 'grantSkill'; skill: string; rank: number }
+  | { type: 'grantSkill'; skill: string }
   | {
       type: 'skillModifier';
       skill: string;
@@ -178,12 +178,6 @@ function validateEffect(
     case 'grantSkill':
       if (!includes(skillIds, effect.skill))
         issue(`${where}: unknown skill "${String(effect.skill)}"`);
-      if (
-        !Number.isInteger(effect.rank) ||
-        (effect.rank as number) < 1 ||
-        (effect.rank as number) > 10
-      )
-        issue(`${where}: granted rank must be an integer from 1 to 10`);
       break;
     case 'skillModifier':
       if (!includes(skillIds, effect.skill))
@@ -393,31 +387,7 @@ export function validateSkillData(
       issue(`${raw.effect} skills need a percent`);
     if (raw.noCrit !== undefined && typeof raw.noCrit !== 'boolean')
       issue('noCrit must be true or false');
-    if (
-      !Array.isArray(raw.requires) ||
-      raw.requires.some((r) => !includes(ids, r))
-    )
-      issue('requires must list existing skill ids');
   }
-  if (issues.length) return issues;
-
-  const skills = data as Record<string, Skill>;
-  const visited = new Set<string>(),
-    visiting = new Set<string>();
-  const visit = (id: string): boolean => {
-    if (visiting.has(id)) return false;
-    if (visited.has(id)) return true;
-    visiting.add(id);
-    const ok = skills[id].requires.every(visit);
-    visiting.delete(id);
-    visited.add(id);
-    return ok;
-  };
-  for (const id of ids)
-    if (!visit(id)) {
-      issues.push({ message: `${id}: prerequisite cycle`, target: id });
-      break;
-    }
   return issues;
 }
 
@@ -692,6 +662,35 @@ export function validateEnemyData(
     checkStats(`${id}.normal`, entry.normal);
     if (entry.elite !== null) checkStats(`${id}.elite`, entry.elite);
   }
+  // The hand-made fights' named fighters, and who each fight sends.
+  const fighters = data.trainingFighters,
+    fights = data.trainingFights;
+  if (!isObject(fighters))
+    issues.push({ message: 'trainingFighters: missing' });
+  else
+    for (const [id, f] of Object.entries(fighters)) {
+      if (!isObject(f)) {
+        issues.push({ message: `trainingFighters.${id}: must be an object` });
+        continue;
+      }
+      const { name, type, ...stats } = f;
+      if (typeof name !== 'string' || !name.trim())
+        issues.push({ message: `trainingFighters.${id}: name must be text` });
+      if (typeof type !== 'string' || !typeIds.includes(type))
+        issues.push({ message: `trainingFighters.${id}: unknown type` });
+      checkStats(`trainingFighters.${id}`, stats);
+    }
+  if (!isObject(fights)) issues.push({ message: 'trainingFights: missing' });
+  else
+    for (const [id, list] of Object.entries(fights))
+      if (
+        !Array.isArray(list) ||
+        !list.length ||
+        list.some((f) => !isObject(fighters) || !Object.hasOwn(fighters, f))
+      )
+        issues.push({
+          message: `trainingFights.${id}: must list known fighters`,
+        });
   if (!isObject(stages)) issues.push({ message: 'stages: missing' });
   else
     for (const [portal, list] of Object.entries(stages)) {

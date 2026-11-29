@@ -26,24 +26,38 @@ import {
 } from '../core/session';
 import {
   addExperience,
-  chooseStat,
   effectiveSkill,
   allocateNode,
   freeSkillPoints,
   pathTo,
   techniqueNode,
   selectClass,
-  skillRank,
+  hasSkill,
   xpToNext,
 } from '../core/progression';
 import { basicAttack, calculateActionPower } from '../core/combat/actions';
+import {
+  armours,
+  headGear,
+  itemKind,
+  itemName,
+  itemPrice,
+  itemStrength,
+  shields,
+  weapons,
+  type ItemId,
+  type ItemKind,
+} from '../content/catalog';
+import { kinds } from '../content/itemValues.js';
+import { shopStock } from '../core/world';
+import { giveItem, wear, worn } from '../core/progression';
 import { treeIndex } from '../content/tree';
 import type { Player } from '../core/types';
 
 /**
  * The order each class unlocks techniques in, through the skill tree: each is
  * reached by the shortest path of nodes, as soon as points and level allow.
- * Leftover points then take rank II nodes of known techniques, then anything
+ * Leftover points then take masteries of known techniques, then anything
  * reachable.
  */
 export const BUILDS: Record<ClassId, SkillId[]> = {
@@ -67,8 +81,9 @@ export const BUILDS: Record<ClassId, SkillId[]> = {
     'execution',
   ],
   caster: [
-    'shuriken',
     'energyShot',
+    'charge',
+    'shuriken',
     'energyField',
     'heal',
     'blastFire',
@@ -76,8 +91,9 @@ export const BUILDS: Record<ClassId, SkillId[]> = {
     'annihilate',
   ],
   shadow: [
-    'stab',
     'speedStrike',
+    'shadowBlend',
+    'stab',
     'doubleStrike',
     'shuriken',
     'energyShot',
@@ -97,6 +113,8 @@ export interface SimOptions {
   /** Drink a slotted potion when Life drops below this share (0 = never). */
   potionBelow?: number;
   seed?: number;
+  /** Wear what the shops sold by then (`shopGear`); on unless false. */
+  gear?: boolean;
 }
 export interface SimResult {
   stage: string;
@@ -111,6 +129,8 @@ export interface SimResult {
   lifeLeft: number;
   /** Average potions drunk per fight. */
   potions: number;
+  /** Names of what the player wore. */
+  gear: string[];
 }
 
 /** Small seeded generator, so the same options always give the same result. */
@@ -125,28 +145,102 @@ function mulberry32(seed: number) {
   };
 }
 
+/** Gold a player has earned before a stage: every campaign stage below it. */
+function goldBefore(stage: string) {
+  const level = encounters[stage]?.level ?? 1;
+  return Object.entries(encounters)
+    .filter(([id, e]) => portalStage(id) && e.level < level)
+    .reduce((sum, [, e]) => sum + e.gold, 0);
+}
+/** How much a weapon adds for this class: its main kind of attack in full. */
+function weaponScore(classId: ClassId, id: ItemId) {
+  const w = weapons[id as keyof typeof weapons],
+    gain = (flat: number, scaling: number) =>
+      (20 + flat) * (1 + scaling / 100) - 20,
+    physical = gain(w.physical, w.physicalScaling),
+    qi = gain(w.qi, w.qiScaling);
+  return classId === 'caster' ? qi + physical / 2 : physical + qi / 2;
+}
+/** Worn stats as points, with the item report's weights. */
+const wornScore = (id: ItemId) => {
+  const kind = itemKind(id),
+    d =
+      kind === 'shield'
+        ? shields[id as keyof typeof shields]
+        : kind === 'armour'
+          ? armours[id as keyof typeof armours]
+          : headGear[id as keyof typeof headGear];
+  const k = kinds.find(
+    (k) =>
+      k.key ===
+      (kind === 'shield'
+        ? 'shields'
+        : kind === 'armour'
+          ? 'armour'
+          : 'headGear'),
+  )!;
+  return k.points(d);
+};
+/** Share of the gold left that each slot may spend, in buying order. */
+const SPEND: [ItemKind, number][] = [
+  ['weapon', 0.5],
+  ['shield', 0.5],
+  ['armour', 0.6],
+  ['head', 1],
+];
 /**
- * A player of the class at the level, with stat picks spread evenly and only
- * the starting skill, standing at the stage's portal with it unlocked.
+ * What a player would have bought before the stage: the open shops' stock
+ * (the Rift's only for Rift stages), the gold of every earlier stage, and
+ * for each slot the best piece it can afford and has the Strength for. The
+ * first win's Balanced blade comes free.
  */
-export function simPlayer(stage: string, classId: ClassId, level: number) {
+export function shopGear(p: Player, stage: string, classId: ClassId): ItemId[] {
+  const rift = portalStage(stage)?.portal === 'rift';
+  const forSale = Object.entries(shopStock)
+    .filter(([seller]) => seller !== 'masterwork' || rift)
+    .flatMap(([, stock]) => [...stock]);
+  let gold = goldBefore(stage);
+  const bought: ItemId[] = [];
+  for (const [slot, share] of SPEND) {
+    const budget = gold * share,
+      score = (id: ItemId) =>
+        slot === 'weapon' ? weaponScore(classId, id) : wornScore(id);
+    const choices = [
+      ...forSale.filter(
+        (id) => itemKind(id) === slot && itemPrice(id) <= budget,
+      ),
+      ...(slot === 'weapon' && gold > 0 ? (['earned'] as ItemId[]) : []),
+    ].filter((id) => itemStrength(id) <= p.strength);
+    const best = choices.sort((a, b) => score(b) - score(a))[0];
+    if (!best) continue;
+    bought.push(best);
+    if (best !== 'earned') gold -= itemPrice(best);
+  }
+  return bought;
+}
+
+/**
+ * A player of the class at the level, with automatic stats and an allocated
+ * skill tree, standing at the stage's portal with it unlocked. With
+ * `gear`, it also wears what it could have bought by then (`shopGear`).
+ */
+export function simPlayer(
+  stage: string,
+  classId: ClassId,
+  level: number,
+  gear = false,
+) {
   const s = newSession(),
     p = s.player;
   selectClass(p, classId);
   let xp = 0;
   for (let l = 1; l < level; l++) xp += xpToNext(l);
   addExperience(p, xp);
-  const picks = ['strength', 'life', 'speed', 'mana'] as const;
-  for (let i = 0; i < level - 1; i++) chooseStat(p, picks[i % picks.length]);
-  for (const id of BUILDS[classId]) if (!skillRank(p, id)) unlock(p, id);
-  // Rank II nodes of known techniques, then whatever is next to the path.
+  for (const id of BUILDS[classId]) if (!hasSkill(p, id)) unlock(p, id);
   for (const node of treeIndex.nodes)
     if (
       node.effects.some(
-        (e) =>
-          e.type === 'grantSkill' &&
-          e.rank > 1 &&
-          skillRank(p, e.skill as SkillId) > 0,
+        (e) => e.type === 'skillModifier' && hasSkill(p, e.skill as SkillId),
       )
     )
       allocateNode(p, node.id);
@@ -155,6 +249,11 @@ export function simPlayer(stage: string, classId: ClassId, level: number) {
     for (const node of treeIndex.nodes)
       if (allocateNode(p, node.id)) spent = true;
   }
+  if (gear)
+    for (const id of shopGear(p, stage, classId)) {
+      giveItem(p, id);
+      wear(p, id);
+    }
   p.life = p.maxLife;
   p.mana = p.maxMana;
   p.energy = p.maxEnergy;
@@ -170,7 +269,10 @@ export function simPlayer(stage: string, classId: ClassId, level: number) {
 /** Allocates the shortest unbought path of tree nodes to a technique's node. */
 function unlock(p: Player, skill: SkillId) {
   const goal = techniqueNode(skill);
-  if (goal) for (const id of pathTo(p, goal)) if (!allocateNode(p, id)) return;
+  if (!goal || p.level < skills[skill].level) return;
+  const path = pathTo(p, goal);
+  if (path.length <= freeSkillPoints(p))
+    for (const id of path) if (!allocateNode(p, id)) return;
 }
 
 /** Menders first, then the enemy with the least Life. */
@@ -189,10 +291,9 @@ function score(s: Session, id: CombatAction, target: string) {
     d = id === 'attack' ? basicAttack : effectiveSkill(p, id as SkillId);
   if (d.kind === 'support' || d.kind === 'passive') return 0;
   const foe = b.enemies.find((e) => e.id === target),
-    rank = id === 'attack' ? 1 : skillRank(p, id as SkillId),
     alive = b.enemies.filter((e) => e.life > 0).length;
   return (
-    calculateActionPower(p, d, id, rank, p.mana, foe) *
+    calculateActionPower(p, d, id, p.mana, foe) *
     Math.max(1, d.hits) *
     (d.target === 'all' ? alive : 1)
   );
@@ -214,18 +315,17 @@ function playTurn(s: Session, random: () => number, potionBelow: number) {
       if (slottedBottle(p, slot)?.type !== 'qi' && can(id))
         if (act(s, id, b.token, random)) return 'potion';
     }
-  if (life < 0.45 && skillRank(p, 'heal') && can('heal')) {
+  if (life < 0.45 && can('heal')) {
     act(s, 'heal', b.token, random);
     return 'heal';
   }
-  const known = activeSkills.filter((id) => skillRank(p, id) > 0);
+  const known = activeSkills.filter((id) => hasSkill(p, id));
   const options = (['attack', ...known] as CombatAction[])
-    .filter((id) => id === 'attack' || skills[id as SkillId].kind !== 'passive')
     .filter(can)
     .map((id) => ({ id, power: score(s, id, target) }))
     .sort((a, c) => c.power - a.power);
   const best = options[0]?.id ?? 'attack';
-  if (best === 'attack' && skillRank(p, 'charge') && can('charge')) {
+  if (best === 'attack' && can('charge')) {
     act(s, 'charge', b.token, random);
     return 'charge';
   }
@@ -246,9 +346,11 @@ export function simulate(options: SimOptions): SimResult {
   let wins = 0,
     rounds = 0,
     lifeLeft = 0,
-    potions = 0;
+    potions = 0,
+    gear: string[] = [];
   for (let run = 0; run < runs; run++) {
-    const s = simPlayer(stage, classId, level);
+    const s = simPlayer(stage, classId, level, options.gear !== false);
+    if (!run) gear = worn(s.player).map(itemName);
     if (!beginBattle(s, stage)) throw new Error(`Could not enter ${stage}`);
     const b = s.battle!;
     for (let step = 0; step < 2000; step++) {
@@ -273,6 +375,7 @@ export function simulate(options: SimOptions): SimResult {
     rounds: rounds / runs,
     lifeLeft: wins ? lifeLeft / wins : 0,
     potions: potions / runs,
+    gear,
   };
 }
 

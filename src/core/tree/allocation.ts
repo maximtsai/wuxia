@@ -57,7 +57,7 @@ export function treeAllocationReason(
   if (progress.allocated.includes(id)) return 'Already allocated';
   const connected = reachable(progress, index);
   if (!node.connections.some((other) => connected.has(other)))
-    return 'Node is not connected to the allocated path';
+    return 'Unlock a neighboring node to reach this one.';
   if (
     node.masteryGroup &&
     progress.masteries[node.masteryGroup] &&

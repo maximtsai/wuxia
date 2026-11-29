@@ -141,6 +141,7 @@ export class CharacterStage {
       this.sounds = [];
       this.shakes = [];
       this.notes = [];
+      this.impacts = [];
       this.floating.clear();
       this.fallen.clear();
     }

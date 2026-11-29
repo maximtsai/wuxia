@@ -101,12 +101,6 @@ export function shieldSummary(id: ShieldId) {
 export type ItemId = WeaponId | ShieldId | ArmourId | HeadId;
 /** The four equipment slots. */
 export type ItemKind = 'weapon' | 'armour' | 'shield' | 'head';
-export const ITEM_KINDS: readonly ItemKind[] = [
-  'head',
-  'weapon',
-  'armour',
-  'shield',
-];
 export const isShield = (id: string): id is ShieldId =>
   Object.hasOwn(shields, id);
 export const isItem = (id: string): id is ItemId =>

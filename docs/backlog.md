@@ -3,27 +3,14 @@
 Phases 0–3 are implemented. The connected temple, 35-stage campaign, ending,
 deliveries, shops, and room-specific services are playable with placeholder visuals.
 
-Phase 3.5 now includes fixed opening-order infrastructure, typed combat commands
-and events, shared preview/resolution power calculation, a validated placeholder
-shared-tree scaffold, save v5 tree persistence, and independent preferences.
+Phase 3.5 includes fixed opening order, typed combat commands and events, shared
+combat calculations, a playable skill tree with Mentor refunds, automatic stat
+growth, limited-use techniques, Quick Draught, and Retry prepared.
 
-- Complete the shared-tree UI, connect its existing reset/refund primitive to the
-  Mentor, and replace temporary rank progression only after actual nodes and moves
-  are approved.
-- Design update (2026-09-13), approved in [../tdd.md](../tdd.md) but not implemented:
-  - Give all classes identical per-level growth and narrower starting-stat differences;
-    remove the per-level stat choice and class-specific level-up modifiers. Add a
-    versioned save migration that drops stored stat choices and recomputes stats
-    without losing level, EXP, or other progression.
-  - Lay out the tree with pure stat nodes between abilities, drawback-free fundamental
-    center nodes (Qi recovery toward Cultivator, Life recovery toward Warrior, Quick
-    Draught toward Windstep), and extreme outer nodes with drawbacks. Quick Draught
-    needs a once-per-encounter turn-keeping potion drink in combat commands, retries,
-    potion UI, and logs.
-  - Support per-encounter limited-use techniques in content, commands, retries, UI, and
-    logs.
-  - Replace deliveries with authored mini-quests that fall back to repeatable
-    deliveries once exhausted.
+- Finalize the remaining placeholder tree nodes, including central Life and Qi
+  recovery, stat nodes between techniques, and outer nodes with drawbacks. Add
+  text search and filters, and review the classes' starting stats.
+- Expand authored mini-quests and make repeatable deliveries the fallback.
 - `SliceScene.ts` still holds input wiring and the command handler (about 800
   lines); split those further if they keep growing.
 - Add a short authored onboarding sequence and polish Human stages 1–5 after the

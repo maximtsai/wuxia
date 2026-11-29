@@ -1,0 +1,31 @@
+Generated with built-in ImageGen.
+
+The first master supplies the Gate Captain’s Sabre, Iron Shield, Jade Shield
+and Rift-glass Aegis. Crop coordinates are in scripts/ui/service-art.mjs.
+
+Source file: boss-rift-equipment-sheet-v1.png
+
+Use case: stylized-concept.
+Asset type: one finished transparent 4-column by 2-row master sprite sheet for an illustrated 2D wuxia game inventory. Seven separate fully visible items, each isolated inside its own equal rectangular cell, in exact reading order. The eighth cell is empty.
+Inputs: Image 1 is the hand-drawn shop-item rendering guide (bold dark-umber contour strokes, matte material colors, hard facet shading). Image 2 is only an identity/palette guide for the replacement equipment. Draw all seven new portraits in the same practical illustrated style as the first image's Tempered Blade and Iron Mace. Use thick dark brown outlines, slightly hand-drawn shapes, one or two generous highlight facets, large readable silhouettes, subtle wear, modest metal reflections. Tested at about 48 px.
+Top left: Gate captain's sabre, strongly curved steel single-edge blade, brick-red cloth grip and small iron guard. Nudge the curve so its silhouette is unmistakable. Second: iron shield, practical cool grey pointed shield with a raised central iron boss, simple ridge and dark metal rim, painted face fully visible. Third: Seal-cutter, straight narrow cleaver-like blade with squared clipped point, black guard, red wrapped grip, and a single thin rust-red inlay. Fourth: Jade Shield, round green-jade disk with muted warm brass rim, four radial stone facets and small bronze center boss.
+Bottom left: Masterwork Blade, elegant straight broad fullered sword, gold fittings and dark crimson grip with pale steel facets and a restrained red center inlay. Second: Temple Maul, weighty rectangular grey stone hammer head with worn corners, bronze collars, dark wooden haft; a hammer silhouette, no blade. Third: Rift-glass Aegis, pointed angular shield of smoky violet glass in dark pewter, with one large matte gray-lavender glass facet. Bottom right cell absolutely empty.
+Pose swords and hammer diagonally bottom-left to top-right, each object independently centered in its cell. Shields upright nearly frontal with slight thickness. Generous clean transparent gutters so these can be cropped as separate item icons. True alpha outside all objects, no outlines in the margins, no text, no borders or grid, no tiles, no scenery, no gradients in the background, no drop shadows, no decorative floating sparkles, no checkerboard pattern.
+
+Upright source file: boss-rift-straight-equipment-v1.png
+
+Use case: stylized-concept.
+Asset type: one transparent PNG master sprite strip with exactly three full-length, upright inventory items for The Wandering Path. This is production linework to be rotated later.
+Input image is a color, materials and dark-umber outline reference only. Ignore its diagonal poses. Draw the three specified items in one row, one object per third of the canvas, true vertical dead straight and centered at 1/6, 1/2, and 5/6 of the canvas width. Each object's long axis is precisely parallel to the left/right canvas edges, tops up and handles straight down. Orthographic elevation, zero tilt, no foreshortening. Silent polished matte illustration with bold dark umber outer strokes and broad flat material facets. Use ruler-straight edges and center lines on the blades and hammer haft. Between the guard and the tip there are no curves, bends, kinks, bulges, waviness, or perspective skew. Weapon guards are horizontal, crosswise to the center line. Wholly transparent outside the object silhouettes. Full tips and pommels with ample margins.
+Left: SEAL-CUTTER. Straight narrow steel blade, with truly parallel vertical long sides, a single straight diagonal clipped point (one flat bevel across the very tip), one thin unbroken perfectly straight vertical muted rust-red inset parallel to the sides, simple black horizontal guard, brick-red wrapped handle. Plain brown pommel. Restrained and workmanlike.
+Center: MASTERWORK BLADE. A different, broader symmetrical straight wuxia sword. Two truly straight blade edges gradually converge symmetrically to the centered point, along straight lines. Each edge is a single perfect line from shoulder to point. Centered straight slender red fuller, pale steel highlights as straight planes, modest ochre-gold horizontal guard and matching pommel, dark red wrapped grip. Make the width clearly larger than the Seal-cutter.
+Right: TEMPLE MAUL. A heavy rectangular grey stone hammer head, squared broad ends with simple chipped corner facets, strictly horizontal head at 90 degrees to a straight wooden haft. Two bronze reinforcement bands on the head, straight dark brown centered haft, bronze end cap, broad readable mass. No cutting edge.
+All three items aligned exactly vertical as if drawn over a ruler. No diagonal, no wall, no character, words, labels, visible construction guides, grid, frame, shadows or glowing decorations. Zero background opacity. Leave empty transparent gutters all around and between the three objects.
+
+Each upright item was cropped, rotated 42 degrees clockwise against transparent
+background, trimmed, fit inside 116x104 px and centered on a 128x128 px canvas.
+The atlas scales the three prepared sprites to 64x64.
+
+Seal-cutter crop: 182x812+252+53
+Masterwork Blade crop: 240x866+767+7
+Temple Maul crop: 401x771+1241+94

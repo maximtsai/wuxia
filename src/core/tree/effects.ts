@@ -12,8 +12,7 @@ import type { TreeProgress } from './allocation';
 export interface TreeModifiers {
   flat: Record<TreeStat, number>;
   percent: Record<TreeStat, number>;
-  /** Highest rank granted per skill id. */
-  grantedRanks: Record<string, number>;
+  grantedSkills: Set<string>;
   skillModifiers: Record<string, Record<SkillModifierField, number>>;
   flags: Set<string>;
 }
@@ -32,13 +31,12 @@ export function treeModifiers(
   const mods: TreeModifiers = {
     flat: zeroStats(),
     percent: zeroStats(),
-    grantedRanks: {},
+    grantedSkills: new Set(),
     skillModifiers: {},
     flags: new Set(),
   };
   if (!tree || !Array.isArray(tree.allocated)) return mods;
-  // Your class origin is always yours (it grants the class starter); then
-  // every node you have allocated.
+  // Only your own origin and allocated nodes contribute effects.
   const origin = tree.origin ? index.originByClass[tree.origin] : undefined;
   for (const id of origin ? [origin, ...tree.allocated] : tree.allocated) {
     const node: TreeNodeDefinition | undefined = index.byId[id];
@@ -52,10 +50,7 @@ export function treeModifiers(
           mods.percent[effect.stat] += effect.percent;
           break;
         case 'grantSkill':
-          mods.grantedRanks[effect.skill] = Math.max(
-            mods.grantedRanks[effect.skill] ?? 0,
-            effect.rank,
-          );
+          mods.grantedSkills.add(effect.skill);
           break;
         case 'skillModifier':
           mods.skillModifiers[effect.skill] ??= {

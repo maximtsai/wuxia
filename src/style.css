@@ -944,11 +944,6 @@ html.reduced-motion *::after {
 .trait.down {
   color: #f1a493;
 }
-.trait-start {
-  flex-basis: 100%;
-  font-weight: 400;
-  color: var(--text);
-}
 .trait-break {
   flex-basis: 100%;
 }
@@ -1391,12 +1386,6 @@ body.in-combat .skill-grid {
   color: var(--gold);
   font-size: 1.1em;
 }
-.stat-choices {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 12px;
-}
 .stat-list {
   display: flex;
   flex-wrap: wrap;
@@ -1615,9 +1604,6 @@ button.map-room:disabled {
     transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1)
       calc(0.12s + var(--i, 0) * 0.05s);
 }
-.class-traits .trait-start {
-  flex-basis: 100%;
-}
 /* The name takes the class colour as it lifts. */
 .class-column[aria-pressed='true'] .class-name {
   color: var(--class-accent);
@@ -1784,6 +1770,21 @@ button.map-room:disabled {
 .danger-deadly {
   color: #f0645a;
   background: #f0645a1f;
+}
+/* A boss stage is marked before it is entered. */
+.gate-boss {
+  margin-left: auto;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #b8473b;
+  color: #fff3df;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.gate-offer.is-boss {
+  box-shadow: inset 3px 0 0 #b8473b;
 }
 .gate-foes {
   display: flex;

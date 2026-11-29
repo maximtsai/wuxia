@@ -47,7 +47,7 @@ function regionColor(region: string) {
 }
 
 /** "+1 use", "+2 uses", "-5 Qi cost" for a skill modifier amount. */
-function modifierText(field: string, amount: number) {
+function modifierText(skill: string, field: string, amount: number) {
   const label =
     field === 'cost'
       ? 'Qi cost'
@@ -57,8 +57,12 @@ function modifierText(field: string, amount: number) {
           : 'uses'
         : field;
   if (field === 'percent') return `${signed(amount)}% Life scaling`;
+  if (field === 'power' && skills[skill as SkillId]?.effect === 'heal')
+    return `${signed(amount)}% of max Life restored`;
   return `${signed(amount)} ${label}`;
 }
+const flagText = (flag: string) =>
+  flag === 'quick-draught' ? 'Quick Draught' : `Special rule: ${flag}`;
 
 export function describeTreeEffect(effect: TreeEffect) {
   switch (effect.type) {
@@ -67,11 +71,11 @@ export function describeTreeEffect(effect: TreeEffect) {
     case 'statPercent':
       return `${signed(effect.percent)}% ${treeStatLabels[effect.stat]}`;
     case 'grantSkill':
-      return `Grants ${skillName(effect.skill)} at rank ${effect.rank}`;
+      return `Unlocks ${skillName(effect.skill)}`;
     case 'skillModifier':
-      return `${skillName(effect.skill)}: ${modifierText(effect.field, effect.amount)}`;
+      return `${skillName(effect.skill)}: ${modifierText(effect.skill, effect.field, effect.amount)}`;
     case 'flag':
-      return `Special rule: ${effect.flag}`;
+      return flagText(effect.flag);
   }
 }
 
@@ -101,17 +105,15 @@ function bonusSummary(p: Player) {
         ? [`${signed(mods.percent[stat])}% ${treeStatLabels[stat]}`]
         : []),
     ]),
-    ...Object.entries(mods.grantedRanks).map(
-      ([id, rank]) => `${skillName(id)} at rank ${rank}`,
-    ),
+    ...[...mods.grantedSkills].map(skillName),
     ...Object.entries(mods.skillModifiers).map(
       ([id, mod]) =>
         `${skillName(id)}: ${skillModifierFields
           .filter((field) => mod[field])
-          .map((field) => modifierText(field, mod[field]))
+          .map((field) => modifierText(id, field, mod[field]))
           .join(', ')}`,
     ),
-    ...[...mods.flags].map((flag) => `Special rule: ${flag}`),
+    ...[...mods.flags].map(flagText),
   ];
   return lines.length
     ? `<ul class="tree-effects">${lines.map((line) => `<li>${esc(line)}</li>`).join('')}</ul>`

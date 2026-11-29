@@ -16,11 +16,10 @@ import {
 import {
   selectClass,
   addExperience,
-  chooseStat,
   allocateNode,
   freeSkillPoints,
   pathTo,
-  skillRank,
+  hasSkill,
   techniqueNode,
   respec,
   respecPreview,
@@ -50,6 +49,7 @@ import {
 } from '../../src/platform/save';
 import { potions } from '../../src/content/catalog';
 import { roomBounds } from '../../src/content/world';
+import { leveling } from '../../src/content/balance';
 const noCrit = () => 0.99;
 function ready(id: ClassId = 'warrior') {
   const s = newSession();
@@ -75,7 +75,7 @@ function memory() {
 }
 /** Unlocks techniques through the skill tree, as a player would. */
 function unlock(p: Player, ...ids: SkillId[]) {
-  for (const id of ids.filter((v) => !skillRank(p, v)))
+  for (const id of ids.filter((v) => !hasSkill(p, v)))
     for (const node of pathTo(p, techniqueNode(id)!))
       expect(allocateNode(p, node), node).toBe(true);
 }
@@ -102,6 +102,8 @@ describe('content and progression', () => {
       expect(s.player.maxLife).toBe(c.life);
       expect(s.player.maxMana).toBe(c.mana);
       expect(s.player.energy).toBe(s.player.maxEnergy);
+      expect(freeSkillPoints(s.player)).toBe(0);
+      expect(skillIds.every((skill) => !hasSkill(s.player, skill))).toBe(true);
       const before = copyPlayer(s.player);
       expect(
         selectClass(s.player, id === 'balanced' ? 'warrior' : 'balanced'),
@@ -109,7 +111,7 @@ describe('content and progression', () => {
       expect(s.player).toEqual(before);
     },
   );
-  it('processes accumulated EXP consistently and prevents overspending stat choices', () => {
+  it('processes accumulated EXP consistently and grows stats automatically', () => {
     const s = ready(),
       incremental = ready();
     const startingLevel = s.player.level;
@@ -118,14 +120,15 @@ describe('content and progression', () => {
     expect(gained).toBeGreaterThan(1);
     expect(s.player.level).toBe(startingLevel + gained);
     expect(s.player).toEqual(incremental.player);
-    const n = s.player.strength;
-    expect(chooseStat(s.player, 'strength')).toBe(true);
-    expect(s.player.strength).toBeGreaterThan(n);
-    for (let i = 1; i < gained; i++)
-      expect(chooseStat(s.player, 'mana')).toBe(true);
-    const before = copyPlayer(s.player);
-    expect(chooseStat(s.player, 'speed')).toBe(false);
-    expect(s.player).toEqual(before);
+    expect(s.player.maxLife).toBe(
+      classes.warrior.life + gained * leveling.lifePerLevel,
+    );
+    expect(s.player.maxMana).toBe(
+      classes.warrior.mana + gained * leveling.qiPerLevel,
+    );
+    expect(s.player.maxEnergy).toBe(
+      leveling.baseEnergy + gained * leveling.energyPerLevel,
+    );
   });
   it('spends one point per skill allocation and preserves rejected builds', () => {
     const s = ready();
@@ -141,7 +144,6 @@ describe('content and progression', () => {
     const s = ready();
     addExperience(s.player, 500);
     const points = freeSkillPoints(s.player);
-    chooseStat(s.player, 'life');
     unlock(s.player, 'doubleStrike');
     s.player.gold = respecPreview(s.player).price * 2;
     const before = JSON.stringify(s.player),
@@ -150,7 +152,6 @@ describe('content and progression', () => {
     const gold = s.player.gold;
     expect(respec(s.player)).toBe(true);
     expect(s.player.gold).toBe(gold - v.price);
-    expect(s.player.choices).toEqual([]);
     expect(s.player.tree.allocated).toEqual([]);
     expect(freeSkillPoints(s.player)).toBe(points);
     expect(s.player.classId).toBe('warrior');
@@ -183,6 +184,7 @@ describe('combat and Energy', () => {
   });
   it('rejects invalid targets and stale commands without spending twice', () => {
     const s = ready();
+    grant(s.player, 'stab');
     beginBattle(s);
     const mana = s.player.mana;
     expect(act(s, 'stab', 0, noCrit, 'missing')).toBe(false);
@@ -242,6 +244,7 @@ describe('combat and Energy', () => {
   });
   it('multi-target hits affect both opponents; repeated hits cost once', () => {
     const s = ready('balanced');
+    grant(s.player, 'shuriken');
     beginBattle(s, 'pair');
     playerTurn(s);
     const mana = s.player.mana;
@@ -384,6 +387,7 @@ describe('Training Ward', () => {
     expect(s.battle!.earned.xp).toBe(ward.xp);
     expect(s.battle!.turn).toBe('finished');
     const t = ready('caster');
+    grant(t.player, 'charge');
     t.player.mana = 1;
     beginBattle(t, 'basicWard');
     playerTurn(t);
@@ -594,7 +598,6 @@ describe('potions and saves', () => {
   it('round-trips a valid levelled build and refuses malformed trees and slots', () => {
     const s = ready();
     addExperience(s.player, 500);
-    chooseStat(s.player, 'mana');
     unlock(s.player, 'doubleStrike');
     const st = memory();
     save(st, s);

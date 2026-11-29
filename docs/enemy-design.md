@@ -30,9 +30,20 @@ Resistance, starting shield), in up to two versions:
   or returns later at full strength. Its name says "Elite". A type with no
   elite has `elite: null`.
 
+The practice duel and training fights have their own named one-off fighters
+(`trainingFighters`, with the type whose moves they use) and lists
+(`trainingFights`) in the same file.
+
 A stage is a fixed list of enemies (`stages` in the same file), with `elite:`
 in front of an id for the elite. Harder stages simply name stronger types and
-elites, so rebalancing a type changes it everywhere it appears. Groups get no
+elites, so rebalancing a type changes it everywhere it appears.
+
+Tuning leans on each type's strength rather than raising everything: a quick
+type gets more Speed, a heavy hitter more damage or a harder signature blow, a
+tough boss more Life, a guard more defense or shield, a healer stronger mends,
+and a Qi thief a bigger drain. Moves that make an enemy grow stronger over the
+fight (Iron shirt, Focus, Dance, Second wind, Enrage, Void blessing) grow by
+enough that letting them stack is a real threat. Groups get no
 automatic discount: a trio is three full fighters, so crowded stages use normal
 versions.
 
@@ -74,18 +85,18 @@ extra enemy mid-fight. Both are listed only where noted below.
 
 | Type                    | Original tilt (history)           | Defining mechanic            | Moves (pattern)                                                                  | Answer                                       |
 | ----------------------- | --------------------------------- | ---------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------- |
-| **Road Brigand**        | baseline                          | Telegraphed haymaker         | Slash, Slash, **Haymaker** ×1.8                                                  | Guard or drink before the haymaker           |
-| **Alley Cutpurse**      | Life ×0.8, Speed +5               | Fast twin cuts               | **Twin cuts** (2 hits ×0.55), Slash                                              | Burst it down first; shields soak small hits |
-| **Iron-shirt Disciple** | Life ×1.2, Speed −3, defense +3   | Hardens over time            | Palm, **Iron shirt** (+3 defense, stacks to 3), Palm                             | Qi damage ignores its defense; kill it early |
+| **Road Brigand**        | baseline                          | Telegraphed haymaker         | Slash, Slash, **Haymaker** ×2.2                                                  | Guard or drink before the haymaker           |
+| **Alley Cutpurse**      | Life ×0.8, Speed +5               | Fast twin cuts               | **Twin cuts** (2 hits ×0.65), Slash                                              | Burst it down first; shields soak small hits |
+| **Iron-shirt Disciple** | Life ×1.2, Speed −3, defense +3   | Hardens over time            | Palm, **Iron shirt** (+4 defense, stacks to 4), Palm                             | Qi damage ignores its defense; kill it early |
 | **Spear Guard**         | shield ×4, defense +2             | Rebuilds its shield          | Thrust, Thrust, **Brace** (shield ×0.5 of start)                                 | Shield-breaking skills; burst between braces |
 | **Ink Diviner**         | Life ×0.8, qi resistance +4       | Burns you                    | **Ink fire** (qi, Burn), Staff tap                                               | Kill fast or out-heal the burn               |
 | **Herbalist**           | Life ×0.9, damage ×0.7            | Heals the weakest ally       | **Mend** when an ally is below 60%, otherwise Needle (Weaken)                    | Focus it first                               |
 | **Sword-for-hire**      | damage ×1.2                       | Escalates                    | Slash, Slash, **Battle focus** (+15% damage, stacks, no cap)                     | Don't stall; finish it                       |
-| **Silent Blade**        | Life ×0.75, Speed +6, damage ×1.1 | Marks, then executes         | **Mark** (Weaken), then **Execution cut** ×2.0 next turn                         | Guard on the cut, or kill before it lands    |
+| **Silent Blade**        | Life ×0.75, Speed +6, damage ×1.1 | Marks, then executes         | **Mark** (Weaken), then **Execution cut** ×2.4 next turn                         | Guard on the cut, or kill before it lands    |
 | **Hexer**               | qi ×1.4, qi resistance +3         | Starves your Qi              | **Qi leech** (drain 15 Qi), **Hex** (Silence), Staff tap                         | Physical attacks; Qi potions                 |
 | **Wandering Monk**      | Life ×1.1, Speed +2               | Breaks shields               | **Shattering palm** (×3 vs shields), Palm, **Still water** (self-shield)         | Don't rely on the buckler; out-damage it     |
 | **Masked Duelist**      | Speed +4, damage ×1.1             | Combo that grows, then rests | 1 hit, 2 hits, 3 hits, **Rest** (no action)                                      | Defend through the combo, punish the rest    |
-| **Grandmaster** (boss)  | Life ×1.3, shield ×1.5            | Second wind                  | Mixed strikes; at 40% Life, one-and-done **Second wind** (heal 25%, +20% damage) | Save burst for after the second wind         |
+| **Grandmaster** (boss)  | Life ×1.3, shield ×1.5            | Second wind                  | Mixed strikes; at 40% Life, one-and-done **Second wind** (heal 30%, +35% damage) | Save burst for after the second wind         |
 
 **Stage plan** (teach alone, then combine; a trio near the end):
 
@@ -117,9 +128,9 @@ extra enemy mid-fight. Both are listed only where noted below.
 | Type               | Tilt                                    | Defining mechanic                                                         |
 | ------------------ | --------------------------------------- | ------------------------------------------------------------------------- |
 | **Venom Crawler**  | Speed +3, damage ×0.7                   | Every hit Burns; a Burning lunge every third turn                         |
-| **Grave Revenant** | Life ×1.2                               | The first time it falls, it rises again at 30% Life                       |
+| **Grave Revenant** | Life ×1.2                               | The first time it falls, it rises again at 45% Life                       |
 | **Lantern Wisp**   | Life ×0.7, qi resistance +6, defense −3 | Drains Qi and Silences; fragile to physical attacks                       |
-| **Mountain Ogre**  | Life ×1.3, Speed −4                     | Ground smash every other turn; enrages once (+30% damage) below half Life |
+| **Mountain Ogre**  | Life ×1.3, Speed −4                     | Ground smash every other turn; enrages once (+50% damage) below half Life |
 
 | Stage | Opponents                                     |
 | ----: | --------------------------------------------- |
@@ -139,7 +150,7 @@ extra enemy mid-fight. Both are listed only where noted below.
 | Type                   | Tilt                    | Defining mechanic                                                        |
 | ---------------------- | ----------------------- | ------------------------------------------------------------------------ |
 | **Rift Warden**        | shield ×2.5, defense +1 | Each shield bash rebuilds part of its shield                             |
-| **Void Oracle**        | Life ×0.8, qi ×1.5      | Silence and Qi drain; blesses every ally's damage (+10%, up to 2 stacks) |
+| **Void Oracle**        | Life ×0.8, qi ×1.5      | Silence and Qi drain; blesses every ally's damage (+15%, up to 3 stacks) |
 | **Rift Shade**         | Speed +6                | Triple-hit flurries (summoning a second shade is deferred)               |
 | **Rift Keeper** (boss) | Life ×1.2, shield ×2    | Cycles the other three's signature moves                                 |
 
@@ -156,7 +167,7 @@ play (Stab, else Attack; healer first; no potions or other skills) at one level
 above the stage. Results jump at thresholds, so treat them as relative. Simple play
 wins most Human stages, the Grandmaster about 1 in 15; Monster Portal stages 8–10
 about 1 in 4; Dark Rift stages 1–4 about 1 in 5, and the Rift Keeper about 1 in 8.
-Starting shields shrink in groups like Life (×0.72 in a pair, ×0.48 in a trio).
+Groups get no automatic discount (section 2): crowded stages send normal versions.
 
 **Looks.** Each authored type has a `look` that the stick-figure rig draws:
 colours, a weapon held at all times (blade, spear, staff, club, twin knives),

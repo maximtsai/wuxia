@@ -12,11 +12,11 @@ import {
 import { newSession } from '../../src/core/session';
 import { decodeSave, save } from '../../src/platform/save';
 
-/** Warrior at level 3: two earned Skill Points, none spent beyond the free starter. */
+/** Warrior at level 3 with both level-up points unspent. */
 function levelThreeWarrior() {
   const s = newSession();
   selectClass(s.player, 'warrior');
-  addExperience(s.player, 50 + 100);
+  addExperience(s.player, xpToNext(1) + xpToNext(2));
   return s;
 }
 
@@ -29,7 +29,9 @@ describe('in-game tree allocation', () => {
 
     addExperience(s.player, xpToNext(1) + xpToNext(2));
     expect(freeSkillPoints(s.player)).toBe(2);
-    expect(treeNodeReason(s.player, 'capstone-warrior')).toContain('connected');
+    expect(treeNodeReason(s.player, 'capstone-warrior')).toBe(
+      'Unlock a neighboring node to reach this one.',
+    );
     expect(allocateNode(s.player, 'outer-warrior')).toBe(true);
     expect(freeSkillPoints(s.player)).toBe(1);
     expect(treeNodeReason(s.player, 'outer-warrior')).toBe('Already allocated');
@@ -42,7 +44,7 @@ describe('in-game tree allocation', () => {
     ]);
   });
 
-  it('Mentor respec refunds tree nodes along with ranks and stat choices', () => {
+  it('Mentor respec refunds all allocated tree nodes', () => {
     const { player } = levelThreeWarrior();
     expect(allocateNode(player, 'outer-warrior')).toBe(true);
     const preview = respecPreview(player);

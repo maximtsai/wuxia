@@ -23,7 +23,7 @@ import {
   type ItemId,
   type ItemKind,
 } from '../content/catalog';
-import { classes, skills, type StatChoice } from '../content/phase2';
+import { classes, skills } from '../content/phase2';
 import {
   dropTooHeavy,
   freeSkillPoints,
@@ -43,7 +43,7 @@ export const SAVE_KEY = 'wandering-path.save';
 /** One autosave slot, written after wins or collecting training EXP on exit. */
 export const AUTOSAVE_KEY = 'wandering-path.autosave';
 /** The only save format read; saves from other builds are replaced, not converted. */
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 /** `manual` is saved at the monk; `auto` is the single autosave slot. */
 export type SaveSlot = 'manual' | 'auto';
 const slotKey = (slot: SaveSlot) => (slot === 'auto' ? AUTOSAVE_KEY : SAVE_KEY);
@@ -143,10 +143,7 @@ export function decodeSave(raw: string): Session {
   if (
     (p.classId !== null && !Object.hasOwn(classes, p.classId)) ||
     !integer(p.level, LEVEL_CAP) ||
-    p.level < 1 ||
-    !Array.isArray(p.choices) ||
-    p.choices.length > p.level - 1 ||
-    p.choices.some((v) => !['strength', 'speed', 'life', 'mana'].includes(v))
+    p.level < 1
   )
     throw new Error('Invalid progression');
   // Tree nodes spend Skill Points, so settle the tree before checking points.
@@ -159,8 +156,6 @@ export function decodeSave(raw: string): Session {
     p.xp > (p.level === LEVEL_CAP ? xpToNext(LEVEL_CAP) : xpToNext(p.level) - 1)
   )
     throw new Error('Invalid points');
-  if (p.classId === null && (p.choices.length || p.tree.allocated.length))
-    throw new Error('Invalid unselected class');
   const computed = { ...p };
   normalizePlayer(computed);
   for (const key of [
@@ -197,7 +192,6 @@ export function decodeSave(raw: string): Session {
     maxEnergy: p.maxEnergy,
     classId: p.classId,
     level: p.level,
-    choices: [...p.choices] as StatChoice[],
     weapon: p.weapon,
     armour: p.armour,
     shield: p.shield,

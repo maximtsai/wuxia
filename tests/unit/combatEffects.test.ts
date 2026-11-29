@@ -4,7 +4,7 @@ import {
   guardBadge,
   buffBadges,
 } from '../../src/game/ui/combatEffects';
-import { enemyStats } from '../../src/content/enemies';
+import { enemyStats, enemyTypes } from '../../src/content/enemies';
 import type { Fighter } from '../../src/core/types';
 
 describe('combat effect badges', () => {
@@ -35,6 +35,9 @@ describe('combat effect badges', () => {
     expect(badges).toContain('Void blessing');
     expect(badges).toContain('2 stacks');
     expect(badges).toContain('×2');
-    expect(badges).toContain('+20% damage for the rest of the fight');
+    const blessing = enemyTypes.voidOracle.moves.empower.buff.amount;
+    expect(badges).toContain(
+      `+${Math.round(blessing * 2 * 100)}% damage for the rest of the fight`,
+    );
   });
 });

@@ -1,4 +1,4 @@
-import { classes, skills, type ClassId } from '../content/phase2';
+import { classes, type ClassId } from '../content/phase2';
 import { sprite } from './ui/atlas';
 import { theme } from '../content/catalog';
 const portraits: Record<
@@ -15,7 +15,7 @@ const portraits: Record<
     file: 'caster',
     accent: '#bfe7fa',
     role: 'Qi techniques',
-    description: 'Gather a breath of Qi and loose a storm.',
+    description: 'Gather Qi until the air trembles. Then let the storm break.',
   },
   shadow: {
     file: 'shadow',
@@ -28,7 +28,7 @@ const portraits: Record<
     accent: '#87c6a3',
     role: 'All-rounder',
     description:
-      'Gather the arts of every school and weave them into one of your own.',
+      'Gather the arts of every school and weave them into your own.',
   },
 };
 /**
@@ -46,8 +46,8 @@ function traits(id: ClassId) {
     ] as const;
   const up = stats.filter(([k]) => c[k] > base[k]),
     down = stats.filter(([k]) => c[k] < base[k]);
-  const items = [
-    ...(up.length || down.length
+  const items =
+    up.length || down.length
       ? [
           ...up.map(([, n]) => `<span class="trait up">+${n}</span>`),
           // Strengths and weaknesses each get their own line.
@@ -56,9 +56,7 @@ function traits(id: ClassId) {
             : []),
           ...down.map(([, n]) => `<span class="trait down">−${n}</span>`),
         ]
-      : ['<span class="trait even">Balanced in every stat</span>']),
-    `<span class="trait trait-start">Starts with ${skills[c.starter].name}</span>`,
-  ];
+      : ['<span class="trait even">Balanced in every stat</span>'];
   // --i staggers each item's pop-in.
   return `<span class="class-traits">${items
     .map((html, i) => html.replace('<span ', `<span style="--i:${i}" `))

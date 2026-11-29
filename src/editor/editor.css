@@ -618,16 +618,6 @@ code {
   padding: 16px 22px 32px;
 }
 
-.requires {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  gap: 0 12px;
-}
-
-.requires .check {
-  margin-top: 6px;
-}
-
 @media (max-width: 900px) {
   #editor {
     height: auto;

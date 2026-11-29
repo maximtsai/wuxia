@@ -5,7 +5,7 @@ import {
   allocateNode,
   effectiveSkill,
   selectClass,
-  skillRank,
+  hasSkill,
   techniqueNode,
   xpToNext,
 } from '../../src/core/progression';
@@ -72,11 +72,11 @@ describe('limited-use techniques', () => {
     // The Avenger node opens at Avenger's level.
     while (s.player.level < skills.avenger.level)
       addExperience(s.player, xpToNext(s.player.level));
-    expect(skillRank(s.player, 'avenger')).toBe(0);
+    expect(hasSkill(s.player, 'avenger')).toBe(false);
     expect(allocateNode(s.player, 'avenger-third-use')).toBe(false);
     expect(allocateNode(s.player, 'outer-warrior')).toBe(true);
     expect(allocateNode(s.player, 'technique-avenger')).toBe(true);
-    expect(skillRank(s.player, 'avenger')).toBe(1);
+    expect(hasSkill(s.player, 'avenger')).toBe(true);
     const base = effectiveSkill(s.player, 'avenger').uses!;
     expect(allocateNode(s.player, 'avenger-third-use')).toBe(true);
     expect(effectiveSkill(s.player, 'avenger').uses).toBe(base + 1);

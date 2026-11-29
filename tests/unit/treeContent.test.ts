@@ -10,7 +10,7 @@ import { treeData } from '../../src/content/tree';
 import {
   effectiveSkill,
   selectClass,
-  skillRank,
+  hasSkill,
   syncStats,
 } from '../../src/core/progression';
 import { newSession } from '../../src/core/session';
@@ -38,7 +38,7 @@ describe('editable content validation', () => {
   it('rejects effects that reference unknown skills or stats', () => {
     const tree = cloneTree();
     node(tree, 'capstone-qi').effects.push(
-      { type: 'grantSkill', skill: 'missing', rank: 1 },
+      { type: 'grantSkill', skill: 'missing' },
       { type: 'stat', stat: 'luck' as 'speed', amount: 1 },
     );
     expect(messages(tree)).toContain('unknown skill "missing"');
@@ -53,12 +53,11 @@ describe('editable content validation', () => {
     expect(messages(tree)).toContain('Class shadow needs exactly one origin');
   });
 
-  it('rejects prerequisite cycles and added or renamed skills', () => {
+  it('rejects added or renamed skills', () => {
     const edited = structuredClone(skills) as Record<
       string,
       typeof skills.stab
     >;
-    edited.stab.requires = ['verticalStrike'];
     edited.renamed = edited.split;
     delete edited.split;
     const found = validateSkillData(edited, { expectedIds: skillIds })
@@ -66,21 +65,16 @@ describe('editable content validation', () => {
       .join('\n');
     expect(found).toContain('renamed: skills cannot be added or renamed');
     expect(found).toContain('split: skill is missing');
-    delete edited.renamed;
-    edited.split = structuredClone(skills.split);
-    expect(validateSkillData(edited).map((issue) => issue.message)).toContain(
-      'stab: prerequisite cycle',
-    );
   });
 });
 
 describe('tree effects', () => {
-  it('apply stat, percent, granted-rank, and skill-modifier effects', () => {
+  it('applies stat, percent, skill unlock, and skill-modifier effects', () => {
     const tree = cloneTree();
     node(tree, 'outer-warrior').effects = [
       { type: 'stat', stat: 'strength', amount: 4 },
       { type: 'statPercent', stat: 'maxLife', percent: 10 },
-      { type: 'grantSkill', skill: 'doubleStrike', rank: 2 },
+      { type: 'grantSkill', skill: 'doubleStrike' },
       { type: 'skillModifier', skill: 'stab', field: 'cost', amount: -5 },
     ];
     expect(messages(tree)).toBe('');
@@ -89,12 +83,12 @@ describe('tree effects', () => {
     selectClass(player, 'warrior');
     syncStats(player, index);
     const { strength, maxLife } = player;
-    expect(skillRank(player, 'doubleStrike', index)).toBe(0);
+    expect(hasSkill(player, 'doubleStrike', index)).toBe(false);
     expect(allocateTreeNode(player.tree, 'outer-warrior', index)).toBe(true);
     syncStats(player, index);
     expect(player.strength).toBe(strength + 4);
     expect(player.maxLife).toBe(Math.floor(maxLife * 1.1));
-    expect(skillRank(player, 'doubleStrike', index)).toBe(2);
+    expect(hasSkill(player, 'doubleStrike', index)).toBe(true);
     expect(effectiveSkill(player, 'stab', index).cost).toBe(
       skills.stab.cost - 5,
     );

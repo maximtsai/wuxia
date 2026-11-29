@@ -94,6 +94,8 @@ export interface EnemyType {
   moves: Record<string, EnemyMove>;
   /** Move ids used in turn, round after round. */
   pattern: string[];
+  /** A boss: its stage is marked on the gate card and opens with its name. */
+  boss?: boolean;
   /** The first time it would fall, it rises again with this share of its max Life. */
   revive?: number; /** Appearance; generic types use their role's class colours instead. */
   look?: EnemyLook;
@@ -182,7 +184,7 @@ export const enemyTypes = {
     },
     moves: {
       slash: strike('Slash'),
-      haymaker: strike('Haymaker', 1.8, { motion: 'chop' }),
+      haymaker: strike('Haymaker', 2.2, { motion: 'chop' }),
     },
     pattern: ['slash', 'slash', 'haymaker'],
   },
@@ -198,7 +200,7 @@ export const enemyTypes = {
     },
     traits: ['quick'],
     moves: {
-      twin: strike('Twin cuts', 0.55, { hits: 2 }),
+      twin: strike('Twin cuts', 0.65, { hits: 2 }),
       slash: strike('Slash'),
     },
     pattern: ['twin', 'slash'],
@@ -218,7 +220,7 @@ export const enemyTypes = {
       shirt: {
         name: 'Iron shirt',
         kind: 'buff',
-        buff: { stat: 'defense', amount: 3, cap: 3 },
+        buff: { stat: 'defense', amount: 4, cap: 4 },
         motion: 'guard',
       },
     },
@@ -235,7 +237,7 @@ export const enemyTypes = {
     },
     moves: {
       thrust: strike('Spear thrust', 1, { motion: 'thrust' }),
-      brace: { name: 'Brace shield', kind: 'guard', power: 0.5 },
+      brace: { name: 'Brace shield', kind: 'guard', power: 0.7 },
     },
     pattern: ['thrust', 'thrust', 'brace'],
   },
@@ -267,7 +269,7 @@ export const enemyTypes = {
       mend: {
         name: 'Mend',
         kind: 'heal',
-        power: 0.25,
+        power: 0.35,
         cost: 10,
         when: { allyBelow: 0.6 },
       },
@@ -288,7 +290,7 @@ export const enemyTypes = {
       focus: {
         name: 'Battle focus',
         kind: 'buff',
-        buff: { stat: 'damage', amount: 0.15 },
+        buff: { stat: 'damage', amount: 0.25 },
       },
     },
     pattern: ['slash', 'slash', 'focus'],
@@ -306,7 +308,7 @@ export const enemyTypes = {
     traits: ['quick'],
     moves: {
       mark: strike('Mark', 0.5, { status: 'weaken', motion: 'thrust' }),
-      cut: strike('Execution cut', 2, { motion: 'chop' }),
+      cut: strike('Execution cut', 2.4, { motion: 'chop' }),
     },
     pattern: ['mark', 'cut'],
   },
@@ -320,7 +322,7 @@ export const enemyTypes = {
       accessory: 'hood',
     },
     moves: {
-      leech: { name: 'Qi leech', kind: 'drain', power: 1 },
+      leech: { name: 'Qi leech', kind: 'drain', power: 1.3 },
       hex: { name: 'Hex', kind: 'qi', power: 0.8, cost: 8, status: 'silence' },
       tap: strike('Staff tap', 0.7),
     },
@@ -337,12 +339,12 @@ export const enemyTypes = {
     },
     moves: {
       shatter: strike('Shattering palm', 1, {
-        shieldBreak: 2,
+        shieldBreak: 3,
         when: { playerShielded: true },
         motion: 'thrust',
       }),
       palm: strike('Palm strike', 1, { motion: 'thrust' }),
-      still: { name: 'Still water', kind: 'guard', power: 0.6 },
+      still: { name: 'Still water', kind: 'guard', power: 0.8 },
     },
     pattern: ['palm', 'palm', 'still'],
   },
@@ -359,12 +361,13 @@ export const enemyTypes = {
     moves: {
       one: strike('Opening cut'),
       two: strike('Double cut', 0.8, { hits: 2 }),
-      three: strike('Triple cut', 0.7, { hits: 3 }),
+      three: strike('Triple cut', 0.8, { hits: 3 }),
       rest: { name: 'Catch breath', kind: 'rest' },
     },
     pattern: ['one', 'two', 'three', 'rest'],
   },
   grandmaster: {
+    boss: true,
     name: 'Grandmaster',
     role: 'striker',
     look: {
@@ -380,10 +383,10 @@ export const enemyTypes = {
       wind: {
         name: 'Second wind',
         kind: 'heal',
-        power: 0.25,
+        power: 0.3,
         target: 'self',
         once: true,
-        buff: { stat: 'damage', amount: 0.2 },
+        buff: { stat: 'damage', amount: 0.35 },
         when: { selfBelow: 0.4 },
       },
       strike: strike('Strike'),
@@ -396,6 +399,7 @@ export const enemyTypes = {
   // Each has one signature to answer, and gives equipment on the first clear.
   /** Braces behind his shield, then sweeps everything off the gate. */
   gateCaptain: {
+    boss: true,
     name: 'Gate Captain',
     role: 'ward',
     look: {
@@ -409,15 +413,16 @@ export const enemyTypes = {
     moves: {
       jab: strike('Halberd jab', 1, { motion: 'thrust' }),
       brace: { name: 'Brace for the sweep', kind: 'guard', power: 0.6 },
-      sweep: strike('Gate-clearing sweep', 2.2, {
+      sweep: strike('Gate-clearing sweep', 2.6, {
         motion: 'chop',
-        shieldBreak: 1,
+        shieldBreak: 1.5,
       }),
     },
     pattern: ['jab', 'brace', 'sweep'],
   },
   /** Every dance makes her faster flurries hit harder; end it quickly. */
   fanDancer: {
+    boss: true,
     name: 'Fan Dancer',
     role: 'striker',
     look: {
@@ -432,13 +437,14 @@ export const enemyTypes = {
       dance: {
         name: 'Quickening dance',
         kind: 'buff',
-        buff: { stat: 'damage', amount: 0.2, cap: 5 },
+        buff: { stat: 'damage', amount: 0.3, cap: 5 },
       },
     },
     pattern: ['flurry', 'dance'],
   },
   /** Rings a bell that Silences you, behind a body that shrugs off blades. */
   ironAbbot: {
+    boss: true,
     name: 'Iron Abbot',
     role: 'caster',
     look: {
@@ -457,7 +463,7 @@ export const enemyTypes = {
         cost: 8,
         status: 'silence',
       },
-      palm: strike('Iron palm', 1.3),
+      palm: strike('Iron palm', 1.5),
     },
     pattern: ['bell', 'palm', 'palm', 'palm'],
   },
@@ -469,7 +475,7 @@ export const enemyTypes = {
     look: { cloth: 0x5f7a3a, accent: 0xa6dc5e, form: 'crawler' },
     moves: {
       bite: strike('Venom bite', 1, { status: 'burn' }),
-      lunge: strike('Lunge', 1.4, { status: 'burn', motion: 'thrust' }),
+      lunge: strike('Lunge', 1.6, { status: 'burn', motion: 'thrust' }),
     },
     pattern: ['bite', 'bite', 'lunge'],
   },
@@ -483,10 +489,10 @@ export const enemyTypes = {
       alpha: 0.85,
       accessory: 'hood',
     },
-    revive: 0.3,
+    revive: 0.45,
     moves: {
       claw: strike('Grave claw'),
-      rend: strike('Rend', 1.5, { motion: 'chop' }),
+      rend: strike('Rend', 1.7, { motion: 'chop' }),
     },
     pattern: ['claw', 'claw', 'rend'],
   },
@@ -495,8 +501,8 @@ export const enemyTypes = {
     role: 'caster',
     look: { cloth: 0xe9a23b, accent: 0xffe08a, form: 'wisp' },
     moves: {
-      leech: { name: 'Lantern draw', kind: 'drain', power: 1 },
-      flicker: { name: 'Flicker', kind: 'qi', power: 0.8, cost: 6 },
+      leech: { name: 'Lantern draw', kind: 'drain', power: 1.3 },
+      flicker: { name: 'Flicker', kind: 'qi', power: 1, cost: 6 },
       hex: { name: 'Hush', kind: 'qi', power: 0.6, cost: 8, status: 'silence' },
     },
     pattern: ['leech', 'flicker', 'hex'],
@@ -517,11 +523,11 @@ export const enemyTypes = {
         name: 'Enrage',
         kind: 'buff',
         once: true,
-        buff: { stat: 'damage', amount: 0.3, cap: 1 },
+        buff: { stat: 'damage', amount: 0.5, cap: 1 },
         when: { selfBelow: 0.5 },
       },
       club: strike('Club'),
-      smash: strike('Ground smash', 1.8, { motion: 'chop' }),
+      smash: strike('Ground smash', 2.1, { motion: 'chop' }),
     },
     pattern: ['club', 'smash'],
   },
@@ -538,7 +544,7 @@ export const enemyTypes = {
       accessory: 'shield',
     },
     moves: {
-      bash: strike('Shield bash', 1, { selfShield: 0.2, motion: 'thrust' }),
+      bash: strike('Shield bash', 1, { selfShield: 0.3, motion: 'thrust' }),
       wall: { name: 'Rift wall', kind: 'guard', power: 0.5 },
     },
     pattern: ['bash', 'bash', 'wall'],
@@ -557,7 +563,7 @@ export const enemyTypes = {
       empower: {
         name: 'Void blessing',
         kind: 'buff',
-        buff: { stat: 'damage', amount: 0.1, cap: 2, allies: true },
+        buff: { stat: 'damage', amount: 0.15, cap: 3, allies: true },
       },
       hex: {
         name: 'Void hex',
@@ -582,12 +588,13 @@ export const enemyTypes = {
     },
     traits: ['quick'],
     moves: {
-      flurry: strike('Shade flurry', 0.45, { hits: 3 }),
+      flurry: strike('Shade flurry', 0.55, { hits: 3 }),
       slash: strike('Slash'),
     },
     pattern: ['flurry', 'slash'],
   },
   riftKeeper: {
+    boss: true,
     name: 'Rift Keeper',
     role: 'striker',
     look: {
@@ -598,7 +605,7 @@ export const enemyTypes = {
       accessory: 'horns',
     },
     moves: {
-      bash: strike('Shield bash', 1, { selfShield: 0.15, motion: 'thrust' }),
+      bash: strike('Shield bash', 1, { selfShield: 0.25, motion: 'thrust' }),
       hex: {
         name: 'Void hex',
         kind: 'qi',
@@ -621,14 +628,6 @@ export type EnemyTypeId = keyof typeof enemyTypes;
       'Invalid enemy content: ' + issues.map((i) => i.message).join('; '),
     );
 }
-
-/** Generic type for an old-style role, used by generated and hand-written stages. */
-export const typeForRole: Record<EnemyDefinition['behavior'], EnemyTypeId> = {
-  striker: 'brawler',
-  caster: 'qiUser',
-  healer: 'mender',
-  ward: 'ward',
-};
 
 /**
  * A campaign enemy: its type's fixed stats from `data/enemies.js`, normal or

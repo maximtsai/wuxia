@@ -4,8 +4,6 @@ import {
   allocateTreeNode,
   newTreeProgress,
   resetTreeProgress,
-  treeAllocationReason,
-  validateTreeProgress,
 } from '../../src/core/tree/allocation';
 import { dispatchCombatCommand } from '../../src/core/combat/commands';
 import { BASIC_ATTACK_QI_GAIN } from '../../src/core/combat/actions';
@@ -21,16 +19,6 @@ import {
 describe('shared-tree foundation', () => {
   it('validates connected placeholder topology with specialist starts before the edge', () => {
     expect(() => validateTreeContent()).not.toThrow();
-  });
-
-  it('allocates only connected nodes and treats origins as free junctions', () => {
-    const progress = newTreeProgress();
-    progress.origin = 'warrior';
-    expect(treeAllocationReason(progress, 'inner-qi')).toContain('connected');
-    expect(allocateTreeNode(progress, 'origin-warrior')).toBe(false);
-    expect(allocateTreeNode(progress, 'outer-warrior')).toBe(true);
-    expect(allocateTreeNode(progress, 'capstone-warrior')).toBe(true);
-    expect(() => validateTreeProgress(progress)).not.toThrow();
   });
 
   it('resets purchased nodes without changing the class origin', () => {

@@ -7,7 +7,7 @@ The canonical design is [../tdd.md](../tdd.md). The connected temple and campaig
 
 - `core/types.ts`: plain player, fighter, status, and battle state.
 - `core/progression.ts`: four classes, derived stats, level choices, prerequisites,
-  skill ranks, and transactional respecs.
+  skill unlocks, and transactional respecs.
 - `core/session.ts`: the temporary prototype combat/session facade. Randomness is
   injectable; durable combat concerns are being extracted below it.
 - `core/combat/turnOrder.ts`: immutable opening-side and fixed-cycle rules.
@@ -41,7 +41,7 @@ The canonical design is [../tdd.md](../tdd.md). The connected temple and campaig
   and mastery-group infrastructure. Rules accept an optional tree index so the
   editor can run them against unsaved content.
 - `core/tree/effects.ts`: sums allocated nodes' effects. `syncStats`,
-  `skillRank`, `effectiveSkill`, action power, and player defense apply them.
+  `hasSkill`, `effectiveSkill`, action power, and player defense apply them.
 - `content/phase2.ts`: classes, 16 active and 3 passive skills (numbers loaded from
   JSON), roster validation, five normal encounters, and three Training Wards.
 - `content/catalog.ts`: potion/equipment definitions and theme values.
@@ -83,27 +83,19 @@ Core modules have no browser or Phaser dependencies.
 
 ## Progression
 
-Choose Wanderer, Warrior, Caster, or Shadow. Class selection is permanent; existing
-saves can be loaded from the selection screen. Skills opens the shared tree, the
-only way to learn techniques; Progression allocates stats or previews a Mentor
-respec. Each class origin grants its starter technique at rank 1. Every other
-technique has a technique node in its class branch (Warrior lower left, Qi up
-top, Windstep lower right), opening at the technique's level; most have a "II"
-node that raises them to rank 2. Other classes learn a starter from the "II"
-node beside its origin, at rank 2. Each allocated node spends one Skill Point;
-`techniqueNode` and `pathTo` in `core/progression.ts` find a technique's node and
-the path to it. The skills' `requires` field is no longer used: tree connections
-are the prerequisites. Tree node effects (see Content editor) apply to derived
-stats and skills once allocated. The passive nodes between origins are still
-effect-free placeholders.
+Choose Wanderer, Warrior, Cultivator, or Windstep. Class selection is permanent,
+and saves can be loaded from the selection screen. Each class starts from a free
+origin and earns its first Skill Point at level 2. Skills opens the shared tree, where connected
+technique nodes unlock moves at the required level and masteries modify specific
+effects. Each allocated node costs one point. `techniqueNode` and `pathTo` in
+`core/progression.ts` find a skill node and the path to it. Character shows the
+current stats and previews a refund at the Mentor.
 
-Each level requires 50 × current level EXP, grants one stat choice and one Skill
-Point, and adds 5 maximum Life, 5 Qi, and 3 Energy. Every fifth level adds 2
-Strength, 2 Speed, and another Skill Point. Stat-choice growth differs by class.
-Level-ups restore resources; level caps at 99. Respec costs 1 gold per level,
-refunds allocations, preserves earned progress and the starter, clamps resources
-without healing, and removes incompatible equipment. Previewing does not mutate
-state, and empty resets cannot charge gold.
+Each level requires 50 × current level EXP and gives every class one Skill Point,
+5 maximum Life, 5 Qi, and 3 Energy. Every fifth level adds 2 Strength, 2 Speed,
+and another Skill Point. Level-ups restore resources up to a level cap of 99.
+Respec costs 1 gold per level, refunds allocations, preserves the origin and
+earned progress, clamps resources, and removes incompatible equipment.
 
 ## Combat
 
@@ -121,7 +113,7 @@ state, and empty resets cannot charge gold.
   explain "No uses left". Tree `skillModifier` effects with `field: "uses"` add uses
   to limited skills only.
 - Avenger costs 0 Qi, has 2 uses, and its base power is 250% of the player's missing
-  Life. It replaces normal Strength, weapon, and rank scaling; defense and critical
+  Life. It replaces normal Strength and weapon scaling. Defense and critical
   hits still apply. It is unavailable at full Life. The `technique-avenger` tree
   node grants it, and its child `avenger-third-use` adds a third use.
 - A skill's `percent` field sets Life-based damage that replaces normal scaling.
@@ -143,9 +135,11 @@ state, and empty resets cannot charge gold.
   (`BURN_SHARE`; shields still soak it). Shadow Replicate adds an
   ally. Enemy striker/caster/healer behaviors publish intents; changed heal targets
   are announced before resolving. The combat log retains 40 entries.
-- Defeat has no retry: you fall back out of the gate with 1 Life and 1 Qi (a
-  level-up from banked EXP still restores you), and walk 40% slower while at
-  1 Life (`WOUNDED_PACE`). Rewards settle once.
+- After a gate defeat, Retry prepared restores the post-entry build and resources,
+  then restarts the encounter without an extra Energy fee. Returning instead leaves
+  the player at 1 Life and 1 Qi, with reduced walking speed at 1 Life.
+- Quick Draught gives the first valid drink of each encounter and Training Ward
+  session without ending the turn. It resets on Retry prepared.
 - Wards give 3/5/20 EXP per paid hit, doubled only when the shield was already empty
   before that hit. Shadow hits follow the same rules. Insufficient Energy stops
   further hits. Training retains banked EXP and has no prepared rollback or bonus loot.
@@ -183,12 +177,12 @@ removed while the design is in flux. Functional tests remain.
 
 ## Saves and checks
 
-Saves use one format, `SAVE_VERSION` (9). The game is still in development, so
+Saves use one format, `SAVE_VERSION` (10). The game is still in development, so
 saves from other builds are not converted: they fail to load and the next save
 replaces them.
 Saves also record `content`, a hash of `skills.json` and `tree.json`. A save made
-against different content loads leniently. Ranks whose prerequisites or levels no
-longer hold, and tree nodes that were removed or disconnected, are refunded.
+against different content loads leniently. Removed or disconnected tree nodes
+are refunded.
 Derived stats are recomputed, and incompatible weapon and shield equipment is
 unequipped. Saves with a matching or missing hash keep the strict checks.
 Loading never writes, and battle saves are blocked. There are two
@@ -338,12 +332,13 @@ The runtime carries and validates the shared tree's structural scaffold: a
 central Wanderer origin, specialist origins midway toward their edges, outward
 capstone space, bidirectional connections, free origin junctions, connected
 allocations, and mastery exclusivity support. Technique nodes for every skill
-are in; the passive nodes between origins remain placeholders.
+are in. The inner Windstep path grants Quick Draught, and some passive nodes
+remain placeholders.
 **Skills** in the overworld dock opens the tree screen. It lays out every node
 with allocated, available, needs-a-point, and locked states, and a details panel
 shows the selected node's effects and the character's total tree bonuses.
-The first Skill Point arrives at level 2. The Mentor respec refunds tree nodes
-together with stat choices.
+The first Skill Point is earned at level 2. The Mentor respec
+refunds all allocated nodes.
 Balance is measured with `npm run sim` (see [tools.md](tools.md)), not with
 tests; functional tests cover the topology, effects, content validation,
 command/event, preference, and persistence foundations.
@@ -375,13 +370,12 @@ Effect types:
 | --------------- | --------------------------------------------------------- | ------------------------------------------------- |
 | `stat`          | `stat`, `amount` (flat)                                   | `syncStats`, action power, player defense         |
 | `statPercent`   | `stat`, `percent` (after flat bonuses)                    | same as `stat`                                    |
-| `grantSkill`    | `skill`, `rank` (1–10)                                    | `skillRank`: usable if not learned; highest wins  |
+| `grantSkill`    | `skill`                                                   | `hasSkill` checks whether the skill is unlocked   |
 | `skillModifier` | `skill`, `field` (cost/power/hits/uses/percent), `amount` | `effectiveSkill`, used by previews and resolution |
 | `flag`          | `flag`                                                    | `hasTreeFlag` for rules implemented in code       |
 
 Stats: `strength`, `speed`, `maxLife`, `maxMana`, `maxEnergy`, `defense`,
-`qiDefense`, `physicalPower`, `qiPower`. Granted ranks do not satisfy
-prerequisites for learning skills with Skill Points.
+`qiDefense`, `physicalPower`, `qiPower`.
 
 ## Market room and overworld HUD
 
@@ -404,8 +398,8 @@ Training Energy), a
 centered room title, and gold plus a labelled ☰ Menu button top right. Map,
 Journal, Character, Equipment, Skill tree and Pause live in that menu (O toggles
 it; M/J/C/I/K and Esc still work directly; any click outside closes it).
-While stat choices or Skill Points are unspent the HUD portrait glows and opens
-where they go (Character first, then the Skill tree). Life, Qi and Energy only
+While Skill Points are unspent the HUD portrait glows and opens the skill tree.
+Life, Qi and Energy only
 explain themselves on hover, focus or tap; the box sits under the HUD. Interaction cards have a × close button.
 Two compact bottle slots with charge pips sit in the player panel under Life, Qi and Energy, keeping the bottom-centre doorway clear, showing Empty when a slot has no bottle; dragging one onto the other slot swaps them; drinking is still a combat
 action. In combat the panel treats every word as weight: it shows the player's
@@ -595,8 +589,7 @@ Escalates for an uncapped buff, Drains Qi, Hits hard at ×1.2 damage, Quick at +
 Speed, Tough at ×1.3 Life).
 Exact stats and moves stay hidden. Combat supports up to three enemies
 (`game/battleLayout.ts` places them). Groups share Life (and starting shield) at 72% each in
-a pair and 48% in a trio, and damage at 70% and 30%. Encounter lists show the cleared count and the next stage. The Character menu shows stat choices as
-buttons while some wait, otherwise just the stats, and the respec section only
+a pair and 48% in a trio, and damage at 70% and 30%. Encounter lists show the cleared count and the next stage. The Character menu shows current stats and the respec section only
 upstairs. Notices fade after about four seconds. A new game shows a key-cap
 walking hint (WASD, arrows, or a click; a tap icon on touch) until the player first
 moves. Skill buttons carry a key-cap badge for their 1–9 hotkey. Key caps
@@ -631,7 +624,13 @@ shields, armour and head gear), your gear on the right (`gearPanel` in
 `game/ui/gear.ts`: equipment slots, the bag and a sell slot). The Equipment menu
 shows the same `gearPanel` without the sell slot. Clicking a bag item puts it
 on, a worn one takes it off; dragging (`gearDrag`) does the same, and onto the
-sell slot asks to sell. Clicking the sell slot arms it, so the next item clicked
+sell slot asks to sell. Bought, worn, removed and sold items fly between
+their tile and slot after the redraw (`flyGear` in `SliceScene`), and a sale's
+gold counts up as it lands. A refused click on a dimmed tile or a too-heavy
+bag item plays the refusal sound, shakes it and reopens its hover box with
+the reason. Boss types (`boss: true` in `content/enemies.ts`) mark their stage
+on the gate card and open with their name across the field (`fx.bossBanner`)
+while nobody may act for `BOSS_BEAT_MS`. Clicking the sell slot arms it, so the next item clicked
 is offered instead. Hovering or focusing any tile or slot shows its stats in a
 `.float-info` box on `document.body`, so the panel's scrolling never clips it.
 Food and

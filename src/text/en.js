@@ -38,10 +38,6 @@ export const en = /** @satisfies {Record<string, Entry>} */ ({
   'hud.exp': 'EXP',
   'hud.highestLevel': 'Highest level.',
   'hud.toNextLevel': '{xp} EXP to level {level}.',
-  'hud.statsDue': {
-    one: '{count} stat choice to make',
-    other: '{count} stat choices to make',
-  },
   'hud.skillsDue': {
     one: '{count} Skill Point to spend',
     other: '{count} Skill Points to spend',
@@ -49,6 +45,9 @@ export const en = /** @satisfies {Record<string, Entry>} */ ({
   'hud.openCharacter': 'Open Character. {name}, level {level}',
   'hud.openSkills': 'Open Skill tree. {name}, level {level}',
   'hud.room': 'Room: {name}',
+
+  // A boss stage: its tag on the gate card, and the banner as it opens.
+  'boss.label': 'Boss',
 
   // The ☰ menu and pausing.
   'menu.options': 'Options',

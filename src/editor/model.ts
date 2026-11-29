@@ -112,7 +112,7 @@ export function defaultEffect(
     case 'statPercent':
       return { type, stat: 'maxLife', percent: 5 };
     case 'grantSkill':
-      return { type, skill: skillIds[0], rank: 1 };
+      return { type, skill: skillIds[0] };
     case 'skillModifier':
       return { type, skill: skillIds[0], field: 'power', amount: 2 };
     case 'flag':

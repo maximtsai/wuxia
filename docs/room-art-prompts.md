@@ -799,6 +799,20 @@ Simple MS Paint-like 2D wuxia browser game art: bold dark brown outlines, flat s
 
 Use case: precise-object-edit. Asset type: separate transparent MASTERWORK FORGE sprite for the Dark Rift chamber. The supplied ordinary brick furnace is the EDIT TARGET and exact drawing-style reference. Make a sturdier, heavier counterpart, retaining its simple arched fire opening, short chimney, hood, broad flat footing and bold dark-brown contours. Broaden the masonry body slightly and use a deeper muted warm maroon-brown for the bricks, dark charcoal-brown for the iron hood, and warm stone-grey for a thicker foundation and broad work ledge. Exactly two plain dark iron reinforcing bands on the furnace body are enough to suggest improved equipment. Keep only about eight large brick divisions. The fire consists of exactly three small flat muted orange flame shapes inside a nearly black opening, without light cast onto anything. Frontal slightly elevated game view, with a little top surface visible. Squat sturdy 6:7 portrait silhouette, all chimney, hood, walls, ledge and footing fully intact, small transparent margins. Flat fills, at most one hard-edged darker side face per material, basic broad shapes and very few lines. Preserve the humble Flash-game quality, not a shiny ornate legendary forge. Genuinely alpha-transparent background and spaces around the chimney. No wall, room, floor patch, ground shadow, glow, haze, sparks, smoke, particles, gradients, painterly texture, extra tools, anvils, weapons, carving, ornament, text, symbols, labels, people or UI.
 
+## shared/monster-portal.png
+
+Generated with built-in ImageGen, scaled to 600×720 with alpha, and displayed
+at 300×360 beside the Training Yard passage. The previous sprite is saved at
+`references/room-details/monster-portal-before.png`.
+
+```text
+Use case: stylized-concept.
+Asset type: one finished cutout PNG prop for The Wandering Path, a 2D wuxia game.
+Inputs: Image 1 is the existing simplified portal, used only for silhouette, viewing angle, and footprint. Image 2 is placement and house-style reference only.
+Replace the portal artwork with a weathered claw-marked stone portal. A slightly irregular rounded arch made of about seven chunky cut blocks, occasional chipped edges, hard-edged planes on the sides, two or three long claw scratches incised in one stone, and a broad shallow stone base. The center is a recessed opening with a deep near-black moss-green interior, two overlapping shadow planes and a restrained darker-green inner rim. It should read as an opening you could walk into, without a rune, lightning bolt, or poster-like graphic. Two very small moss patches cling to the lower stone.
+Composition: upright frontal view, slightly elevated so the base has a small visible top face, close to the source footprint of a 300 by 360 prop. Fully visible, centered, modest transparent padding on all sides. The thick dark umber hand-drawn outlines, large clean shapes, muted warm gray stone, and two hard-edged planes per block match the illustrated timber hall. Quiet grim atmosphere, simple detail at phone size. Genuine transparent background outside the silhouette, including the corners. No floor, no external ground shadow, frame, lettering, game UI, people, haze or outer glow.
+```
+
 ## Master Forge, Library, and Mentor’s Loft background pass
 
 Generated with built-in ImageGen. Each room used its original background as

@@ -16,8 +16,13 @@ import {
   type SkillId,
   type CombatAction,
 } from '../../content/phase2';
-import { actionInfo, slottedBottle, unavailable } from '../../core/session';
-import { skillRank } from '../../core/progression';
+import {
+  actionInfo,
+  quickDraughtReady,
+  slottedBottle,
+  unavailable,
+} from '../../core/session';
+import { hasSkill } from '../../core/progression';
 import { button, optionsMenu } from './controls';
 import type { Session } from '../../core/session';
 import { t } from '../../text';
@@ -54,17 +59,11 @@ export function combatPanel(view: CombatView): string {
     b = s.battle!;
   const done = ['victory', 'defeat', 'finished'].includes(b.turn),
     training = encounters[b.encounterId].training;
-  // Keep Attack and both bottle slots in place. Offer only learned techniques;
-  // checking their ranks directly also works while the enemy is acting.
-  const owned = (id: CombatAction) =>
-    id === 'attack' ||
-    id === 'potion0' ||
-    id === 'potion1' ||
-    (activeSkills.includes(id as SkillId) && skillRank(p, id as SkillId) > 0);
-  const learnedOrder = activeSkills.filter((id) => skillRank(p, id) > 0);
+  const learned = activeSkills.filter((id) => hasSkill(p, id));
+  const quick = quickDraughtReady(s);
   // Keys 1–9 use learned skills in this order; the badge shows which key.
   const hotkey = (id: CombatAction) => {
-    const n = learnedOrder.indexOf(id as SkillId) + 1;
+    const n = learned.indexOf(id as SkillId) + 1;
     return n > 0 && n < 10
       ? `<kbd class="hotkey kbd-only" aria-hidden="true">${n}</kbd>`
       : '';
@@ -77,10 +76,10 @@ export function combatPanel(view: CombatView): string {
       // Waiting is plain from the turn title and greyed buttons; only real
       // reasons (Qi, uses, targets) are spelled out.
       shownWhy = why === WAITING_TURN || why === WAITING_EXCHANGE ? null : why;
-    const bottle =
-      id === 'potion0' || id === 'potion1'
-        ? slottedBottle(p, id === 'potion0' ? 0 : 1)
-        : undefined;
+    const potionSlot = id === 'potion0' || id === 'potion1';
+    const bottle = potionSlot
+      ? slottedBottle(p, id === 'potion0' ? 0 : 1)
+      : undefined;
     // A button is its icon, its Qi cost and pips for charges or uses left.
     // Its name, what it does and, when it cannot be used, why, show in the
     // detail line on hover, focus or long-press.
@@ -88,9 +87,12 @@ export function combatPanel(view: CombatView): string {
       `<span class="pips${bottle ? ` potion-pips potion-${bottle.type}` : ''}" aria-hidden="true">${'<i class="on"></i>'.repeat(left)}${'<i></i>'.repeat(Math.max(0, max - left))}</span>`;
     const cost = id === 'manaBomb' ? p.mana : a.cost;
     // The Qi cost sits as a tag on the button's top-right corner.
-    const costTag = cost
-      ? `<span class="action-cost${why === 'Not enough Qi' ? ' short' : ''}">${icon('qi', 'Qi cost ')}${cost}</span>`
-      : '';
+    const costTag =
+      quick && potionSlot
+        ? '<span class="action-cost" aria-hidden="true">Quick</span>'
+        : cost
+          ? `<span class="action-cost${why === 'Not enough Qi' ? ' short' : ''}">${icon('qi', 'Qi cost ')}${cost}</span>`
+          : '';
     const meta = [
       bottle ? pips(bottle.charges, potions[bottle.type].charges) : '',
       a.uses ? pips(a.uses.left, a.uses.max) : '',
@@ -112,7 +114,6 @@ export function combatPanel(view: CombatView): string {
         );
     return `<button class="skill-button" data-command="use" data-value="${id}" data-token="${b.token}" aria-disabled="${!!why}" aria-label="${escapeText(a.name)}" aria-description="${escapeText(`${a.detail}${counted ? ` ${counted}` : ''}${shownWhy ? ` ${shownWhy}.` : ''}`)}" ${detailAttributes(detail)}>${hotkey(id)}${costTag}${art}${meta ? `<span class="action-meta">${meta}</span>` : ''}</button>`;
   };
-  const learned = activeSkills.filter(owned);
   // Life a blow has already taken shows only once that blow lands.
   const shownLife = (id: string, life: number, max: number) =>
     Math.min(max, life + view.pendingLife(id));
@@ -196,6 +197,7 @@ export function combatPanel(view: CombatView): string {
   const summary = [gains && `<strong>${gains}</strong>`, settled]
     .filter(Boolean)
     .join('<br>');
+  const retry = b.turn === 'defeat' && b.preparation;
   // While the fight is on, whose turn it is shows on the field (a ring
   // under the player when they can act) and in the greyed buttons; the
   // title stays for screen readers and for Paused, Victory and Defeat.
@@ -224,7 +226,7 @@ export function combatPanel(view: CombatView): string {
     view.paused
       ? button(t('menu.resume'), 'resume')
       : done
-        ? `${summary ? `<p class="fight-summary">${summary}</p>` : ''}<div class="controls">${button(training ? 'Return' : 'Return to room', 'return', '', view.settling)}</div>`
+        ? `${summary ? `<p class="fight-summary">${summary}</p>` : ''}<div class="controls">${retry ? button('Retry prepared', 'retry', String(b.token), view.settling) : ''}${button(retry ? 'Return to temple' : training ? 'Return' : 'Return to room', 'return', '', view.settling)}</div>`
         : `${targets}<div class="last-log" id="combat-inspection" role="tooltip" data-log="${escapeText(s.log.at(-1) ?? '')}"></div><div class="combat-dock" role="group" aria-label="Combat actions"><div class="offensive-actions" role="group" aria-label="Attacks and techniques"><div class="basic-actions">${actionButton('attack')}</div>${learned.length ? `<div class="skill-grid" style="--skill-columns:${Math.min(8, learned.length)}" aria-label="Learned skills">${learned.map(actionButton).join('')}</div>` : ''}</div><div class="potion-actions" role="group" aria-label="Potions">${actionButton('potion0')}${actionButton('potion1')}</div></div>${view.touchHint ? '<p class="combat-touch-hint">Hold an action or enemy for details.<button data-command="dismiss-combat-help" aria-label="Dismiss combat tip">×</button></p>' : ''}`
   }<details><summary aria-label="Combat log" title="Combat log">${icon('journal')}</summary><ol class="combat-log" aria-label="Combat log">${s.log.map((l) => `<li>${currencyText(l)}</li>`).join('')}</ol></details><p id="notice" role="status">${currencyText(view.notice)}</p>`;
 }

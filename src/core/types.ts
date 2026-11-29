@@ -8,7 +8,7 @@ import type {
   ShieldId,
   WeaponId,
 } from '../content/catalog';
-import type { ClassId, SkillId, StatChoice } from '../content/phase2';
+import type { ClassId, SkillId } from '../content/phase2';
 import type { CombatEvent } from './combat/events';
 import type { TreeProgress } from './tree/allocation';
 export interface Bottle {
@@ -30,7 +30,6 @@ export interface Player {
   maxEnergy: number;
   classId: ClassId | null;
   level: number;
-  choices: StatChoice[];
   /** The four equipment slots; an empty weapon slot fights bare-handed. */
   weapon: WeaponId | null;
   armour: ArmourId | null;
@@ -43,7 +42,6 @@ export interface Player {
   bag: ItemId[];
   bottles: Bottle[];
   potionSlots: [string | null, string | null];
-  /** Placeholder shared-tree state; rank progression remains temporary runtime content. */
   tree: TreeProgress;
 }
 export interface Status {
@@ -92,6 +90,8 @@ export interface Intent {
 }
 export interface Battle {
   encounterId: string;
+  /** Entry build and resources after the fee and any preparation bonus. */
+  preparation: Player | null;
   enemies: Fighter[];
   shadow: Fighter | null;
   turn: 'player' | 'enemy' | 'shadow' | 'victory' | 'defeat' | 'finished';
@@ -108,6 +108,7 @@ export interface Battle {
   cleansed: number;
   /** Turns the player takes back to back before the queue moves on. */
   extraTurns: number;
+  quickDraughtUsed: boolean;
   playerShield: number;
   statuses: Status[];
   intents: Record<string, Intent>;

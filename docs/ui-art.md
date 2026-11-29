@@ -8,7 +8,7 @@ Follow [Writing style](writing-style.md) for player-facing copy, labels and punc
 
 The game loads all static UI artwork from one shared atlas:
 
-- `public/images/ui/ink-ui.png`: 132 sprites in a transparent 1024×2032 sheet.
+- `public/images/ui/ink-ui.png`: 139 sprites in a transparent 1024×2048 sheet.
 - `public/images/ui/ink-ui.json`: named frame rectangles, sizes and slice guides;
   compatible with Phaser's JSON atlas frame format.
 
@@ -21,6 +21,10 @@ and the two generated potion masters in `references/service-scenes/` as well as
 the Merchant and Master Forge equipment artwork in `references/ui/atlas/`.
 The exporter crops the eight draughts, seven Merchant stock items, eight
 Master Forge stock items, and Old Knife into their existing atlas frames.
+It also packs illustrated Human Gateway boss rewards and Rift Forge stock.
+The Seal-cutter, Masterwork Blade and Temple Maul were drawn upright and
+rotated 42° clockwise during sprite preparation. The masters and prompts are
+in `references/ui/atlas/boss-rift-equipment-prompts.txt`.
 The empty bottle and charge pips use vector shapes.
 
 The sheet contains shared panel/HUD/menu frames, normal/hover/pressed/disabled

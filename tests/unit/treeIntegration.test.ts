@@ -17,7 +17,7 @@ vi.mock('../../src/content/data/tree.json', async (importOriginal) => {
   };
   const tree = structuredClone(original.default);
   tree.nodes.find((node) => node.id === 'outer-warrior')!.effects = [
-    { type: 'grantSkill', skill: 'doubleStrike', rank: 1 },
+    { type: 'grantSkill', skill: 'doubleStrike' },
     {
       type: 'skillModifier',
       skill: 'doubleStrike',
