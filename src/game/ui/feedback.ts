@@ -124,12 +124,19 @@ export class Feedback {
     from: { x: number; y: number },
     target: Element | null,
     delay = 0,
+    landed?: () => void,
   ) {
-    if (!target) return;
+    if (!target) {
+      landed?.();
+      return;
+    }
     const r = target.getBoundingClientRect(),
       to = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     if (reduced()) {
-      window.setTimeout(() => this.glow(target, 'gain'), delay);
+      window.setTimeout(() => {
+        this.glow(target, 'gain');
+        landed?.();
+      }, delay);
       return;
     }
     const el = this.add('fx-token fx-reward', null, html);
@@ -164,6 +171,7 @@ export class Feedback {
     ).onfinish = () => {
       el.remove();
       this.glow(visible(...this.again(target)) ?? target, 'gain');
+      landed?.();
     };
   }
   /** The same target after a re-render: find it again by its classes. */

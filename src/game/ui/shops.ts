@@ -19,7 +19,7 @@ import {
 } from '../../core/session';
 import { buyReason, sellerHere, shopStock } from '../../core/world';
 import { SUPPER_PRICE } from '../../content/world';
-import { owns } from '../../core/progression';
+import { needsGold, owns } from '../../core/progression';
 import { gearPanel, sellPopup } from './gear';
 import {
   icon,
@@ -89,7 +89,7 @@ function potionDetail(type: PotionId, status: string) {
 function buyPopup(s: Session, type: PotionId) {
   const d = potions[type],
     short = s.player.gold < d.price;
-  return `<div class="shop-popup" role="dialog" aria-modal="true" aria-labelledby="shop-popup-title"><div class="shop-popup-card">${sprite(potionFrames[type], 'shop-popup-art')}<h3 id="shop-popup-title">${d.name}</h3><div class="shop-stats">${stat('life', d.life, 'Life restored')}${stat('qi', d.mana, 'Qi restored')}${d.effect ? `<span>${icon(effectIcons[d.effect], 'Effect ')}${potionDescription(type)}</span>` : ''}<span>${d.charges} charge${d.charges === 1 ? '' : 's'}</span></div><p>Buy it for ${goldAmount(d.price)}?</p>${short ? '<small class="shop-popup-short">Not enough gold.</small>' : ''}<div class="shop-popup-actions">${button('Cancel', 'shop-cancel', '', false, undefined, 'Cancel')}${button(`Buy ${d.name}`, 'buy', type, short, undefined, 'Buy')}</div></div></div>`;
+  return `<div class="shop-popup" role="dialog" aria-modal="true" aria-labelledby="shop-popup-title"><div class="shop-popup-card">${sprite(potionFrames[type], 'shop-popup-art')}<h3 id="shop-popup-title">${d.name}</h3><div class="shop-stats">${stat('life', d.life, 'Life restored')}${stat('qi', d.mana, 'Qi restored')}${d.effect ? `<span>${icon(effectIcons[d.effect], 'Effect ')}${potionDescription(type)}</span>` : ''}<span>${d.charges} charge${d.charges === 1 ? '' : 's'}</span></div><p>Buy it for ${goldAmount(d.price)}?</p>${short ? `<small class="shop-popup-short">${currencyText(needsGold(s.player, d.price))}</small>` : ''}<div class="shop-popup-actions">${button('Cancel', 'shop-cancel', '', false, undefined, 'Cancel')}${button(`Buy ${d.name}`, 'buy', type, short, undefined, 'Buy')}</div></div></div>`;
 }
 
 function serviceHeader(

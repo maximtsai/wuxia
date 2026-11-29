@@ -32,6 +32,7 @@ import {
 } from './tree/allocation';
 import { applyTreeStat, treeModifiers } from './tree/effects';
 import { leveling } from '../content/balance';
+import { t } from '../text';
 /**
  * Your Physical Defense or Qi Resistance: class, tree nodes, then worn armour
  * and head gear. It protects only your Life; a shield has its own defense,
@@ -302,6 +303,12 @@ function refit(p: Player) {
   syncStats(p);
   p.life = Math.min(p.life, p.maxLife);
   p.mana = Math.min(p.mana, p.maxMana);
+}
+/** The refusal for a price the player cannot pay: the gold still to earn. */
+export function needsGold(p: Player, price: number) {
+  return t('refuse.gold', {
+    gold: t('gold.amount', { n: Math.max(0, price - p.gold) }),
+  });
 }
 /** Why a bag item cannot be put on, or null when it can. */
 export function wearReason(p: Player, id: ItemId) {

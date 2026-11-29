@@ -323,8 +323,12 @@
   outline: 2px solid var(--gold-bright, #e8c25a);
   outline-offset: 1px;
 }
+/* Big enough to read the draught at a glance, as the shop and bag items. The
+   art is tall (2:3), so it reaches a little past the pill's edges rather than
+   making the whole HUD taller. */
 .hud-cluster .potion-sprite {
-  --sprite-size: 22px;
+  --sprite-size: 30px;
+  margin-block: -4px;
 }
 .hud-cluster .charge-pips i {
   width: 6px;

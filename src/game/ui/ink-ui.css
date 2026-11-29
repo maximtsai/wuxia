@@ -921,6 +921,78 @@
 .reduced-motion .level-up-spark {
   display: none;
 }
+/* A gift (src/game/ui/giftPopup.ts): its picture in the level-up dialog's
+   frame, with broad rays of light turning slowly behind the whole panel. The
+   rays live on the backdrop, centred where the dialog is, and fade into the
+   dark towards the edges of the screen. */
+@property --gift-turn {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+.gift-dialog::backdrop {
+  background:
+    radial-gradient(circle, #080c0b00 12%, #080c0bf2 62%),
+    radial-gradient(circle, #ffe7a666, #f2c75c1f 30%, #0000 45%),
+    repeating-conic-gradient(
+      from var(--gift-turn),
+      #f6d98a73 0deg 15deg,
+      #f6d98a00 15deg 36deg
+    ),
+    #080c0bd9;
+  animation:
+    gift-turn 40s linear infinite,
+    gift-rays-in 500ms ease-out both;
+}
+.gift-art {
+  display: grid;
+  place-items: center;
+  height: 120px;
+  margin: -6px auto 0;
+}
+.gift-art > .item-icon {
+  --sprite-size: 96px;
+  margin: 0;
+  filter: drop-shadow(0 6px 10px #000a);
+  animation: level-up-stamp 420ms cubic-bezier(0.2, 0.8, 0.3, 1.2) both;
+}
+.gift-kicker {
+  margin: 0;
+  color: var(--gold);
+  font-size: 13px;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+.gift-dialog h2 {
+  margin-top: 6px;
+}
+#gift-summary {
+  margin: 0 0 20px;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+@keyframes gift-turn {
+  to {
+    --gift-turn: 360deg;
+  }
+}
+@keyframes gift-rays-in {
+  from {
+    opacity: 0;
+  }
+}
+/* Reduced motion: the rays stay, still. */
+@media (prefers-reduced-motion: reduce) {
+  .gift-dialog::backdrop,
+  .gift-art > .item-icon {
+    animation: none;
+  }
+}
+.reduced-motion .gift-dialog::backdrop,
+.reduced-motion .gift-art > .item-icon {
+  animation: none;
+}
 .combat-effects,
 .effect-group,
 .effect-badges {

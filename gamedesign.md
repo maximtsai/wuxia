@@ -23,6 +23,8 @@ full mechanics and [writing style](docs/writing-style.md) for player-facing copy
    gained on return, with points, stat gains and restored resources. Include
    collected loot and unlocks in the same popup. Provide Continue and direct
    Skill Tree access. Without a level-up, show a dismissible reward summary.
+   Each piece of equipment won (a boss's reward, the first win's blade) or
+   given gets its own popup first, one at a time, with the choice to wear it.
 
 5. **End temporary effects with the encounter.** Statuses, buffs, Guard, shields,
    summons and limited technique-use counters do not carry into exploration.

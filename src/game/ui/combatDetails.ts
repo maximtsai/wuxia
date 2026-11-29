@@ -4,6 +4,7 @@ import { actionInfo, slottedBottle, type Session } from '../../core/session';
 import type { Fighter, Intent } from '../../core/types';
 import { potions } from '../../content/catalog';
 import { BURN_SHARE, WEAKEN_FACTOR } from '../../core/combat/actions';
+import { currencyText } from './currency';
 
 export interface CombatDetail {
   name: string;
@@ -142,5 +143,5 @@ export function detailAttributes(detail: CombatDetail) {
 }
 
 export function detailMarkup(detail: CombatDetail) {
-  return `<span class="combat-detail"><strong class="detail-name">${escapeText(detail.name)}</strong><span class="detail-effect">${escapeText(detail.effect)}</span>${detail.meta?.length ? `<span class="detail-meta">${detail.meta.map((m) => `<span>${escapeText(m)}</span>`).join('')}</span>` : ''}${detail.reason ? `<span class="detail-reason">${escapeText(detail.reason)}</span>` : ''}</span>`;
+  return `<span class="combat-detail"><strong class="detail-name">${escapeText(detail.name)}</strong><span class="detail-effect">${escapeText(detail.effect)}</span>${detail.meta?.length ? `<span class="detail-meta">${detail.meta.map((m) => `<span>${escapeText(m)}</span>`).join('')}</span>` : ''}${detail.reason ? `<span class="detail-reason">${currencyText(detail.reason)}</span>` : ''}</span>`;
 }

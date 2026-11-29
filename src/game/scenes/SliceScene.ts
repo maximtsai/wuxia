@@ -25,7 +25,7 @@ import { GamepadInput } from '../gamepad';
 import { Hints } from '../ui/hints';
 import { preloadSfx, Sfx, type SoundName } from '../sfx';
 import { Feedback, visible, type Tone } from '../ui/feedback';
-import { icon, itemFrame, potionFrames } from '../icons';
+import { icon, itemFrame, itemIcon, potionFrames } from '../icons';
 import { sprite } from '../ui/atlas';
 
 import {
@@ -138,6 +138,7 @@ import {
   type CombatDetail,
 } from '../ui/combatDetails';
 import { levelUpPopup } from '../ui/levelUpPopup';
+import { giftPopup } from '../ui/giftPopup';
 import { type Menu } from '../ui/menus';
 import type { ShopPrompt } from '../ui/shops';
 import { bottleDrag } from '../ui/bottleDrag';
@@ -318,13 +319,26 @@ export class SliceScene extends Phaser.Scene {
       !this.optionsOpen &&
       !this.settings.isOpen &&
       !this.session.battle &&
-      !this.session.levelUp &&
+      !this.celebrating &&
       !!this.session.player.classId,
   );
   /** First-time pointers (see ui/hints.ts). */
   private hints!: Hints;
   /** Milliseconds of slow motion left after a fight's final blow. */
   private slowMotion = 0;
+  /**
+   * Items just given to the player (a boss's equipment, the Swordsman's
+   * sword), each celebrated in turn before any level-up.
+   */
+  private gifts: ItemId[] = [];
+  /** The gift on screen now. */
+  private get gift() {
+    return this.gifts[0] ?? null;
+  }
+  /** A level-up or a gift is on screen and the room waits for it. */
+  private get celebrating() {
+    return !!this.session.levelUp || !!this.gift;
+  }
   /** Notices fade after a few seconds. */
   private shownNotice = '';
   private noticeTimer = 0;
@@ -483,6 +497,7 @@ export class SliceScene extends Phaser.Scene {
           if (e.key === 'Escape' && !e.repeat) this.settings.close();
           return;
         }
+        if (this.gift) return;
         if (this.session.levelUp) {
           if (e.key === 'Escape' && !e.repeat) {
             e.preventDefault();
@@ -888,7 +903,7 @@ export class SliceScene extends Phaser.Scene {
         !this.paused &&
         !this.menu &&
         !this.session.battle &&
-        !this.session.levelUp &&
+        !this.celebrating &&
         this.session.player.classId
       ) {
         // Clicking an object walks to where it is used, not onto it.
@@ -1027,6 +1042,35 @@ export class SliceScene extends Phaser.Scene {
     this.audio.unlock();
   }
   private handleCommand(command: string, value?: string, token?: number) {
+    // A gift on screen takes only its own two answers.
+    if (this.gift) {
+      if (command !== 'gift-continue' && command !== 'gift-equip') return;
+      const id = this.gift,
+        from = this.panel
+          .querySelector('.gift-art .ui-sprite')
+          ?.getBoundingClientRect();
+      this.gifts.shift();
+      // The next gift or the level-up follows at once.
+      const more = this.celebrating;
+      if (command === 'gift-equip' && equip(this.session, id))
+        this.characters.gesture('purchase');
+      // Kept for later: it goes to the bag, behind the menu button.
+      else if (from && !more)
+        this.effects.push(() =>
+          this.fx.fly(
+            itemIcon(id),
+            { x: from.left + from.width / 2, y: from.top + from.height / 2 },
+            this.panel.querySelector('.options-toggle'),
+          ),
+        );
+      this.stopMovement();
+      this.render();
+      if (!more)
+        this.panel
+          .querySelector<HTMLButtonElement>('.options-toggle')
+          ?.focus({ preventScroll: true });
+      return;
+    }
     // Nobody acts while a boss's name is still on the field.
     if (command === 'use' && this.bossBeat > 0 && this.session.battle) {
       this.soundPlayed = true;
@@ -1284,6 +1328,8 @@ export class SliceScene extends Phaser.Scene {
       );
       if ((won || earnedXP > 0) && save(storage, s, 'auto') === t('save.auto'))
         this.notice = t('save.auto');
+      // Equipment won in the fight is celebrated first, one piece at a time.
+      if (won) this.gifts.push(...(s.encounterResult?.items ?? []));
     }
     if (!s.battle) {
       if (command === 'travel' && travel(s, value as RoomId)) {
@@ -1572,7 +1618,7 @@ export class SliceScene extends Phaser.Scene {
     }
     if (
       this.session.battle ||
-      this.session.levelUp ||
+      this.celebrating ||
       this.menu ||
       this.settings.isOpen ||
       !this.session.player.classId
@@ -1657,7 +1703,9 @@ export class SliceScene extends Phaser.Scene {
     if (!swordGift(this.session)) return;
     this.characters.gesture('purchase');
     this.play('skill-learn');
-    this.notice = `${theme.weapons[SWORDSMAN_GIFT]} received. Equip it from the menu.`;
+    this.notice = '';
+    this.gifts.push(SWORDSMAN_GIFT);
+    this.stopMovement();
   }
   /**
    * The next step of the Temple Guards' supper and bets (core/world.ts
@@ -1709,7 +1757,7 @@ export class SliceScene extends Phaser.Scene {
       this.paused ||
       this.menu ||
       this.session.battle ||
-      this.session.levelUp
+      this.celebrating
     )
       return;
     // A single-action object just does it; the card is for choices.
@@ -1844,14 +1892,18 @@ export class SliceScene extends Phaser.Scene {
     const result = this.session.encounterResult;
     if (was.battle && !now.battle && result?.outcome === 'victory') {
       const from = { x: innerWidth / 2, y: innerHeight * 0.4 };
+      // The purse keeps its old total until the gold lands, then counts up.
       if (result.gold)
-        queue(() =>
+        queue(() => {
+          this.countGold(was.gold, was.gold);
           fx.fly(
             `+${result.gold}${icon('gold')}`,
             from,
             visible('.gold-counter', '.service-wallet'),
-          ),
-        );
+            0,
+            () => this.countGold(was.gold, now.gold),
+          );
+        });
       if (result.xp)
         queue(() =>
           fx.fly(
@@ -2180,10 +2232,12 @@ export class SliceScene extends Phaser.Scene {
     this.music.play(this.session.battle ? 'combat' : 'temple');
     this.music.duck(this.paused);
     // Keep the native modal and its focus intact during notice/animation updates.
-    if (
-      this.session.levelUp &&
-      this.panel.querySelector<HTMLDialogElement>('.level-up-dialog')?.open
-    ) {
+    const open = this.panel.querySelector<HTMLDialogElement>(
+      '.level-up-dialog[open]',
+    );
+    // Only while it is still the one due: gifts come one by one, then the
+    // level-up.
+    if (open && this.celebrating && (open.dataset.gift ?? null) === this.gift) {
       this.draw();
       return;
     }
@@ -2236,7 +2290,7 @@ export class SliceScene extends Phaser.Scene {
       !this.paused &&
       !this.menu &&
       !this.optionsOpen &&
-      !s.levelUp
+      !this.celebrating
         ? doorwaySigns(s)
         : '';
     if (exitMarkup !== this.exitMarkup) {
@@ -2254,7 +2308,11 @@ export class SliceScene extends Phaser.Scene {
     else if (!b)
       this.panel.innerHTML =
         overworldHud(this.overworldView()) +
-        (s.levelUp ? levelUpPopup(s.levelUp, s.encounterResult) : '');
+        (this.gift
+          ? giftPopup(this.gift, !wearReason(p, this.gift))
+          : s.levelUp
+            ? levelUpPopup(s.levelUp, s.encounterResult)
+            : '');
     else
       this.panel.innerHTML = combatPanel({
         session: s,
@@ -2295,7 +2353,7 @@ export class SliceScene extends Phaser.Scene {
       });
       celebration.addEventListener('cancel', (event) => {
         event.preventDefault();
-        this.command('level-up-continue');
+        this.command(celebration.dataset.close ?? 'level-up-continue');
       });
       celebration.showModal();
     }
@@ -2348,7 +2406,7 @@ export class SliceScene extends Phaser.Scene {
       h = this.hints;
     if (!h) return;
     const calm =
-      !!p.classId && !this.paused && !this.settings.isOpen && !s.levelUp;
+      !!p.classId && !this.paused && !this.settings.isOpen && !this.celebrating;
     const want = (
       id: Parameters<Hints['show']>[0],
       when: boolean,

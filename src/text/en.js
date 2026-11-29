@@ -46,6 +46,14 @@ export const en = /** @satisfies {Record<string, Entry>} */ ({
   'hud.openSkills': 'Open Skill tree. {name}, level {level}',
   'hud.room': 'Room: {name}',
 
+  // Refusals: what would make a refused press work, in a few words. Gold says
+  // what is left to earn; the price itself is already on the thing.
+  'refuse.gold': 'Needs {gold} more',
+  'refuse.energy': 'Needs {energy} Energy',
+
+  // What a gift is called as it is handed over.
+  'gift.received': 'Received',
+
   // A boss stage: its tag on the gate card, and the banner as it opens.
   'boss.label': 'Boss',
 

@@ -49,9 +49,11 @@ import {
   earnedSkillPoints,
   giveItem,
   heldWeapon,
+  needsGold,
   owns,
   wear,
 } from './progression';
+import { t } from '../text';
 import type { Player, Session, Battle, Fighter, Status, Intent } from './types';
 import {
   addShadowToOrder,
@@ -353,7 +355,7 @@ export function entryReason(s: Session, id = 'practice') {
         : s.player.life <= 0
           ? 'Recover Life first'
           : s.player.energy < (d.training?.cost ?? ENTRY_ENERGY)
-            ? `You need ${d.training?.cost ?? ENTRY_ENERGY} Energy to ${d.training ? 'train' : 'enter'}. ${EAT_FOR_ENERGY}`
+            ? t('refuse.energy', { energy: d.training?.cost ?? ENTRY_ENERGY })
             : null;
 }
 export function beginBattle(s: Session, id = 'practice') {
@@ -509,7 +511,7 @@ export function unavailable(
       skills[id].kind === 'magic') &&
     p.energy < definition(s).training!.cost
   )
-    return `You’re low on Energy. ${EAT_FOR_ENERGY}`;
+    return t('refuse.energy', { energy: definition(s).training!.cost });
   return null;
 }
 function recover(s: Session, life: number, mana: number) {
@@ -1146,7 +1148,7 @@ export function eatReason(s: Session, id: FoodId) {
   const p = s.player,
     f = foods[id];
   if (s.battle) return 'Return to the room first';
-  if (p.gold < f.price) return `Needs ${f.price} gold`;
+  if (p.gold < f.price) return needsGold(p, f.price);
   if (p.life === p.maxLife && p.mana === p.maxMana)
     return 'Already fully restored';
   return null;

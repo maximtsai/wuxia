@@ -21,7 +21,7 @@ import {
 import { itemPrice, type ItemId } from '../content/catalog';
 import { DELIVERY_PAY } from '../content/balance';
 import { shops } from '../content/data/items.js';
-import { bagFull, giveItem, owns } from './progression';
+import { bagFull, giveItem, needsGold, owns } from './progression';
 import type { Session } from './types';
 export function travelReason(s: Session, to: string): string | null {
   if (s.battle) return 'Return from combat first';
@@ -239,7 +239,7 @@ export function buyReason(s: Session, seller: string | null, id: ItemId) {
     return 'Not sold here';
   if (owns(p, id)) return 'Owned';
   if (bagFull(p)) return 'Your bag is full';
-  if (p.gold < itemPrice(id)) return 'Not enough gold';
+  if (p.gold < itemPrice(id)) return needsGold(p, itemPrice(id));
   return null;
 }
 /** Buys an item from a seller into your bag. */
