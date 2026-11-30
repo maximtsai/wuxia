@@ -87,20 +87,21 @@ describe('the gate guard', () => {
   it('names what waits behind each seal from the third stage on', () => {
     // How the guard may refer to each opponent.
     const words: Record<string, RegExp> = {
-      'Road Brigand': /brigand/i,
-      'Alley Cutpurse': /cutpurse/i,
-      'Iron-shirt Disciple': /Iron-shirt/,
-      'Spear Guard': /Spear Guard|shield/,
-      'Ink Diviner': /Ink Diviner|fire/,
+      Brigand: /brigand/i,
+      Cutpurse: /cutpurse/i,
+      'Iron Disciple': /Iron Disciple/,
+      Guardsman: /Guardsman|shield/,
+      Diviner: /Diviner|fire/,
       Herbalist: /Herbalist|healer/,
-      'Sword-for-hire': /Sword-for-hire/,
-      'Silent Blade': /Silent Blade/,
+      Mercenary: /Mercenary/,
+      Assassin: /Assassin/,
       Hexer: /Hexer/,
-      'Wandering Monk': /Monk/,
-      'Masked Duelist': /Duelist/,
+      Monk: /Monk/,
+      Duelist: /Duelist/,
+      Marksman: /marksman/i,
       Grandmaster: /Grandmaster/,
-      'Gate Captain': /Gate Captain/,
-      'Fan Dancer': /Fan Dancer/,
+      Captain: /Captain/,
+      Dancer: /Dancer/,
       'Iron Abbot': /Iron Abbot/,
     };
     for (let stage = 3; stage <= portals.human.count; stage++) {

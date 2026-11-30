@@ -32,7 +32,12 @@ type PosedMotion =
   | 'instruct'
   | 'serve'
   | 'sentry'
-  | 'attend';
+  | 'attend'
+  | 'aim'
+  | 'brace'
+  | 'roar'
+  | 'spin'
+  | 'rise';
 export type Motion = PosedMotion | KeyedMotion;
 const motionDuration: Record<PosedMotion, number> = {
   idle: Infinity,
@@ -54,6 +59,13 @@ const motionDuration: Record<PosedMotion, number> = {
   serve: Infinity,
   sentry: Infinity,
   attend: Infinity,
+  // Held until the shot: the gun stays at the shoulder.
+  aim: Infinity,
+  // Self-buffs: each a pose of its own, long enough to read.
+  brace: 1.1,
+  roar: 1.2,
+  spin: 1.1,
+  rise: 1.5,
 };
 /** How long `motion` runs; keyed strikes lengthen with each extra blow. */
 export const durationOf = (motion: Motion, hits = 1) =>
@@ -186,13 +198,23 @@ function gaitFoot(
  * Depth offsets that keep the near and far limbs off a single pin joint, which
  * is what made the hips read as a mermaid tail and hid the near arm.
  */
-const HIP_DEPTH = 4,
+// In profile the hips sit close together: half the shoulders' spacing,
+// and half as much push from the twist as they once had.
+const HIP_DEPTH = 2,
   SHOULDER_DEPTH = 5,
-  HIP_COUNTER = 0.6;
+  HIP_COUNTER = 0.3,
+  /**
+   * How far a twist carries the shoulders from their base, per unit of twist.
+   * At the full amount a lunge's twist pulled the arms visibly off the torso;
+   * the body still reads as turning at this share.
+   */
+  SHOULDER_TWIST = 0.5;
 export const hipOffset = (twist: number, near: boolean) =>
   near ? HIP_DEPTH - twist * HIP_COUNTER : -HIP_DEPTH + twist * HIP_COUNTER;
 export const shoulderOffset = (twist: number, near: boolean) =>
-  near ? SHOULDER_DEPTH + twist : -SHOULDER_DEPTH - twist;
+  near
+    ? SHOULDER_DEPTH + twist * SHOULDER_TWIST
+    : -SHOULDER_DEPTH - twist * SHOULDER_TWIST;
 
 export type Limb = { upper: number; lower: number };
 export type Foot = { x: number; y: number; toe: number };
@@ -226,6 +248,7 @@ export function groundCues(motion: Motion, hits = 1): GroundCue[] {
       if (motion === 'chop')
         return { at: c + stop + follow * 0.6, where: 105, size: 1.2 };
       if (motion === 'burst') return { at: c, where: 78, size: 1.6 };
+      if (motion === 'shatter') return { at: c, where: 'near', size: 1.6 };
       return { at: c, where: 'near', size: motion === 'thrust' ? 1 : 0.7 };
     });
   }
@@ -328,6 +351,22 @@ export function samplePose(
     }
   };
   const hold = smooth(phase / 0.2) * (1 - smooth((phase - 0.75) / 0.25));
+  /**
+   * Down on one knee to shoot: the lead foot planted with its thigh level,
+   * the rear knee on the floor and its shin laid back along it, the hips
+   * low (56 above the floor). Leg angles are set directly, as when seated.
+   */
+  const kneel = () => {
+    p.y = 53;
+    // Shin angles are from the thigh: the lead shin hangs straight down,
+    // the rear one lies back along the floor.
+    p.legs = {
+      near: { thigh: -88, shin: 88 },
+      far: { thigh: 6, shin: 90 },
+    };
+    p.feet.near.toe = 0;
+    p.feet.far.toe = 55;
+  };
   if (motion === 'idle') {
     relax();
     p.breath = breathe * 1.3;
@@ -517,6 +556,59 @@ export function samplePose(
     p.cloth -= recoil * 6;
     p.squash = -recoil * 0.1;
     p.stretch = recoil * 0.08;
+  } else if (motion === 'aim') {
+    // Down on one knee with the matchlock at the shoulder: the trigger hand
+    // at the cheek, the other far out under the barrel, head down along it.
+    // The gun comes up quickly, then holds almost still with the breath.
+    const up = smooth(time / 0.35);
+    kneel();
+    reach({ upper: -45, lower: -90 }, { upper: -78, lower: -22 }, up);
+    p.wrist += (45 - p.wrist) * up;
+    p.head += up * 7;
+    p.lean = 4 * up;
+    p.spine -= up * 2;
+    p.y += breathe * 0.4;
+  } else if (motion === 'brace') {
+    // Iron shirt: feet set wide, fists pulled to the chest, a long breath in
+    // that swells the chest, then held.
+    reach({ upper: -10, lower: -150 }, { upper: 12, lower: -155 }, hold);
+    p.y += hold * 9;
+    p.spine -= hold * 4;
+    p.head -= hold * 3;
+    p.breath += hold * 4;
+    p.feet.near.x += hold * 10;
+    p.feet.far.x -= hold * 10;
+  } else if (motion === 'roar') {
+    // Enrage: head thrown back, chest out, arms flung wide behind.
+    reach({ upper: 45, lower: -55 }, { upper: 65, lower: -45 }, hold);
+    p.head -= hold * 16;
+    p.spine -= hold * 10;
+    p.lean -= hold * 7;
+    p.breath += hold * 3;
+    p.y += hold * 4 + Math.sin(time * 40) * 1.2 * hold;
+  } else if (motion === 'spin') {
+    // Quickening dance: up on the toes, arms out level, the body whirling
+    // round twice.
+    const whirl = Math.sin(phase * Math.PI * 4);
+    reach({ upper: -95, lower: -5 }, { upper: 95, lower: 5 }, hold);
+    p.twist = 26 * whirl * hold;
+    p.lean += 6 * whirl * hold;
+    p.x += 6 * whirl * hold;
+    p.y -= hold * 4;
+    p.feet.far.toe += hold * 25;
+  } else if (motion === 'rise') {
+    // Second wind: he sags low with the head down, then rises with both arms
+    // raised and the chest open.
+    const sag = smooth(phase / 0.22) * (1 - smooth((phase - 0.42) / 0.2)),
+      lift =
+        smooth((phase - 0.45) / 0.25) * (1 - smooth((phase - 0.85) / 0.15));
+    p.y += sag * 38 - lift * 5;
+    p.head += sag * 14 - lift * 12;
+    p.lean += sag * 14 - lift * 4;
+    p.spine += sag * 6 - lift * 8;
+    reach({ upper: -40, lower: -20 }, { upper: -20, lower: -30 }, sag);
+    reach({ upper: -165, lower: -15 }, { upper: -155, lower: -20 }, lift);
+    p.breath += lift * 4;
   } else if (motion === 'guard') {
     // Snap up into a high block: lead forearm upright before the face, rear
     // forearm across the chest, chin tucked. The blow arrives `GUARD_LEAD`
@@ -642,6 +734,13 @@ export function samplePose(
     // rather than the guard every strike begins from.
     if (motion === 'salute' || motion === 'purchase') relax();
     applyKeys(p, motion, time, hits);
+    // The shot is fired from the knee he took to aim.
+    if (motion === 'fire') {
+      const { x, y } = p;
+      kneel();
+      p.x = x;
+      p.y += y;
+    }
   }
   return p;
 }

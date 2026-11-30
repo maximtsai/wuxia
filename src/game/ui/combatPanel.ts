@@ -6,7 +6,15 @@ import {
   intentDetail,
 } from './combatDetails';
 import { sprite } from './atlas';
-import { enemyX } from '../battleLayout';
+import { enemyX, INTENT_Y, MARKS_Y } from '../battleLayout';
+import {
+  enemyMarks,
+  INTENT_BADGE_SIZE,
+  intentBadge,
+  markSpots,
+  playerMarks,
+  type FieldMark,
+} from './fieldMarks';
 import { currencyText, goldAmount } from './currency';
 
 import { potions } from '../../content/catalog';
@@ -31,6 +39,7 @@ import {
   shieldBadge,
   guardBadge,
   viciousBadge,
+  focusBadge,
   cleanseBadge,
   accelerateBadge,
   buffBadges,
@@ -148,6 +157,7 @@ export function combatPanel(view: CombatView): string {
       shieldBadge(b.playerShield) +
         guardBadge(b.ward) +
         viciousBadge(b.vicious) +
+        focusBadge(b.focused) +
         cleanseBadge(b.cleansed) +
         accelerateBadge(b.extraTurns) +
         statusBadges(b.statuses),
@@ -186,6 +196,36 @@ export function combatPanel(view: CombatView): string {
     ]
       .filter(Boolean)
       .join(' · ');
+  // The canvas draws each fighter's marks (shield, statuses, buffs); these
+  // invisible spots over them open the detail box when one is pointed at.
+  const spots = (marks: FieldMark[], x: number) =>
+    markSpots(marks, x)
+      .map(
+        ({ mark, left, width }) =>
+          `<span class="mark-spot" role="img" tabindex="0" aria-label="${escapeText(`${mark.name}: ${mark.effect}`)}" style="left:${left / 16}%;width:${width / 16}%;top:${(MARKS_Y - 18) / 9}%" ${detailAttributes({ name: mark.name, effect: mark.effect })}></span>`,
+      )
+      .join('');
+  const markLayer = !done
+    ? `<div class="mark-spots">${spots(playerMarks(b), 325)}${b.enemies
+        .map((e, i) =>
+          e.life > 0 ? spots(enemyMarks(e), enemyX(i, b.enemies.length)) : '',
+        )
+        .join('')}</div>`
+    : '';
+  // The same for each enemy's next-move plaque: pointed at or held, it says
+  // what the move does, as pointing at the enemy itself already does.
+  const intentLayer = !done
+    ? `<div class="intent-spots">${b.enemies
+        .map((e, i) => {
+          const intent = b.intents[e.id];
+          if (e.life <= 0 || !intent) return '';
+          const size = INTENT_BADGE_SIZE[intentBadge(intent, e).weight],
+            x = enemyX(i, b.enemies.length),
+            detail = intentDetail(s, e, intent);
+          return `<span class="mark-spot" role="img" tabindex="0" aria-label="${escapeText(`${e.name}: ${detail.name}. ${detail.effect}`)}" style="left:${(x - size / 2) / 16}%;width:${size / 16}%;top:${(INTENT_Y - size / 2) / 9}%;height:${size / 9}%" ${detailAttributes(detail)}></span>`;
+        })
+        .join('')}</div>`
+    : '';
   const pendingXP =
     !done && training && e.xp > 0
       ? `<p class="training-exp">${e.xp} EXP earned. Collect it when you leave.</p>`
@@ -222,7 +262,7 @@ export function combatPanel(view: CombatView): string {
           ],
           false,
         )
-  }</div>${fighting ? `<div class="combat-turn${turn === 'Your turn' ? ' turn-ready' : ''}" role="status" aria-live="polite">${turn}</div>` : ''}<div class="stats combat-stats">${strip}</div>${effects}${pendingXP}${
+  }</div>${fighting ? `<div class="combat-turn${turn === 'Your turn' ? ' turn-ready' : ''}" role="status" aria-live="polite">${turn}</div>` : ''}<div class="stats combat-stats">${strip}</div>${effects}${markLayer}${intentLayer}${pendingXP}${
     view.paused
       ? button(t('menu.resume'), 'resume')
       : done

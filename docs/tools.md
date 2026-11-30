@@ -102,6 +102,8 @@ Production builds leave this code out.
 | `seals=<n>`            | Human Gateway seals broken, 0 to 20. The Gate Guard offers his errand from 10.                                                                               |
 | `tea=1`                | A cup of the Tea Lady's tea drunk: +5 Life and Qi over the limit at the next fight.                                                                          |
 | `sword=1`              | The Resting Swordsman's sword already given and in the bag.                                                                                                  |
+| `wear=<ids>`           | Put on gear by item id, comma-separated, e.g. `buckler` or `ironMace,buckler`. Needs the Strength for it.                                                    |
+| `draughts=<ids>`       | Carry up to two draughts, full, in the two slots: `vicious`, `fortify`, `cleansing`, `acceleration`, `fiery` and the others in `items.js`.                   |
 | `watch=<step>`         | The Temple Guards' quest: `none`, `hungry`, `supper`, `fed`, then `bet1`, `known1`, `even1` and so on to `settled`.                                          |
 | `errand=<step>`        | The errand: `none`, `carrying`, `answered`, `done`, `flask` or `served`.                                                                                     |
 

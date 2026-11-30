@@ -58,6 +58,9 @@ export type IconKind =
   | 'burn'
   | 'silence'
   | 'weaken'
+  | 'vulnerable'
+  | 'veiled'
+  | 'focus'
   | 'shield'
   | 'guard'
   | 'damage-up'
@@ -176,6 +179,8 @@ export const intentIcons: Record<Intent['kind'], IconKind> = {
   buff: 'rank',
   drain: 'qi',
   rest: 'meditate',
+  aim: 'tap',
+  focus: 'focus',
 };
 
 const commandIcons: Record<string, IconKind> = {
@@ -234,4 +239,5 @@ export const skillIcons: Record<SkillId, IconKind> = {
   shadowBlend: 'wind',
   energyField: 'ward-field',
   innerStrength: 'fist',
+  focus: 'focus',
 };

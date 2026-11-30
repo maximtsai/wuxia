@@ -12,6 +12,7 @@ export const skillTargets = ['single', 'all', 'self'] as const;
 export const skillEffects = [
   'burn',
   'weaken',
+  'focus',
   'shield',
   'manaBomb',
   'avenger',
@@ -39,6 +40,8 @@ export interface Skill {
   percent?: number;
   /** When true, the skill never critically strikes. */
   noCrit?: boolean;
+  /** Turns a status it applies lasts; omitted uses the usual length. */
+  turns?: number;
 }
 
 export const treeNodeKinds = [
@@ -82,6 +85,7 @@ export const skillModifierFields = [
   'hits',
   'uses',
   'percent',
+  'turns',
 ] as const;
 export type SkillModifierField = (typeof skillModifierFields)[number];
 
@@ -387,6 +391,11 @@ export function validateSkillData(
       issue(`${raw.effect} skills need a percent`);
     if (raw.noCrit !== undefined && typeof raw.noCrit !== 'boolean')
       issue('noCrit must be true or false');
+    if (
+      raw.turns !== undefined &&
+      (!Number.isInteger(raw.turns) || (raw.turns as number) < 1)
+    )
+      issue('turns must be a whole number of at least 1');
   }
   return issues;
 }
@@ -550,6 +559,8 @@ export const balanceKeys = {
     'critMultiplier',
     'burnPercent',
     'weakenPercent',
+    'vulnerablePercent',
+    'statusTurns',
     'basicAttackQiGain',
   ],
   draughtEffects: [

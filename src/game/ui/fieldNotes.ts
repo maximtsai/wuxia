@@ -20,6 +20,8 @@ const moveEffects: Record<EnemyMove['kind'], string> = {
   buff: 'Strengthens itself',
   drain: 'Drains your Qi',
   rest: 'Takes a turn to rest',
+  aim: 'Takes aim, open to attack',
+  focus: 'Makes its next attack a critical hit',
 };
 
 function moveNote(move: EnemyMove) {
@@ -35,9 +37,24 @@ function moveNote(move: EnemyMove) {
   return [
     effect,
     move.hits && move.hits > 1 ? `${move.hits} hits` : '',
-    move.status ? `applies ${move.status}` : '',
+    move.status
+      ? `applies ${move.status}${move.statusTurns ? ` for ${move.statusTurns} turns` : ''}`
+      : '',
+    buff?.turns ? `lasts ${buff.turns} of its turns` : '',
     move.shieldBreak ? 'deals extra damage to your Shield' : '',
     move.selfShield ? 'restores some of its starting Shield' : '',
+    move.selfStatus === 'veiled'
+      ? 'then fades out of reach until its next turn'
+      : move.selfStatus
+        ? `leaves itself ${move.selfStatus}`
+        : '',
+    move.throughShield ? 'slips past your Shield' : '',
+    move.finisher
+      ? `${percent(move.finisher - 1)} more damage when you are below half Life`
+      : '',
+    move.kind === 'guard' && move.target === 'ally'
+      ? 'shields its weakest ally'
+      : '',
     move.once ? 'once per fight' : '',
     move.cost ? `costs ${move.cost} Qi` : '',
     when?.selfBelow !== undefined

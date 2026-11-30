@@ -145,6 +145,12 @@ const glyphs = {
   burn: `<path d="M13 2c3 6-2 7 1 10l3-5c6 8 4 15-5 15C3 22 0 15 6 8l2 5c3-3 1-7 5-11Z" fill="#e5784b"/><path d="M12 14c4 4 3 7 0 7s-5-3 0-7Z" fill="#f2ce7e"/>`,
   silence: `${stroke('<circle cx="12" cy="12" r="9"/><path d="M7 9c4-3 9 0 7 3s-5 0-5 3M4 21 21 4"/>', '#b5b6d6')}`,
   weaken: `${stroke('<path d="M5 3h4v7l-3 3 4 2-5 7M14 4v12m-4-4 4 5 5-5"/>', '#c5a3bc')}`,
+  // An eye narrowed on its mark: the next blow is sure to strike true.
+  focus: `${stroke('<path d="M2 12c4-6 16-6 20 0-4 6-16 6-20 0Z"/>', '#e7c367')}<circle cx="12" cy="12" r="3.2" fill="#e7c367"/>${stroke('<path d="M12 1v4M12 19v4"/>', '#f4ead2')}`,
+  // A figure dissolving into mist: out of reach.
+  veiled: `<g opacity=".9"><circle cx="12" cy="6" r="3.5" fill="#b9c8e6"/><path d="M6 22v-7c0-6 12-6 12 0v7" fill="none" stroke="#b9c8e6" stroke-width="2.2" stroke-dasharray="2.5 2.5" stroke-linecap="round"/></g>${stroke('<path d="M2 18h5M17 14h5M3 11h3"/>', '#e6ecf5')}`,
+  // A guard split open: hits get through it.
+  vulnerable: `${stroke('<path d="m12 2 9 4v7l-9 9-9-9V6Z"/>', '#e58a62')}${stroke('<path d="m13 2-3 6 4 3-4 5 2 5"/>', '#f4ead2')}`,
   shield: `<path d="m12 2 9 4-1 9-8 7-8-7-1-9Z" fill="#8dbcc9" stroke="${ink}" stroke-width="1.2"/><path d="M12 5v13M6 8h12" fill="none" stroke="${paper}" stroke-width="1.5"/>`,
   guard: `${stroke('<path d="m12 2 9 4v7l-9 9-9-9V6Z"/><path d="m7 13 4-4 6 6M7 17l4-4 6 6"/>', '#e5c16c')}`,
   'damage-up': `${stroke('<path d="m3 20 10-10M3 14l6 6M13 5h9m-5-4 5 4-5 4M14 13l5-6"/>', '#e7886b')}`,

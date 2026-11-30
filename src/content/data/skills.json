@@ -128,7 +128,8 @@
     "hits": 1,
     "power": 41,
     "effect": "weaken",
-    "description": "Damage and Weaken: target deals 25% less damage for two turns."
+    "description": "Damage and Weaken: target deals 25% less damage for three turns.",
+    "turns": 3
   },
   "annihilate": {
     "name": "Annihilate",
@@ -220,5 +221,17 @@
     "hits": 0,
     "power": 5,
     "description": "Adds 5 base power to physical attacks."
+  },
+  "focus": {
+    "name": "Focus",
+    "icon": "17",
+    "cost": 15,
+    "level": 5,
+    "kind": "support",
+    "target": "self",
+    "hits": 0,
+    "power": 0,
+    "effect": "focus",
+    "description": "Your next attack is a guaranteed critical hit."
   }
 }

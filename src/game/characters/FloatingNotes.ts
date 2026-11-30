@@ -11,7 +11,11 @@ type Floating = {
   y: number;
   age: number;
   pop: number;
+  /** Seconds it stays up. */
+  life: number;
 };
+/** A named specialty stays up longer and lands harder than a number. */
+const BREAK_LIFE = 1.7;
 
 /**
  * Damage numbers and icons over the fighters. A note pops in larger than its
@@ -60,13 +64,14 @@ export class FloatingNotes {
       x: x + (taken % 2 ? 26 : taken ? -26 : 0),
       y: y - taken * 46,
       age: 0,
-      pop: note.tone === 'crit' ? 0.7 : 0.35,
+      pop: note.tone === 'break' ? 0.9 : note.tone === 'crit' ? 0.7 : 0.35,
+      life: note.tone === 'break' ? BREAK_LIFE : LIFE,
     };
     this.notes.push(floating);
     this.place(floating, false);
   }
   private place(n: Floating, still: boolean) {
-    const u = n.age / LIFE;
+    const u = n.age / n.life;
     // Arrives large and settles within a few frames, then eases upward.
     const pop = still ? 0 : n.pop * (1 - Math.min(1, u / 0.14)) ** 2,
       rise = still ? 0 : RISE * (1 - (1 - u) ** 2);
@@ -79,10 +84,10 @@ export class FloatingNotes {
   tick(dt: number, still = false) {
     for (const n of this.notes) {
       n.age += dt;
-      if (n.age >= LIFE) n.node.destroy(true);
+      if (n.age >= n.life) n.node.destroy(true);
       else this.place(n, still);
     }
-    this.notes = this.notes.filter((n) => n.age < LIFE);
+    this.notes = this.notes.filter((n) => n.age < n.life);
   }
   clear() {
     this.notes.forEach((n) => n.node.destroy(true));

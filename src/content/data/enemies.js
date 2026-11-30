@@ -2,8 +2,9 @@
 /**
  * Every campaign enemy's stats, fixed per enemy type (no level formula): a
  * `normal` version, the rank and file that also fights in groups, and an
- * `elite` one for types that also fight alone or later at full strength (the
- * same fighter with stronger numbers; `null` when it has none). Moves, patterns and looks stay with the type in
+ * `elite` one for types that also fight alone or later at full strength
+ * (stronger numbers, and it may also fight differently: its type's
+ * `elitePattern`; `null` when it has none). Moves, patterns and looks stay with the type in
  * `content/enemies.ts`; `stages` lists who each gate stage sends, so harder
  * stages simply name stronger types and elites. The practice duel and the
  * training fights have their own named fighters at the end. `validateEnemyData`
@@ -56,10 +57,10 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
   },
   alleyCutpurse: {
     normal: {
-      life: 47,
+      life: 40,
       qi: 48,
       speed: 18,
-      damage: 9,
+      damage: 10,
       physicalDefense: 0,
       qiResistance: 0,
       shield: 0,
@@ -121,7 +122,7 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
   herbalist: {
     normal: {
       life: 77,
-      qi: 54,
+      qi: 45,
       speed: 13,
       damage: 8,
       physicalDefense: 1,
@@ -199,12 +200,33 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
       life: 164,
       qi: 76,
       speed: 25,
-      damage: 22,
+      damage: 20,
       physicalDefense: 3,
       qiResistance: 3,
       shield: 0,
     },
     elite: null,
+  },
+  // Frail and slow; the shot is the threat.
+  marksman: {
+    normal: {
+      life: 70,
+      qi: 40,
+      speed: 12,
+      damage: 16,
+      physicalDefense: 1,
+      qiResistance: 1,
+      shield: 0,
+    },
+    elite: {
+      life: 110,
+      qi: 50,
+      speed: 16,
+      damage: 22,
+      physicalDefense: 2,
+      qiResistance: 2,
+      shield: 0,
+    },
   },
   ironAbbot: {
     normal: {
@@ -408,14 +430,14 @@ export const stages = /** @satisfies {Record<string, string[][]>} */ ({
     ['swordForHire'],
     ['silentBlade'],
     ['fanDancer'],
-    ['elite:hexer'],
+    ['spearGuard', 'marksman'],
     ['elite:ironShirt', 'elite:herbalist'],
     ['wanderingMonk'],
     ['swordForHire', 'hexer'],
     ['ironAbbot'],
     ['elite:maskedDuelist'],
     ['spearGuard', 'elite:herbalist', 'inkDiviner'],
-    ['wanderingMonk', 'elite:maskedDuelist'],
+    ['wanderingMonk', 'elite:marksman'],
     ['maskedDuelist', 'hexer', 'elite:herbalist'],
     ['grandmaster'],
   ],
@@ -543,7 +565,7 @@ export const trainingFighters =
       shield: 120,
     },
     basicWard: {
-      name: 'Basic Ward',
+      name: 'Ward',
       type: 'ward',
       life: 80,
       qi: 40,
@@ -554,7 +576,7 @@ export const trainingFighters =
       shield: 300,
     },
     trainingWard: {
-      name: 'Training Ward',
+      name: 'Ward',
       type: 'ward',
       life: 180,
       qi: 40,
@@ -565,7 +587,7 @@ export const trainingFighters =
       shield: 500,
     },
     advancedWard: {
-      name: 'Advanced Ward',
+      name: 'Ward',
       type: 'ward',
       life: 300,
       qi: 40,

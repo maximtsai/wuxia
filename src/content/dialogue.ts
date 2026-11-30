@@ -83,7 +83,7 @@ export const gateGuardLines: readonly Talk[] = [
     'Don’t get comfortable, though. The gates only get tougher from here on.',
   ),
   say(
-    'An Iron-shirt Disciple is next. Slow, but blows glance off him, and he hardens further as the fight goes on.',
+    'An Iron Disciple is next. Slow, but blows glance off him, and he hardens further as the fight goes on.',
     'Armour that turns a blade rarely stops Qi. And a fight that gets harder is best ended early.',
   ),
   say(
@@ -91,11 +91,11 @@ export const gateGuardLines: readonly Talk[] = [
     'Against more than one, drop whoever falls fastest. Every one down is one fewer hitting you.',
   ),
   say(
-    'The Gate Captain trained every guard on this wall. He braces his shield, then sweeps the whole gate clear.',
+    'The Captain trained every guard on this wall. He braces his shield, then sweeps the whole gate clear.',
     'A fighter who stops to brace is winding up something big. Beat him and his sabre is yours.',
   ),
   say(
-    'An Ink Diviner. Paints fire in the air, and it keeps burning after it lands.',
+    'A Diviner. Paints fire in the air, and it keeps burning after it lands.',
     'Those who fight with Qi tend to shrug it off, and tend to be frail. Steel is the answer.',
   ),
   say(
@@ -103,31 +103,31 @@ export const gateGuardLines: readonly Talk[] = [
     'Never leave a healer for last. Everything you do to the others gets undone.',
   ),
   say(
-    'A Sword-for-hire. He hits hard already, and every time he stops to focus he hits harder.',
-    'Some fighters get stronger the longer you let them. Don’t give those a long fight.',
+    'A Mercenary. Paid to finish fights, and he hits hardest at anyone already hurt.',
+    'Walk in hurt and you hand the fight to whoever was waiting for it. Keep your Life up.',
   ),
   say(
-    'The Silent Blade. First a light touch to mark you, then the cut that counts.',
+    'An Assassin. First a light touch to mark you, then the cut that counts.',
     'A hit that barely hurts is often setting up one that does. Be ready for what follows.',
   ),
   say(
-    'The Fan Dancer guards the halfway seal. Every dance makes her flurries hit harder.',
+    'The Dancer guards the halfway seal. Every dance makes her flurries hit harder.',
     'The longer it lasts, the worse it gets. There’s an iron shield in it for you if you win.',
   ),
   say(
-    'A Hexer. Drinks your Qi, then seals your techniques for a while.',
-    'Qi you haven’t spent is Qi someone can take. Use it early.',
+    'A Guardsman who raises his shield over the Marksman behind him. While that one takes aim, he’s open.',
+    'Whoever needs time to get ready is weakest while getting ready. Don’t wait for them to finish.',
   ),
   say(
-    'An Iron-shirt with a Herbalist behind him. Hard to dent and quick to mend.',
+    'An Iron Disciple with a Herbalist behind him. Hard to dent and quick to mend.',
     'The one to worry about isn’t always the tough one in front. Often it’s whoever keeps him standing.',
   ),
   say(
-    'A Wandering Monk. Very polite. His palm breaks shields, and when he goes still he’s guarding.',
+    'A Monk. Very polite. His palm breaks shields, and when he goes still he’s guarding.',
     'Don’t lean on a shield to save you, and don’t waste your best hit on a guard.',
   ),
   say(
-    'A Sword-for-hire with a Hexer at his shoulder. One grows stronger while the other drains you.',
+    'A Mercenary with a Hexer at his shoulder. One finishes the wounded while the other drains you.',
     'With two, decide early who you can’t afford to leave standing. Changing your mind halfway costs you.',
   ),
   say(
@@ -135,7 +135,7 @@ export const gateGuardLines: readonly Talk[] = [
     'But his temple bell seals your techniques for a while. He rings it, strikes three times, then rings it again.',
   ),
   say(
-    'The Masked Duelist. One cut, then two, then three. Then he has to breathe.',
+    'The Duelist. One cut, then two, then three. Then he has to breathe.',
     'Anyone who attacks without pause has to rest sometime. That rest is your opening.',
   ),
   say(
@@ -143,8 +143,8 @@ export const gateGuardLines: readonly Talk[] = [
     'Somebody has to fall first. I know who I’d pick, but I’m only the guard.',
   ),
   say(
-    'The Monk and the Duelist, side by side. One breaks shields, and the other has to stop for breath.',
-    'Two more after this. You’re further than most ever get.',
+    'The Monk again, and a marksman who steadies his breath before he aims. That shot always lands true.',
+    'Two more after this. A blow you can see coming is a blow you can prepare for.',
   ),
   say(
     'The Duelist again, with a Hexer and a Herbalist keeping him on his feet.',
@@ -171,7 +171,7 @@ export const gateGuardLines: readonly Talk[] = [
 export const gateGuardReactions: Readonly<Record<number, string>> = {
   5: 'You beat the Captain. He trained me, and I never once got past that shield.',
   10: 'Half the seals. I stopped working out what to tell the Keeper some time ago.',
-  15: 'The Abbot as well. I’ve started telling the other guards about you.',
+  15: 'The Iron Abbot as well. I’ve started telling the other guards about you.',
 };
 /**
  * In the Mentor's Loft at last (`guardOffDuty`): thanks for both halves of

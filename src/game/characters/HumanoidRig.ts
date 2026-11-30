@@ -288,7 +288,14 @@ const SMEAR_MIN = 16,
 /** The smear starts this far along the weapon, so it reads as the blade's. */
 const SMEAR_ROOT = 0.3;
 /** How far each weapon reaches past the hand, for the smear's outer edge. */
-const WEAPON_REACH = { blade: 65, spear: 124, staff: 78, club: 62, knives: 30 };
+const WEAPON_REACH = {
+  blade: 65,
+  spear: 124,
+  staff: 78,
+  club: 62,
+  knives: 30,
+  gun: 108,
+};
 /** Gestures that give way the moment the character starts moving. */
 const GESTURES = new Set<Motion>(['salute', 'purchase']);
 
@@ -336,6 +343,19 @@ export class HumanoidRig {
   private speed = 0;
   /** In a fight: stands in the ready stance rather than at ease. */
   private alert = false;
+  /** Holding aim with a gun between taking aim and firing. */
+  private aiming = false;
+  /** A shot just went off: smoke at the muzzle when it is next drawn. */
+  private smoke = false;
+  /** Body points from the last draw, in rig units (see `anchors`). */
+  private points?: {
+    hips: Point;
+    chest: Point;
+    shoulder: Point;
+    head: Point;
+    hand: Point;
+    tip?: Point;
+  };
   private running = false;
   /** Hurt: never breaks into a run, and dips and leans on each step of one leg. */
   private limping = false;
@@ -466,6 +486,56 @@ export class HumanoidRig {
   /** Fighters wait in the ready stance; everyone else stands at ease. */
   setAlert(alert: boolean) {
     this.alert = alert;
+  }
+  /**
+   * How much larger a held weapon draws right now: up to 30% while a blow is
+   * being made, growing over its first moments and easing back as it
+   * recovers, so a swing stands out from a fighter standing ready.
+   */
+  private weaponGrowth() {
+    if (!isStrike(this.motion)) return 1;
+    const ease = (u: number) => {
+      const v = Math.min(1, Math.max(0, u));
+      return v * v * (3 - 2 * v);
+    };
+    const d = this.duration(),
+      t = this.elapsed;
+    return 1 + 0.3 * ease(t / 0.2) * (1 - ease((t - (d - 0.35)) / 0.35));
+  }
+  /**
+   * Where the body is on screen as last drawn: hips, chest, shoulders, head,
+   * the lead hand and a held weapon's tip, for effects drawn around it.
+   * Fighters drawn whole (the wisp, the crawler) give estimates.
+   */
+  anchors() {
+    const s = this.root.scaleY,
+      side = this.ink.scaleX * this.root.scaleX,
+      at = (pt: Point) => ({
+        x: this.root.x + pt.x * side,
+        y: this.root.y + pt.y * s,
+      });
+    const p = this.points ?? {
+      hips: { x: 0, y: HIP_HEIGHT },
+      chest: { x: 0, y: HIP_HEIGHT - 26 },
+      shoulder: { x: 0, y: HIP_HEIGHT - 54 },
+      head: { x: 0, y: HIP_HEIGHT - 88 },
+      hand: { x: 30, y: HIP_HEIGHT - 40 },
+    };
+    return {
+      feet: { x: this.root.x, y: this.root.y },
+      hips: at(p.hips),
+      chest: at(p.chest),
+      shoulder: at(p.shoulder),
+      head: at(p.head),
+      hand: at(p.hand),
+      tip: p.tip ? at(p.tip) : undefined,
+      scale: s,
+      facing: Math.sign(side) || 1,
+    };
+  }
+  /** A marksman between taking aim and firing waits with the gun raised. */
+  setAiming(aiming: boolean) {
+    this.aiming = aiming;
   }
   /** Cancel fight effects and lower the guard through the existing pose blend. */
   leaveCombat() {
@@ -824,7 +894,9 @@ export class HumanoidRig {
             ? 'run'
             : 'walk'
           : this.alert
-            ? 'ready'
+            ? this.aiming
+              ? 'aim'
+              : 'ready'
             : 'idle';
     // Workshop gaits run in place; world travel advances one cycle per cycle
     // distance travelled, which is what keeps the planted foot still.
@@ -922,9 +994,14 @@ export class HumanoidRig {
             })
         : null;
     this.displayed = p;
-    if (!reducedMotion())
+    if (!reducedMotion()) {
       for (const cue of groundCues(this.motion, this.hits))
         if (cue.at > this.before && cue.at <= this.elapsed) this.kickUp(cue, p);
+      if (this.motion === 'fire') {
+        const shot = contactTimes('fire', 1)[0];
+        if (shot > this.before && shot <= this.elapsed) this.smoke = true;
+      }
+    }
     this.before = this.elapsed;
     this.drawDust(dt);
     this.draw(p);
@@ -1687,36 +1764,79 @@ export class HumanoidRig {
       const held = look?.weapon ? true : this.armed;
       if (held && kind !== 'none' && !p.palm) {
         const dir = p.wrist + p.arms.near.upper + p.arms.near.lower;
-        reach = WEAPON_REACH[kind];
+        // Swung, a weapon draws a size larger: the eye goes to it.
+        const k = this.weaponGrowth(),
+          w = 1 + (k - 1) * 0.6;
+        reach = WEAPON_REACH[kind] * k;
         if (kind === 'blade') {
-          tip = end(hand, dir, 65);
-          stroke(hand, tip, 5, accent);
+          tip = end(hand, dir, 65 * k);
+          stroke(hand, tip, 5 * w, accent);
         } else if (kind === 'spear') {
-          tip = end(hand, dir, 105);
-          stroke(end(hand, dir + 180, 30), tip, 4, 0x7b5b38);
-          const point = end(hand, dir, 124);
+          tip = end(hand, dir, 105 * k);
+          stroke(end(hand, dir + 180, 30 * k), tip, 4 * w, 0x7b5b38);
+          const point = end(hand, dir, 124 * k);
           g.fillStyle(light, 1).fillTriangle(
             point.x,
             point.y,
-            ...pair(end(tip, dir + 90, 6)),
-            ...pair(end(tip, dir - 90, 6)),
+            ...pair(end(tip, dir + 90, 6 * w)),
+            ...pair(end(tip, dir - 90, 6 * w)),
           );
         } else if (kind === 'staff') {
-          tip = end(hand, dir, 78);
-          stroke(end(hand, dir + 180, 42), tip, 6, 0x6b4a2b);
-          g.fillStyle(light, 1).fillCircle(tip.x, tip.y, 6);
+          tip = end(hand, dir, 78 * k);
+          stroke(end(hand, dir + 180, 42 * k), tip, 6 * w, 0x6b4a2b);
+          g.fillStyle(light, 1).fillCircle(tip.x, tip.y, 6 * w);
+        } else if (kind === 'gun') {
+          // A crude matchlock: one thick, dull iron tube on a short block of
+          // wood, nothing else but the glowing match cord at the lock.
+          tip = end(hand, dir, 108 * k);
+          stroke(
+            end(hand, dir + 180, 28 * k),
+            end(hand, dir, 10 * k),
+            14 * w,
+            0x4a3322,
+          );
+          // The barrel is a box, so the muzzle ends flat, not rounded.
+          const back = end(hand, dir + 180, 2);
+          g.fillStyle(0x3b3631, 1).fillPoints(
+            polygon([
+              end(back, dir + 90, 5.5 * w),
+              end(tip, dir + 90, 5.5 * w),
+              end(tip, dir - 90, 5.5 * w),
+              end(back, dir - 90, 5.5 * w),
+            ]),
+            true,
+          );
+          // The match cord flares through the wind-up of a shot: the tell.
+          const lit =
+            this.motion === 'fire' && !reducedMotion()
+              ? Math.min(1, this.elapsed / contactTimes('fire', 1)[0])
+              : 0;
+          if (lit > 0 && lit < 1)
+            g.fillStyle(0xffc46a, 0.35 * lit).fillCircle(
+              ...pair(end(hand, dir, 4)),
+              6 + 10 * lit,
+            );
+          g.fillStyle(0xe0603a, 1).fillCircle(
+            ...pair(end(hand, dir, 4)),
+            3 + 2 * lit,
+          );
+          this.muzzleFlash(g, tip, dir);
         } else if (kind === 'club') {
-          tip = end(hand, dir, 55);
-          stroke(hand, tip, 9, 0x5b4029);
-          g.fillStyle(0x5b4029, 1).fillCircle(tip.x, tip.y, 10);
+          tip = end(hand, dir, 55 * k);
+          stroke(hand, tip, 9 * w, 0x5b4029);
+          g.fillStyle(0x5b4029, 1).fillCircle(tip.x, tip.y, 10 * w);
         } else {
           // Twin knives: one in each hand.
-          tip = end(hand, dir, 30);
-          stroke(hand, tip, 4, light);
+          tip = end(hand, dir, 30 * k);
+          stroke(hand, tip, 4 * w, light);
           stroke(
             backHand,
-            end(backHand, p.wrist + p.arms.far.upper + p.arms.far.lower, 26),
-            4,
+            end(
+              backHand,
+              p.wrist + p.arms.far.upper + p.arms.far.lower,
+              26 * k,
+            ),
+            4 * w,
             light,
           );
         }
@@ -1724,6 +1844,7 @@ export class HumanoidRig {
     }
     // The figure ends here; what follows are effects, which get no rim.
     this.rimming = false;
+    this.points = { hips, chest, shoulder, head, hand, tip };
     // The smear: the area the weapon swept, brightest where it is now, with
     // a heavier line along the path of its tip. A slash or chop fills a
     // crescent; a thrust, which sweeps no area, thickens into a lance.
@@ -2668,6 +2789,14 @@ export class HumanoidRig {
     this.shade
       .setScale(0.95 - 0.2 * high, 0.85 - 0.15 * high)
       .setAlpha(0.2 - 0.07 * high);
+    // The silk only shines for whoever has come to him (rule 16 of
+    // gamedesign.md): left alone it dims towards the dusk of his robe.
+    const silk = mixColor(
+        mixColor(mystic.silk, mystic.robe, 0.6),
+        mystic.silk,
+        attention,
+      ),
+      sheen = mixColor(silk, MYSTIC.sheen, attention);
     // The silk: up one side, over behind the head and down the other, its
     // ends trailing out. Each stretch drifts a little differently.
     const ends = [-1, 1].map((s) => at(s * 34, -58 + 3 * sway(s + 2))),
@@ -2685,7 +2814,7 @@ export class HumanoidRig {
           ends[1],
         ).slice(1),
       ];
-    line(ring, 7, mystic.silk);
+    line(ring, 7, silk);
     [-1, 1].forEach((s, i) =>
       line(
         curve(
@@ -2694,10 +2823,10 @@ export class HumanoidRig {
           at(s * (67 + 4 * sway(9 + s)), -45 + 7 * sway(11 + s)),
         ),
         6,
-        mystic.silk,
+        silk,
       ),
     );
-    line(ring, 2, MYSTIC.sheen);
+    line(ring, 2, sheen);
     // Three charms in the air: each bobs and tips on its own.
     for (const [k, cx, cy, tilt] of [
       [0, -62, -150, -18],
@@ -3296,6 +3425,41 @@ export class HumanoidRig {
       .fillCircle(hx + 5 * k, hy - 4 * k, 3 * k)
       .fillCircle(hx + 11 * k, hy - 2 * k, 3 * k);
   }
+  /**
+   * The shot going off: a bright burst at the muzzle for a few frames, and
+   * a cloud of smoke left hanging in the air (not with reduced motion).
+   */
+  private muzzleFlash(g: Phaser.GameObjects.Graphics, tip: Point, dir: number) {
+    if (this.motion !== 'fire' || reducedMotion()) return;
+    const since = this.elapsed - contactTimes('fire', 1)[0];
+    if (since >= 0 && since < 0.12) {
+      const size = 44 * (1 - since / 0.12) + 10;
+      g.fillStyle(0xffe9a8, 1)
+        .fillTriangle(
+          ...pair(end(tip, dir, size * 1.6)),
+          ...pair(end(tip, dir + 90, size * 0.45)),
+          ...pair(end(tip, dir - 90, size * 0.45)),
+        )
+        .fillCircle(tip.x, tip.y, size * 0.5);
+    }
+    if (this.smoke) {
+      this.smoke = false;
+      const s = this.root.scaleY,
+        side = this.ink.scaleX,
+        x = this.root.x + tip.x * side * this.root.scaleX,
+        y = this.root.y + tip.y * s;
+      for (let i = 0; i < 12; i++)
+        this.puffs.push({
+          x: x + (this.random() - 0.5) * 10 * s,
+          y: y + (this.random() - 0.5) * 10 * s,
+          vx: side * (20 + 60 * this.random()) * s,
+          vy: -(6 + 24 * this.random()) * s,
+          r: (9 + 9 * this.random()) * s,
+          age: 0,
+          life: 0.9 + 0.5 * this.random(),
+        });
+    }
+  }
   /** Blades, qi bolts and ground waves in flight toward their targets. */
   private drawShots(g: Phaser.GameObjects.Graphics, color: number) {
     const motion = this.motion;
@@ -3307,7 +3471,11 @@ export class HumanoidRig {
     const ranges =
       motion === 'burst' ? [Math.max(...this.ranges)] : this.ranges;
     const launch =
-      motion === 'burst' ? { x: 30, y: 0 } : { x: 48, y: HIP_HEIGHT - 50 };
+      motion === 'burst'
+        ? { x: 30, y: 0 }
+        : motion === 'fire'
+          ? { x: 120, y: HIP_HEIGHT + 53 - 72 }
+          : { x: 48, y: HIP_HEIGHT - 50 };
     contactTimes(motion, this.hits).forEach((c, k) =>
       ranges.forEach((r) => {
         const f = (this.elapsed - c) / (r / speed);
@@ -3322,6 +3490,12 @@ export class HumanoidRig {
             g.lineBetween(x, y, x + Math.cos(a) * 20, y + Math.sin(a) * 20);
           }
           g.fillStyle(0x101316, 1).fillCircle(x, y, 6);
+        } else if (motion === 'fire') {
+          // A lead ball too fast to see: a long, hot streak that is gone
+          // almost as soon as it leaves the muzzle.
+          g.lineStyle(9, 0xffd88a, 0.35).lineBetween(x - 260, y, x, y);
+          g.lineStyle(4, 0xfff3d6, 0.95).lineBetween(x - 180, y, x, y);
+          g.fillStyle(0x2e3136, 1).fillCircle(x, y, 5);
         } else if (motion === 'bolt') {
           // The solid body carries the size; the glow and tail stay restrained.
           g.lineStyle(6, color, 0.35).lineBetween(x - 48, y, x, y);

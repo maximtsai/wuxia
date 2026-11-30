@@ -391,6 +391,6 @@ subject, not fixed designs.
 Characters are drawn by code (stick figures with class colours), so no character
 sprites are needed. Enemies use the same rig: each type's `look` in
 `src/content/enemies.ts` sets its colours, held weapon, size, one accessory, and
-for the Venom Crawler and Lantern Wisp a non-human body. See every enemy with
+for the Crawler and Wisp a non-human body. See every enemy with
 `/?rigPreview=1&enemies=1`. Enemy sprites are not needed for now; if they come
 later, they should keep these silhouettes.

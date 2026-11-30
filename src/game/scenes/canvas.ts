@@ -28,6 +28,8 @@ import {
 } from '../battleLayout';
 import {
   enemyMarks,
+  INTENT_BADGE_SIZE,
+  markSpots,
   intentBadge,
   playerMarks,
   type FieldMark,
@@ -58,8 +60,7 @@ export interface CanvasView {
   /** Opacity of the stage plaque, which shows as a fight opens, then fades. */
   titleAlpha: number;
 }
-/** Plaque sizes for a light, ordinary and heavy move. */
-const BADGE_SIZE = { light: 62, normal: 80, heavy: 102 };
+
 /**
  * An enemy's next move as a badge with no words: the icon says what kind of
  * move it is, the badge's size and red rim say how hard it hits, pips count
@@ -72,7 +73,7 @@ function intentBadgeArt(
   x: number,
   y: number,
 ) {
-  const size = BADGE_SIZE[badge.weight],
+  const size = INTENT_BADGE_SIZE[badge.weight],
     half = size / 2,
     add = <T extends CanvasDecoration>(o: T) => {
       view.labels.push(o);
@@ -126,12 +127,7 @@ function fieldMarksArt(
   x: number,
   y: number,
 ) {
-  const width = (m: FieldMark) => 30 + m.value.length * 13,
-    gap = 12,
-    total =
-      marks.reduce((sum, m) => sum + width(m), 0) + gap * (marks.length - 1);
-  let left = x - total / 2;
-  for (const m of marks) {
+  for (const { mark: m, left } of markSpots(marks, x)) {
     view.labels.push(
       view.scene.add
         .image(left + 13, y, 'ink-ui', `icon-${m.icon}`)
@@ -147,7 +143,6 @@ function fieldMarksArt(
         })
         .setOrigin(0, 0.5),
     );
-    left += width(m) + gap;
   }
 }
 /**

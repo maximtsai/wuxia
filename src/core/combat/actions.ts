@@ -7,6 +7,8 @@ import type { Player } from '../types';
 export {
   BASIC_ATTACK_QI_GAIN,
   BURN_SHARE,
+  STATUS_TURNS,
+  VULNERABLE_FACTOR,
   WEAKEN_FACTOR,
 } from '../../content/balance';
 

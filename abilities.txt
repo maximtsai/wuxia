@@ -1,0 +1,89 @@
+THE WANDERING PATH - ABILITIES BY TREE AREA
+(from src/content/data/skills.json and tree.json)
+
+"Start" abilities connect straight to that area's origin. "Advanced" ones sit
+past the area's Advanced path node. Qi is the cost to use it.
+Every class also has the basic Attack: free, and it restores 15 Qi.
+
+
+STRENGTH (Warrior), focuses on both enduring and dealing damage.
+------------------
+Start
+  Stab              5 Qi   A strong strength scaled attack that deals a moderate flat amount of damage, cheap and good early game
+  Double Strike     20 Qi   Strike one enemy twice, good
+                            Mastery: Sharper Cuts (+3 power).
+  Vertical Strike   20 Qi   An overhead blow that has x2 scaling with strength
+                            Mastery: x3 scaling with strength
+
+Advanced
+  Inner Strength    passive +5 base power to physical attacks.
+  Avenger           free    Strike one enemy for 250% of your missing Life.
+                            2 uses per fight.
+                            Mastery: Third Reckoning (a third use).
+  Cut Down          30 Qi   Strike one enemy for 20% of its current Life.
+                            Never a critical hit.
+                            Mastery: Deeper Cut (25% instead of 20%).
+  Execution         70 Qi   Four physical hits on one enemy (after Cut Down).
+
+
+SPEED (Windstep), focuses on either quickly eliminating weaker targets before they can react, or preparing a single very powerful multiple-hit combo
+----------------
+Start
+  Lightfoot Steps   passive +2 Speed.
+  Speed Strike      20 Qi   Damage scales with Speed instead of Strength.
+                            Mastery: Fleet Blade (+3 power).
+  Quick Draught     passive The first potion you drink each fight keeps your
+                            turn. (A path node between the center and Windstep.)
+
+Advanced
+  Focus             15 Qi   Your next attack deals x2 damage
+  Shadow Strike     40 Qi   Qi damage, and Weaken: the target deals 25% less
+                            damage for three turns.
+                            Mastery: Dark Edge (+3 power).
+  Shadow Replicate  100 Qi  Summon a shadow ally. It joins next round, and
+                            enemies can attack it.
+
+
+QI (Cultivator), focuses on acquiring a massive qi pool to fuel powerful abilities.
+---------------
+Start
+  Gather Qi         free    Restores Qi, up to your maximum.
+
+  Qi Strike         25 Qi   Qi damage on one enemy, reduced by Qi Resistance.
+                            Mastery: Focused Shot (+3 power).
+  Energy Field      passive +7 base power to Qi attacks.
+  Qi Burst          all Qi  Spend all remaining Qi to damage every enemy
+                            (after Energy Field).
+
+Advanced
+  Blast Fire        25 Qi   Hit every enemy twice and Burn them for two of
+                            their turns.
+                            Mastery: Hotter Flame (+3 power).
+  Heal              15 Qi   Restore part of your maximum Life.
+                            Mastery: Deep Recovery (+12 power).
+  Annihilate        60 Qi   Three Qi hits on one enemy (after Blast Fire).
+
+
+CENTER (Wanderer), focuses on a mix of recovery, utility, and weapon-based abilities that scale more on how strong your equipment is than how strong your raw stats are.
+-----------------
+  Flying Blades     10 Qi   Strike every living enemy.
+
+
+NOT FILLED IN YET
+-----------------
+These tree nodes exist but give nothing so far (placeholders):
+  - Warrior approach, Qi approach (the inner paths toward each area)
+  - Advanced Warrior / Windstep / Qi path nodes
+  - The three capstones (Warrior, Windstep, Qi)
+  - The bridges between areas: Iron-body (Strength-Qi), Shadow-arts
+    (Qi-Speed), Weapon-tempo (Strength-Speed)
+
+
+COUNT
+-----
+17 active abilities, 3 passive abilities, 1 passive path node (Quick Draught),
+9 masteries.
+
+
+
+New Abilities:

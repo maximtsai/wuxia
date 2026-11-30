@@ -134,8 +134,10 @@ button:focus-visible {
   outline: 3px solid var(--gold-bright);
   outline-offset: 3px;
 }
-/* Unavailable controls drop the plate entirely: flat, dashed, dim. */
-button:disabled {
+/* Unavailable controls drop the plate entirely: flat, dashed, dim. A dimmed
+   control that still answers with its reason (rule 13) looks the same. */
+button:disabled,
+.service-scene-head button[aria-disabled='true'] {
   color: var(--text-faint);
   background: transparent;
   border: 1px dashed #6a5639;

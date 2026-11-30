@@ -246,8 +246,8 @@ strips shields faster, and whatever breaks through goes on to Life at the normal
 amount.
 
 Human Gateway stages 5, 10, 15 and 20 are bosses, each a single named enemy with
-one signature to answer: the Gate Captain (braces, then a huge shield-breaking
-sweep), the Fan Dancer (every dance stacks her damage; flurries hit three times),
+one signature to answer: the Captain (braces, then a huge shield-breaking
+sweep), the Dancer (every dance stacks her damage; flurries hit three times),
 the Iron Abbot (a bell that Silences, high physical defense) and the
 Grandmaster. A boss stage's `reward` is equipment given on the first clear and
 shown on its gate card: the Gate captain's sabre, the Iron shield, the

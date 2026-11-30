@@ -174,7 +174,8 @@
         "origin-swiftblade",
         "capstone-swiftblade",
         "technique-shadowStrike",
-        "technique-shadowReplicate"
+        "technique-shadowReplicate",
+        "technique-focus"
       ],
       "placeholder": true,
       "effects": []
@@ -720,7 +721,7 @@
     {
       "id": "technique-shadowStrike",
       "name": "Shadow Strike",
-      "description": "Unlocks Shadow Strike. Damage and Weaken: target deals 25% less damage for two turns.",
+      "description": "Unlocks Shadow Strike. Damage and Weaken: target deals 25% less damage for three turns.",
       "kind": "technique",
       "region": "swiftblade",
       "position": {
@@ -768,6 +769,24 @@
         {
           "type": "grantSkill",
           "skill": "shadowReplicate"
+        }
+      ],
+      "connections": ["outer-swiftblade"]
+    },
+    {
+      "id": "technique-focus",
+      "name": "Focus",
+      "description": "Unlocks Focus. Your next attack is a guaranteed critical hit.",
+      "kind": "technique",
+      "region": "swiftblade",
+      "position": {
+        "x": 1.9,
+        "y": 3.9
+      },
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "focus"
         }
       ],
       "connections": ["outer-swiftblade"]

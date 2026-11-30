@@ -24,11 +24,16 @@ export function enemyX(index: number, count: number) {
  * the lower strip stays empty: on a desktop the action tiles float over it, and
  * everything a turn needs (intents, fighters, marks, Life and Qi bars) is above.
  */
+/**
+ * How large fighters stand in a fight, × their base size. Heights above the
+ * ground that clear their heads (intent badges, the target mark) grow with it.
+ */
+export const FIGHTER_SCALE = 1.15;
 export const FIGHTER_Y = 560,
   /** Intent badges above the enemies, and below them the mark over the
    * head of the one being targeted. */
-  INTENT_Y = FIGHTER_Y - 322,
-  AIM_Y = FIGHTER_Y - 231,
+  INTENT_Y = FIGHTER_Y - Math.round(322 * FIGHTER_SCALE),
+  AIM_Y = FIGHTER_Y - Math.round(231 * FIGHTER_SCALE),
   /** Icon-and-number marks (shield, Qi, statuses) just under the feet. */
   MARKS_Y = FIGHTER_Y + 28,
   /** Life bars below those: the lowest thing a turn needs. */
@@ -53,5 +58,5 @@ export const compactCombatUi = () =>
 
 /** Three enemies stand a little smaller so they fit side by side. */
 export function enemyScale(count: number) {
-  return count >= 3 ? 0.95 : 1.05;
+  return (count >= 3 ? 0.95 : 1.05) * FIGHTER_SCALE;
 }

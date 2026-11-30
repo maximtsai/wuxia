@@ -45,7 +45,7 @@ export interface Player {
   tree: TreeProgress;
 }
 export interface Status {
-  kind: 'burn' | 'weaken' | 'silence';
+  kind: 'burn' | 'weaken' | 'silence' | 'vulnerable' | 'veiled';
   turns: number;
   power: number;
 }
@@ -73,20 +73,55 @@ export interface Fighter {
   used?: string[];
   /** Damage before damage buffs. */
   baseDamage?: number;
+  /** The elite version of its type, which may use its own pattern. */
+  elite?: boolean;
+  /** Focused: its next attack is a sure critical hit. */
+  focused?: boolean;
+  /** Took aim on its last turn and holds it until it fires. */
+  aiming?: boolean;
+  /** Physical Defense before defense buffs. */
+  baseDefense?: number;
+  /**
+   * What each stacked buff (by move name) gives per stack, and for one that
+   * wears off, its turns left.
+   */
+  buffs?: Record<
+    string,
+    { stat: 'damage' | 'defense'; amount: number; left?: number }
+  >;
 }
 export interface Intent {
   name: string;
-  kind: 'physical' | 'magic' | 'heal' | 'guard' | 'buff' | 'drain' | 'rest';
+  kind:
+    | 'physical'
+    | 'magic'
+    | 'heal'
+    | 'guard'
+    | 'buff'
+    | 'drain'
+    | 'rest'
+    | 'aim'
+    | 'focus';
   target: string;
   power: number;
   cost: number;
-  status?: 'burn' | 'silence' | 'weaken';
+  status?: 'burn' | 'silence' | 'weaken' | 'vulnerable';
   /** Move id in the enemy's type, when it came from one. */
   move?: string;
   /** Hits for multi-hit moves. */
   hits?: number;
   /** Extra shield-only damage against the player's shield. */
   shieldBreak?: number;
+  /** A status the mover puts on itself (taking aim leaves it Vulnerable). */
+  selfStatus?: 'vulnerable' | 'veiled';
+  /** Turns `status` lasts; omitted uses the usual length. */
+  statusTurns?: number;
+  /** Turns `selfStatus` lasts; omitted uses the usual length. */
+  selfStatusTurns?: number;
+  /** Its hits go past the target's shield, straight to Life. */
+  throughShield?: boolean;
+  /** × damage against a target below half its Life. */
+  finisher?: number;
 }
 export interface Battle {
   encounterId: string;
@@ -104,6 +139,8 @@ export interface Battle {
   ward: number;
   /** A Vicious draught doubles the player's next damaging action. */
   vicious: boolean;
+  /** Focus: your next attack is a sure critical hit. */
+  focused: boolean;
   /** Own turns left in which a Cleansing draught keeps statuses off. */
   cleansed: number;
   /** Turns the player takes back to back before the queue moves on. */

@@ -108,6 +108,7 @@ import {
   sellReason,
   bagFull,
   wearReason,
+  needsGold,
 } from '../../core/progression';
 import { gearDrag } from '../ui/gearDrag';
 import { bossOf } from '../../core/preview';
@@ -138,6 +139,7 @@ import {
   type CombatDetail,
 } from '../ui/combatDetails';
 import { levelUpPopup } from '../ui/levelUpPopup';
+import { INTENT_BADGE_SIZE, intentBadge } from '../ui/fieldMarks';
 import { giftPopup } from '../ui/giftPopup';
 import { type Menu } from '../ui/menus';
 import type { ShopPrompt } from '../ui/shops';
@@ -699,7 +701,18 @@ export class SliceScene extends Phaser.Scene {
         : '';
       line.classList.toggle('showing-detail', !!detail);
       const tile = el?.closest<HTMLElement>('[data-detail]');
-      if (detail && tile) {
+      // An enemy's move plaque sits high on the field, so its box goes
+      // beside it, clear of the buttons in the top corner.
+      if (detail && tile?.closest('.intent-spots')) {
+        const at = tile.getBoundingClientRect(),
+          box = this.panel.getBoundingClientRect();
+        this.placeBeside(line, {
+          left: at.left - box.left,
+          right: at.right - box.left,
+          top: at.top - box.top,
+          bottom: at.bottom - box.top,
+        });
+      } else if (detail && tile) {
         const at = tile.getBoundingClientRect(),
           box = this.panel.getBoundingClientRect(),
           shop = line.classList.contains('shop-info');
@@ -809,12 +822,14 @@ export class SliceScene extends Phaser.Scene {
           this.render();
           return;
         }
-        // A dimmed shop tile still answers: its refusal says why (rule 13).
+        // A dimmed shop tile or supper order still answers: its refusal
+        // says why (rule 13).
         if (
           b &&
           !b.disabled &&
           (b.getAttribute('aria-disabled') !== 'true' ||
-            b.dataset.command === 'buy-item')
+            b.dataset.command === 'buy-item' ||
+            b.dataset.command === 'watch-supper')
         )
           this.command(
             b.dataset.command!,
@@ -1004,6 +1019,23 @@ export class SliceScene extends Phaser.Scene {
       buzz([30, 50, 90]);
       if (!reducedMotion()) this.slowMotion = 600;
     }
+    // A gunshot finding the player: the field darkens for a moment and the
+    // blow lands in slow motion.
+    if (landed.gunshot) {
+      buzz([60, 40, 110]);
+      if (!reducedMotion()) {
+        this.slowMotion = Math.max(this.slowMotion, 520);
+        this.fx.darken(document.querySelector('#game'));
+      }
+    }
+    // A heavy overhead blow on the player: a short slowed beat as it lands.
+    if (landed.heavyBlow && !reducedMotion())
+      this.slowMotion = Math.max(this.slowMotion, 320);
+    // A shield smashed by a shield-breaking move: a moment held in slow motion.
+    if (landed.shieldBreak) {
+      buzz([40, 30, 70]);
+      if (!reducedMotion()) this.slowMotion = Math.max(this.slowMotion, 380);
+    }
     const still =
       reducedMotion() ||
       document.documentElement.dataset.screenShake === 'false';
@@ -1058,9 +1090,15 @@ export class SliceScene extends Phaser.Scene {
       else if (from && !more)
         this.effects.push(() =>
           this.fx.fly(
-            itemIcon(id),
+            `<span class="fx-gift">${itemIcon(id)}</span>`,
             { x: from.left + from.width / 2, y: from.top + from.height / 2 },
             this.panel.querySelector('.options-toggle'),
+            0,
+            // The menu button, where the bag is, swells as it catches it.
+            () =>
+              this.fx.bump(
+                this.panel.querySelector<HTMLElement>('.options-toggle'),
+              ),
           ),
         );
       this.stopMovement();
@@ -1715,6 +1753,9 @@ export class SliceScene extends Phaser.Scene {
     const s = this.session;
     if (!watch(s)) {
       this.play('ui-denied');
+      // Ordering supper the player cannot pay for: say what is missing.
+      if (s.world.watch === 'hungry' && s.player.gold < SUPPER_PRICE)
+        this.notice = needsGold(s.player, SUPPER_PRICE);
       return;
     }
     const told: Record<Watch, string> = {
@@ -2545,12 +2586,50 @@ export class SliceScene extends Phaser.Scene {
     if (!intent) return;
     const field = this.game.canvas.getBoundingClientRect(),
       box = this.panel.getBoundingClientRect(),
-      unit = field.width / 1600;
-    this.placeTag(
-      line,
-      field.left - box.left + enemyX(index, fight!.enemies.length) * unit,
-      field.top - box.top + (INTENT_Y - 66) * unit,
-    );
+      unit = field.width / 1600,
+      x = field.left - box.left + enemyX(index, fight!.enemies.length) * unit,
+      y = field.top - box.top + INTENT_Y * unit,
+      half = (INTENT_BADGE_SIZE[intentBadge(intent, enemy!).weight] / 2) * unit;
+    // Beside the enemy's move plaque, as when the plaque itself is pointed at.
+    if (floatingUi())
+      this.placeBeside(line, {
+        left: x - half,
+        right: x + half,
+        top: y - half,
+        bottom: y + half,
+      });
+    else this.placeTag(line, x, field.top - box.top + (INTENT_Y - 66) * unit);
+  }
+  /**
+   * Puts the detail box beside `anchor` (panel pixels), on whichever side
+   * faces the middle of the screen, level with it and kept on screen.
+   */
+  private placeBeside(
+    line: HTMLElement,
+    anchor: { left: number; right: number; top: number; bottom: number },
+  ) {
+    const host = (line.offsetParent as HTMLElement | null) ?? this.panel,
+      scale = host.getBoundingClientRect().width / host.offsetWidth || 1,
+      width = host.offsetWidth,
+      panelHeight = host.offsetHeight,
+      half = line.offsetWidth / 2,
+      gap = 14;
+    const left = anchor.left / scale,
+      right = anchor.right / scale,
+      middle = (anchor.top + anchor.bottom) / 2 / scale;
+    // Toward the middle: left of a plaque on the right half, right of one on
+    // the left; the other way when that side has no room.
+    const toLeft = (left + right) / 2 > width / 2;
+    let x = toLeft ? left - gap - half : right + gap + half;
+    if (x - half < 8 || x + half > width - 8)
+      x = toLeft ? right + gap + half : left - gap - half;
+    line.style.left = `${Math.max(half + 8, Math.min(width - half - 8, x))}px`;
+    const height = line.offsetHeight,
+      top = Math.max(
+        8,
+        Math.min(panelHeight - height - 8, middle - height / 2),
+      );
+    line.style.bottom = `${panelHeight - top - height}px`;
   }
   private dismissCombatHelp() {
     this.touchHint = false;

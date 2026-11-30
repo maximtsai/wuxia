@@ -225,14 +225,18 @@ export function foodShop(s: Session, selected: FoodId = 'riceBall') {
   const d = foods[selected],
     why = eatReason(s, selected);
   // While the Temple Guards wait for supper, it can be ordered here.
+  // Short of gold it is dimmed but still answers with what is missing.
   const supper =
     s.world.watch === 'hungry'
       ? button(
           `Supper for the watch · ${SUPPER_PRICE} gold`,
           'watch-supper',
           '',
-          s.player.gold < SUPPER_PRICE,
+          false,
           'dish-feast',
+        ).replace(
+          '<button',
+          `<button aria-disabled="${s.player.gold < SUPPER_PRICE}"`,
         )
       : '';
   return `${serviceHeader(s, 'Food Seller', 'food', supper)}<div class="service-table food-table" role="group" aria-label="Food on the table">${(Object.keys(foods) as FoodId[]).map((id, i) => tableItem(id, foods[id].name, foodFrames[id], foods[id].price, i, id === selected, 'food')).join('')}</div><section class="service-detail" aria-labelledby="selected-item-title"><div><h3 id="selected-item-title">${d.name}</h3></div><div><div class="shop-stats">${stat('energy', d.energy, 'Energy restored')}${stat('life', d.life, 'Life restored')}${stat('qi', d.mana, 'Qi restored')}</div><small>${currencyText(why ?? '')}</small></div><div class="service-actions"><strong>${goldAmount(d.price)}</strong>${button(`Eat ${d.name}`, 'eat', selected, !!why)}</div></section>`;

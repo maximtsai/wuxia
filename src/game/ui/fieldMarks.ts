@@ -1,5 +1,6 @@
 import { enemyTypes, type EnemyType } from '../../content/enemies';
-import { VICIOUS_MULTIPLIER } from '../../content/catalog';
+import { VICIOUS_MULTIPLIER, WARD_REDUCTION } from '../../content/catalog';
+import { statusArt } from './combatEffects';
 import type { Battle, Fighter, Intent } from '../../core/types';
 import { intentIcons, type IconKind } from '../icons';
 
@@ -21,6 +22,9 @@ export type IntentBadge = {
   /** Aimed at the summoned shadow instead of the player. */
   ally: boolean;
 };
+
+/** Plaque sizes, in battlefield units, for a light, ordinary and heavy move. */
+export const INTENT_BADGE_SIZE = { light: 62, normal: 80, heavy: 102 };
 
 /** Total damage, as a share of the enemy's ordinary blow, at or under which
  * an attack reads as light and at or over which it reads as heavy. */
@@ -47,7 +51,10 @@ export function intentBadge(
   // a status or bites a shield carries that as its rider.
   const icon = intent.kind === 'buff' && buff ? buff : intentIcons[intent.kind];
   const effect =
-    intent.status ?? (intent.shieldBreak ? 'shield' : undefined) ?? buff;
+    intent.status ??
+    intent.selfStatus ??
+    (intent.shieldBreak ? 'shield' : undefined) ??
+    buff;
   return {
     icon,
     weight: share <= LIGHT ? 'light' : share >= HEAVY ? 'heavy' : 'normal',
@@ -57,13 +64,28 @@ export function intentBadge(
   };
 }
 
-/** One thing in play on a fighter: an icon and the number that goes with it. */
-export type FieldMark = { icon: IconKind; value: string };
+/**
+ * One thing in play on a fighter: an icon and the number that goes with it,
+ * and what it is and does, for the box shown when it is pointed at.
+ */
+export type FieldMark = {
+  icon: IconKind;
+  value: string;
+  name: string;
+  effect: string;
+};
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 const statusMarks = (fighter: { statuses: Fighter['statuses'] }): FieldMark[] =>
   fighter.statuses
     .filter((s) => s.turns > 0)
-    .map((s) => ({ icon: s.kind, value: String(s.turns) }));
+    .map((s) => ({
+      icon: s.kind,
+      value: String(s.turns),
+      name: statusArt[s.kind].name,
+      effect: `${statusArt[s.kind].detail} ${plural(s.turns, 'turn')} left.`,
+    }));
 
 /** Shield, Qi (for enemies that spend it), statuses and buff stacks. */
 export function enemyMarks(e: Fighter): FieldMark[] {
@@ -72,24 +94,58 @@ export function enemyMarks(e: Fighter): FieldMark[] {
       !type || Object.values(type.moves).some((m) => (m.cost ?? 0) > 0);
   return [
     ...(e.shield > 0
-      ? [{ icon: 'shield' as const, value: String(e.shield) }]
+      ? [
+          {
+            icon: 'shield' as const,
+            value: String(e.shield),
+            name: 'Shield',
+            effect: `Takes the next ${e.shield} damage before its Life does.`,
+          },
+        ]
       : []),
-    ...(spendsQi ? [{ icon: 'qi' as const, value: String(e.mana) }] : []),
+    ...(spendsQi
+      ? [
+          {
+            icon: 'qi' as const,
+            value: String(e.mana),
+            name: 'Qi',
+            effect: 'What it has left to spend on its techniques.',
+          },
+        ]
+      : []),
+    ...(e.focused
+      ? [
+          {
+            icon: 'focus' as const,
+            value: '1',
+            name: 'Focused',
+            effect: 'Its next attack is a sure critical hit.',
+          },
+        ]
+      : []),
     ...statusMarks(e),
     ...Object.entries(e.stacks ?? {})
       .filter(([, n]) => n > 0)
       .map(([id, n]): FieldMark => {
-        // Stacks are kept under the move's name.
-        const stat = Object.values(type?.moves ?? {}).find((m) => m.name === id)
-          ?.buff?.stat;
+        // Stacks are kept under the move's name, with what each gives and
+        // how long it has left (an ally's blessing included).
+        const buff = e.buffs?.[id],
+          lasts =
+            buff?.left === undefined
+              ? 'for the rest of the fight'
+              : `for ${plural(buff.left, 'more turn')}`;
         return {
           icon:
-            stat === 'damage'
+            buff?.stat === 'damage'
               ? 'damage-up'
-              : stat === 'defense'
+              : buff?.stat === 'defense'
                 ? 'defense-up'
                 : 'rank',
           value: String(n),
+          name: id,
+          effect: buff
+            ? `${plural(n, 'stack')}: +${buff.stat === 'damage' ? `${Math.round(buff.amount * n * 100)}% damage` : `${buff.amount * n} Physical Defense`} ${lasts}.`
+            : `${plural(n, 'stack')}, ${lasts}.`,
         };
       }),
   ];
@@ -99,18 +155,79 @@ export function enemyMarks(e: Fighter): FieldMark[] {
 export function playerMarks(b: Battle): FieldMark[] {
   return [
     ...(b.playerShield > 0
-      ? [{ icon: 'shield' as const, value: String(b.playerShield) }]
+      ? [
+          {
+            icon: 'shield' as const,
+            value: String(b.playerShield),
+            name: 'Shield',
+            effect: `Takes the next ${b.playerShield} damage before your Life does.`,
+          },
+        ]
       : []),
-    ...(b.ward > 0 ? [{ icon: 'guard' as const, value: String(b.ward) }] : []),
+    ...(b.ward > 0
+      ? [
+          {
+            icon: 'guard' as const,
+            value: String(b.ward),
+            name: 'Fortified',
+            effect: `The next ${plural(b.ward, 'enemy attack')} deal${b.ward === 1 ? 's' : ''} ${WARD_REDUCTION * 100}% less damage.`,
+          },
+        ]
+      : []),
     ...(b.vicious
-      ? [{ icon: 'damage-up' as const, value: `×${VICIOUS_MULTIPLIER}` }]
+      ? [
+          {
+            icon: 'damage-up' as const,
+            value: `×${VICIOUS_MULTIPLIER}`,
+            name: 'Vicious',
+            effect: `Your next attack deals ${VICIOUS_MULTIPLIER}× damage.`,
+          },
+        ]
+      : []),
+    ...(b.focused
+      ? [
+          {
+            icon: 'focus' as const,
+            value: '1',
+            name: 'Focused',
+            effect: 'Your next attack is a sure critical hit.',
+          },
+        ]
       : []),
     ...(b.cleansed > 0
-      ? [{ icon: 'cleanse' as const, value: String(b.cleansed) }]
+      ? [
+          {
+            icon: 'cleanse' as const,
+            value: String(b.cleansed),
+            name: 'Cleansed',
+            effect: `Burn, Silence, Weaken and Vulnerable have no effect for ${plural(b.cleansed, 'more turn')}.`,
+          },
+        ]
       : []),
     ...(b.extraTurns > 0
-      ? [{ icon: 'fast' as const, value: `+${b.extraTurns}` }]
+      ? [
+          {
+            icon: 'fast' as const,
+            value: `+${b.extraTurns}`,
+            name: 'Accelerated',
+            effect: `You act ${plural(b.extraTurns, 'more time')} before the enemies.`,
+          },
+        ]
       : []),
     ...statusMarks(b),
   ];
+}
+
+/** Where each mark sits in a row centred on `x`, in battlefield units. */
+export function markSpots(marks: readonly FieldMark[], x: number) {
+  const width = (m: FieldMark) => 30 + m.value.length * 13,
+    gap = 12,
+    total =
+      marks.reduce((sum, m) => sum + width(m), 0) + gap * (marks.length - 1);
+  let left = x - total / 2;
+  return marks.map((m) => {
+    const spot = { mark: m, left, width: width(m) };
+    left += width(m) + gap;
+    return spot;
+  });
 }

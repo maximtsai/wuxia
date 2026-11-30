@@ -26,6 +26,10 @@ export const CRIT_MULTIPLIER = combat.critMultiplier;
 export const BURN_SHARE = combat.burnPercent / 100;
 /** Damage a Weakened fighter still deals. */
 export const WEAKEN_FACTOR = 1 - combat.weakenPercent / 100;
+/** Turns a status lasts when its source names none. */
+export const STATUS_TURNS = combat.statusTurns;
+/** Damage a Vulnerable fighter takes, × what got past its defense. */
+export const VULNERABLE_FACTOR = 1 + combat.vulnerablePercent / 100;
 export const BASIC_ATTACK_QI_GAIN = combat.basicAttackQiGain;
 
 // Draughts.

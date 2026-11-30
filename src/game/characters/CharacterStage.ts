@@ -1,5 +1,6 @@
+import { t } from '../../text';
 import { enemyTypes, type EnemyType } from '../../content/enemies';
-import { enemyScale, enemyX, FIGHTER_Y } from '../battleLayout';
+import { enemyScale, enemyX, FIGHTER_SCALE, FIGHTER_Y } from '../battleLayout';
 import type Phaser from 'phaser';
 import type { Battle, Session } from '../../core/types';
 import type { CombatEvent } from '../../core/combat/events';
@@ -12,6 +13,15 @@ import { frameSeconds } from '../../core/time';
 import { npcPresentation } from './npcPresentation';
 import { damageNote, type DamageNote } from './damageNotes';
 import { FloatingNotes } from './FloatingNotes';
+import {
+  BuffEffects,
+  BURST_LEAD,
+  type Aura,
+  type BurstKind,
+} from './BuffEffects';
+import { slottedBottle } from '../../core/session';
+import { potions } from '../../content/catalog';
+import type { Player } from '../../core/types';
 
 /**
  * How each action looks. Player skills are keyed by id, enemy intents by
@@ -85,6 +95,12 @@ export interface Landed {
   crit: boolean;
   /** The blow that felled the last enemy. */
   final: boolean;
+  /** A shield-breaking move meeting the player's shield. */
+  shieldBreak?: boolean;
+  /** A gunshot finding the player. */
+  gunshot?: boolean;
+  /** A heavy overhead blow landing on the player. */
+  heavyBlow?: boolean;
 }
 export class CharacterStage {
   private actors = new Map<string, HumanoidRig>();
@@ -116,7 +132,15 @@ export class CharacterStage {
     private onLanded?: (landed: Landed) => void,
   ) {
     this.floating = new FloatingNotes(scene);
+    this.buffs = new BuffEffects(scene, (id) => {
+      const rig = this.actors.get(id);
+      return rig?.root.visible ? rig.anchors() : null;
+    });
   }
+  /** Bursts and auras for self-buffs, guards and support moves. */
+  private buffs: BuffEffects;
+  /** The player, for which draught a bottle slot holds. */
+  private player: Player | null = null;
   private actor(id: string) {
     let rig = this.actors.get(id);
     if (!rig) {
@@ -126,7 +150,9 @@ export class CharacterStage {
     return rig;
   }
   sync(s: Session) {
+    this.player = s.player;
     if (s.battle !== this.battle) {
+      this.buffs.clear();
       const returning = !!this.battle && !s.battle;
       for (const [id, rig] of this.actors) {
         if (returning && id === 'player') rig.leaveCombat();
@@ -156,7 +182,7 @@ export class CharacterStage {
       player.setWeapon(s.player.weapon ?? 'none');
       if (s.battle) {
         const b = s.battle;
-        player.place(325, FIGHTER_Y, 1.05, 1);
+        player.place(325, FIGHTER_Y, 1.05 * FIGHTER_SCALE, 1);
         player.locomotion(false);
         b.enemies.forEach((e, i) => {
           const rig = show(e.id);
@@ -183,12 +209,20 @@ export class CharacterStage {
           const shadow = show('shadow');
           shadow.setSkin('shadow');
           shadow.setLook(null);
-          shadow.place(515, FIGHTER_Y + 30, 0.8, 1);
+          shadow.place(515, FIGHTER_Y + 30, 0.8 * FIGHTER_SCALE, 1);
           shadow.root.setAlpha(0.55);
         }
         this.consume(b.events.filter((e) => e.sequence > this.sequence));
         player.setDead(s.player.life <= 0);
-        b.enemies.forEach((e) => this.actors.get(e.id)?.setDead(e.life <= 0));
+        b.enemies.forEach((e) => {
+          const rig = this.actors.get(e.id);
+          rig?.setDead(e.life <= 0);
+          rig?.setAiming(!!e.aiming && e.life > 0);
+          // Veiled, it fades almost from sight: attacks pass through it.
+          rig?.root.setAlpha(
+            e.statuses.some((v) => v.kind === 'veiled') ? 0.3 : 1,
+          );
+        });
         if (b.shadow) this.actors.get('shadow')?.setDead(b.shadow.life <= 0);
       } else {
         const dx = s.position.x - this.previous.x,
@@ -341,6 +375,7 @@ export class CharacterStage {
       motion === 'bolt' ||
       impacts.some((e) => e.type === 'damage' && e.channel === 'qi');
     if (isStrike(motion)) this.onSound?.(qi ? 'qi-cast' : 'swing');
+    this.buffBurst(event);
     const ids = [
       ...new Set([...event.targetIds, ...impacts.map((e) => e.targetId)]),
     ].filter((id) => id !== event.actorId && this.actors.has(id));
@@ -369,7 +404,8 @@ export class CharacterStage {
         : undefined;
     const ranged = !melee.has(motion);
     // The overhead cut and the ground slam shake the screen however they land.
-    const heavy = motion === 'chop' || motion === 'burst';
+    const heavy =
+      motion === 'chop' || motion === 'burst' || motion === 'shatter';
     const times = actor.perform(motion, {
       hits,
       reach,
@@ -382,6 +418,24 @@ export class CharacterStage {
         const t = lands[Math.min(k, lands.length - 1)] ?? 0.24;
         this.react(e, t, heavy);
         last = Math.max(last, t);
+        // A shield-breaking move meeting the player's shield says so as it
+        // lands, hits harder on screen and holds the moment a little.
+        if (event.shieldBreak && !k && e.targetId === 'player')
+          this.shieldBreak(t);
+        // A gunshot that finds the player lands like a blow from a cannon.
+        if (motion === 'fire' && !k && e.targetId === 'player') this.gunshot(t);
+        // A heavy overhead blow on the player holds the moment it lands.
+        if (motion === 'chop' && !k && e.targetId === 'player')
+          this.impacts.push({
+            at: this.clock + t,
+            landed: {
+              targetId: 'player',
+              amount: 0,
+              crit: false,
+              final: false,
+              heavyBlow: true,
+            },
+          });
       });
     });
     this.falls(ids, last);
@@ -421,6 +475,135 @@ export class CharacterStage {
         });
     }
   }
+  /**
+   * The burst for a self-buff, guard, mend, support technique or draught,
+   * timed to peak with its pose.
+   */
+  private buffBurst(event: Extract<CombatEvent, { type: 'action-used' }>) {
+    const id = event.actionId,
+      actor = event.actorId,
+      target = event.targetIds[0];
+    let kind: BurstKind | undefined,
+      targets: string[] = [],
+      delay: number | undefined;
+    if (actor === 'player') {
+      if (id.startsWith('potion') && this.player) {
+        const bottle = slottedBottle(this.player, id === 'potion0' ? 0 : 1),
+          effect = bottle && potions[bottle.type].effect;
+        kind =
+          effect === 'vicious' || effect === 'ward' || effect === 'cleanse'
+            ? effect
+            : effect === 'accelerate'
+              ? 'accelerate'
+              : undefined;
+        // As the draught goes down, not as the bottle is raised.
+        delay = 0.7;
+      } else
+        kind = (
+          {
+            charge: 'qiVortex',
+            heal: 'heal',
+            focus: 'focus',
+            shadowReplicate: 'shadowSplit',
+          } as Record<string, BurstKind>
+        )[id];
+    } else {
+      kind = (
+        {
+          'Iron shirt': 'ironShirt',
+          'Quickening dance': 'dance',
+          'Void blessing': 'blessing',
+          Enrage: 'enrage',
+          'Second wind': 'secondWind',
+          'Steady breath': 'steady',
+          'Still water': 'stillWater',
+          Mend: 'mend',
+          'Mend ally': 'mend',
+        } as Record<string, BurstKind>
+      )[id];
+      if (!kind && event.motion === 'guard') kind = 'shield';
+      if (kind === 'blessing')
+        targets = (this.battle?.enemies ?? [])
+          .filter((e) => e.life > 0 && e.id !== actor)
+          .map((e) => e.id);
+      else if (kind === 'shield' || kind === 'mend') targets = [target];
+      // The Ogre's roar shakes the field a little.
+      if (kind === 'enrage')
+        this.shakes.push({ at: this.clock + 0.35, strength: 0.8 });
+    }
+    if (kind)
+      this.buffs.burst(kind, actor, targets, delay ?? BURST_LEAD[kind] ?? 0.05);
+  }
+  /** What each fighter carries now, for its lingering aura. */
+  private auras() {
+    const map = new Map<string, Aura[]>(),
+      b = this.battle;
+    if (!b) return map;
+    for (const e of b.enemies) {
+      if (e.life <= 0) continue;
+      const list: Aura[] = [],
+        stacks = (name: string) => e.stacks?.[name] ?? 0,
+        left = (name: string, of: number) =>
+          Math.max(0.2, (e.buffs?.[name]?.left ?? of) / of);
+      if (stacks('Iron shirt'))
+        list.push({ kind: 'ironShirt', stacks: stacks('Iron shirt') });
+      if (stacks('Quickening dance'))
+        list.push({ kind: 'dance', stacks: stacks('Quickening dance') });
+      if (stacks('Void blessing'))
+        list.push({ kind: 'blessing', strength: left('Void blessing', 2) });
+      if (stacks('Enrage')) list.push({ kind: 'enrage' });
+      if (stacks('Second wind'))
+        list.push({ kind: 'secondWind', strength: left('Second wind', 3) });
+      if (e.focused) list.push({ kind: 'reticle' });
+      if (e.aiming) list.push({ kind: 'aimLine', at: 'player' });
+      if (list.length) map.set(e.id, list);
+    }
+    const mine: Aura[] = [];
+    if (b.focused) mine.push({ kind: 'focus' });
+    if (b.vicious) mine.push({ kind: 'vicious' });
+    if (b.ward > 0) mine.push({ kind: 'ward', count: b.ward });
+    if (mine.length) map.set('player', mine);
+    return map;
+  }
+  /** A gunshot landing on the player: the heavy hit sound, a hard shake and a held moment. */
+  private gunshot(at: number) {
+    this.cue('hit-heavy', at);
+    this.shakes.push({ at: this.clock + at, strength: 1.8 });
+    this.impacts.push({
+      at: this.clock + at,
+      landed: {
+        targetId: 'player',
+        amount: 0,
+        crit: false,
+        final: false,
+        gunshot: true,
+      },
+    });
+  }
+  /** "SHIELD BREAK" over the player, with a heavier landing, `at` seconds from now. */
+  private shieldBreak(at: number) {
+    this.notes.push({
+      at: this.clock + at,
+      id: 'player',
+      note: {
+        text: t('combat.shieldBreak').toUpperCase(),
+        tone: 'break',
+        icon: 'shield-break',
+      },
+    });
+    this.cue('hit-heavy', at);
+    this.shakes.push({ at: this.clock + at, strength: 1.6 });
+    this.impacts.push({
+      at: this.clock + at,
+      landed: {
+        targetId: 'player',
+        amount: 0,
+        crit: false,
+        final: false,
+        shieldBreak: true,
+      },
+    });
+  }
   /** Floats what `event` did over fighter `id`, `at` seconds from now. */
   private note(event: CombatEvent, id: string, at: number) {
     const note = damageNote(event);
@@ -433,11 +616,21 @@ export class CharacterStage {
   /** A fall for each target the action finished, just after its last blow. */
   private falls(ids: string[], at: number) {
     for (const id of ids) {
+      // The blow that defeats the player gets the same slowed beat as a
+      // winning one, so the cause is seen (rule 17 of gamedesign.md).
+      if (id === 'player') {
+        if (this.battle?.turn !== 'defeat' || this.fallen.has(id)) continue;
+        this.fallen.add(id);
+        this.impacts.push({
+          at: this.clock + at,
+          landed: { targetId: id, amount: 0, crit: false, final: true },
+        });
+        this.shakes.push({ at: this.clock + at, strength: 1.2 });
+        continue;
+      }
       const life =
-        id === 'player'
-          ? undefined
-          : (this.battle?.enemies.find((e) => e.id === id)?.life ??
-            this.battle?.shadow?.life);
+        this.battle?.enemies.find((e) => e.id === id)?.life ??
+        this.battle?.shadow?.life;
       if (life === undefined || life > 0 || this.fallen.has(id)) continue;
       this.fallen.add(id);
       this.cue('fall', at + 0.3);
@@ -508,7 +701,14 @@ export class CharacterStage {
       const rig = this.actors.get(n.id);
       // Beside the fighter at shoulder height, on the side away from the
       // opponent, where it covers neither the figure nor its name.
-      if (rig) {
+      // A named specialty goes over the head, where it can't be missed.
+      if (rig && n.note.tone === 'break')
+        this.floating.show(
+          rig.home.x,
+          rig.home.y - 250 * rig.root.scaleY,
+          n.note,
+        );
+      else if (rig) {
         const away = rig.home.x < 800 ? -1 : 1;
         this.floating.show(
           rig.home.x + away * 88 * rig.root.scaleX,
@@ -519,6 +719,7 @@ export class CharacterStage {
     }
     this.notes = this.notes.filter((v) => v.at > this.clock);
     this.floating.tick(frameSeconds(delta), reducedMotion());
+    this.buffs.tick(frameSeconds(delta), this.auras(), reducedMotion());
     const shakes = this.shakes.filter((s) => s.at <= this.clock);
     this.shakes = this.shakes.filter((s) => s.at > this.clock);
     if (
@@ -541,6 +742,7 @@ export class CharacterStage {
     this.impacts = [];
     this.notes = [];
     this.floating.clear();
+    this.buffs.clear();
     this.actors.forEach((r) => r.destroy());
     this.actors.clear();
   }

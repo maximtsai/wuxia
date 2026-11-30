@@ -31,7 +31,7 @@ import {
   treeAllocationReason,
 } from './tree/allocation';
 import { applyTreeStat, treeModifiers } from './tree/effects';
-import { leveling } from '../content/balance';
+import { leveling, STATUS_TURNS } from '../content/balance';
 import { t } from '../text';
 /**
  * Your Physical Defense or Qi Resistance: class, tree nodes, then worn armour
@@ -129,6 +129,11 @@ export function effectiveSkill(
       base.percent === undefined
         ? undefined
         : Math.max(0, base.percent + mod.percent),
+    // A mastery can make a status it applies last longer.
+    turns:
+      base.turns === undefined && !mod.turns
+        ? undefined
+        : Math.max(1, Math.round((base.turns ?? STATUS_TURNS) + mod.turns)),
   };
 }
 export function effectiveSpeed(p: Player) {

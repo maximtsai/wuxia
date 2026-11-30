@@ -44,7 +44,7 @@ full mechanics and [writing style](docs/writing-style.md) for player-facing copy
 7. **Communicate the return to peace.** Lower the character's guard, briefly
    reveal the room, stop combat sounds and resume quiet ambience. Respect sound
    settings and reduced motion. Transitions and celebrations never impose an
-   input delay.
+   input delay; the one exception is a boss's entrance (rule 17).
 
 8. **Use concise, practical presentation.** Explain when and why a mechanic helps
    the player, alongside its effects and costs. Avoid clever or witty copy and

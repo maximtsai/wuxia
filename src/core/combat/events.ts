@@ -7,6 +7,8 @@ export type CombatEventPayload =
       targetIds: string[];
       /** Animation to play, when the action names one (enemy moves). */
       motion?: string;
+      /** A shield-breaking move that meets the player's shield up. */
+      shieldBreak?: boolean;
     }
   | {
       type: 'resource-changed';
@@ -27,7 +29,7 @@ export type CombatEventPayload =
   | {
       type: 'status-applied';
       targetId: string;
-      status: 'burn' | 'weaken' | 'silence';
+      status: 'burn' | 'weaken' | 'silence' | 'vulnerable' | 'veiled';
       turns: number;
     }
   | { type: 'attack-avoided'; targetId: string; source: string }

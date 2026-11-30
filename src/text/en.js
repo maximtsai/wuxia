@@ -54,6 +54,9 @@ export const en = /** @satisfies {Record<string, Entry>} */ ({
   // What a gift is called as it is handed over.
   'gift.received': 'Received',
 
+  // Named over the player as a shield-breaking move smashes their shield.
+  'combat.shieldBreak': 'Shield break',
+
   // A boss stage: its tag on the gate card, and the banner as it opens.
   'boss.label': 'Boss',
 
@@ -88,7 +91,8 @@ export const en = /** @satisfies {Record<string, Entry>} */ ({
   'action.delivery': 'Accept delivery · {gold}',
   'action.delivery.held': 'Parcel already held',
   'action.climb': 'Climb',
-  'action.climb.sealed': 'Sealed',
+  // The way up, and the locked doors, until the Human Gateway is done.
+  'action.climb.sealed': 'Complete Human Gateway',
   'action.close': 'Close',
   'action.pressE': 'Press E to interact with {name}',
 

@@ -13,7 +13,7 @@ describe('combat effect badges', () => {
       { kind: 'burn', turns: 2, power: 4 },
       { kind: 'silence', turns: 0, power: 0 },
     ]);
-    expect(statuses).toContain('2 turns remaining');
+    expect(statuses).toContain('2 turns left');
     expect(statuses).toContain('data-ui="icon-burn"');
     expect(statuses).not.toContain('icon-silence');
     expect(guardBadge(2)).toContain('next 2 enemy attacks');

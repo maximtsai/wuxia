@@ -9,9 +9,9 @@ import type { CombatEvent } from '../../core/combat/events';
 export type DamageNote = {
   /** The amount; empty when the icon alone says it. */
   text: string;
-  tone: 'hit' | 'crit' | 'qi' | 'block' | 'avoid' | 'heal';
+  tone: 'hit' | 'crit' | 'qi' | 'block' | 'avoid' | 'heal' | 'break';
   /** A frame of the UI atlas (`icon-<name>`) drawn before the text. */
-  icon?: 'shield' | 'wind' | 'life';
+  icon?: 'shield' | 'wind' | 'life' | 'shield-break';
 };
 
 export function damageNote(event: CombatEvent): DamageNote | null {
@@ -50,4 +50,6 @@ export const noteStyle: Record<
   block: { size: 36, color: '#d8e2ea' },
   avoid: { size: 44, color: '#d8e2ea' },
   heal: { size: 42, color: '#a6e3a1' },
+  // A move's specialty named as it lands (the Monk's shield break).
+  break: { size: 44, color: '#ff9a62' },
 };

@@ -1,8 +1,13 @@
 import { enemyTypes } from '../../content/enemies';
 import { VICIOUS_MULTIPLIER, WARD_REDUCTION } from '../../content/catalog';
 import type { Fighter, Status } from '../../core/types';
-import { BURN_SHARE, WEAKEN_FACTOR } from '../../core/combat/actions';
+import {
+  BURN_SHARE,
+  VULNERABLE_FACTOR,
+  WEAKEN_FACTOR,
+} from '../../core/combat/actions';
 import { icon, type IconKind } from '../icons';
+import { detailAttributes } from './combatDetails';
 
 export const statusArt = {
   burn: {
@@ -16,6 +21,14 @@ export const statusArt = {
   weaken: {
     name: 'Weaken',
     detail: `Deals ${Math.round((1 - WEAKEN_FACTOR) * 100)}% less damage.`,
+  },
+  veiled: {
+    name: 'Veiled',
+    detail: 'Out of reach: attacks against it miss.',
+  },
+  vulnerable: {
+    name: 'Vulnerable',
+    detail: `Takes ${Math.round((VULNERABLE_FACTOR - 1) * 100)}% more damage.`,
   },
 } as const satisfies Record<Status['kind'], { name: string; detail: string }>;
 
@@ -45,8 +58,9 @@ function badge(
   count: string,
   description: string,
 ) {
+  // Pointed at or held, it explains itself in the same box as an action.
   const label = `${name}, ${description}`;
-  return `<span class="combat-effect effect-${kind}" role="img" tabindex="0" aria-label="${label}" title="${label}">${icon(kind)}<span class="effect-name">${name}</span><strong class="effect-count">${count}</strong></span>`;
+  return `<span class="combat-effect effect-${kind}" role="img" tabindex="0" aria-label="${label}" ${detailAttributes({ name, effect: description })}>${icon(kind)}<span class="effect-name">${name}</span><strong class="effect-count">${count}</strong></span>`;
 }
 
 export function statusBadges(statuses: readonly Status[]) {
@@ -58,7 +72,7 @@ export function statusBadges(statuses: readonly Status[]) {
         s.kind,
         art.name,
         `${s.turns}t`,
-        `${s.turns} turn${s.turns === 1 ? '' : 's'} remaining. ${art.detail}`,
+        `${art.detail} ${s.turns} turn${s.turns === 1 ? '' : 's'} left.`,
       );
     })
     .join('');
@@ -103,7 +117,7 @@ export function cleanseBadge(turns: number) {
         'cleanse',
         'Cleansed',
         `${turns}t`,
-        `Burn, Silence and Weaken have no effect for ${turns} more turn${turns === 1 ? '' : 's'}.`,
+        `Burn, Silence, Weaken and Vulnerable have no effect for ${turns} more turn${turns === 1 ? '' : 's'}.`,
       )
     : '';
 }
@@ -120,19 +134,38 @@ export function accelerateBadge(turns: number) {
 }
 
 export function buffBadges(fighter: Fighter) {
-  return Object.entries(fighter.stacks ?? {})
-    .filter(([, n]) => n > 0)
-    .map(([name, n]) => {
-      const art = buffArt.get(name);
-      return badge(
-        art?.kind ?? 'rank',
-        name,
-        `×${n}`,
-        `${n} stack${n === 1 ? '' : 's'}: ` +
-          (art
-            ? `+${art.stat === 'damage' ? `${Math.round(art.amount * n * 100)}% damage` : `${art.amount * n} Physical Defense`} for the rest of the fight.`
-            : 'lasts for the rest of the fight.'),
-      );
-    })
-    .join('');
+  return (
+    focusBadge(!!fighter.focused, 'Its') +
+    Object.entries(fighter.stacks ?? {})
+      .filter(([, n]) => n > 0)
+      .map(([name, n]) => {
+        const art = buffArt.get(name),
+          left = fighter.buffs?.[name]?.left,
+          lasts =
+            left === undefined
+              ? 'for the rest of the fight'
+              : `for ${left} more turn${left === 1 ? '' : 's'}`;
+        return badge(
+          art?.kind ?? 'rank',
+          name,
+          `×${n}`,
+          `${n} stack${n === 1 ? '' : 's'}: ` +
+            (art
+              ? `+${art.stat === 'damage' ? `${Math.round(art.amount * n * 100)}% damage` : `${art.amount * n} Physical Defense`} ${lasts}.`
+              : `lasts ${lasts}.`),
+        );
+      })
+      .join('')
+  );
+}
+/** Focus ready: the next attack is a sure critical hit. */
+export function focusBadge(ready: boolean, whose = 'Your') {
+  return ready
+    ? badge(
+        'focus',
+        'Focused',
+        '1',
+        `${whose} next attack is a sure critical hit.`,
+      )
+    : '';
 }

@@ -234,10 +234,33 @@ body.in-combat .combat-turn.turn-ready {
   }
 }
 
+/* Hover spots over the marks the canvas draws under each fighter, and over
+   each enemy's next-move plaque. */
+body.in-combat #interface > .mark-spots,
+body.in-combat #interface > .intent-spots {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+:is(.mark-spots, .intent-spots) .mark-spot {
+  position: absolute;
+  height: 4%;
+  pointer-events: auto;
+  cursor: help;
+  border-radius: 6px;
+}
+:is(.mark-spots, .intent-spots) .mark-spot:focus-visible {
+  outline: 2px solid var(--gold, #e7c367);
+}
+
 /* Compact landscape: readable cards replace the canvas resource labels. */
 @media (max-width: 999px), (max-height: 600px) {
   body.in-combat #interface {
     padding-bottom: 1%;
+  }
+  /* The marks are page badges here, which explain themselves. */
+  body.in-combat #interface > .mark-spots {
+    display: none;
   }
   body.in-combat .combat-dock {
     gap: 16px;

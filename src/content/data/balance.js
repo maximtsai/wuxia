@@ -41,6 +41,14 @@ export const combat = {
   burnPercent: 6,
   /** A Weakened fighter deals this % less damage. */
   weakenPercent: 25,
+  /** A Vulnerable fighter takes this % more damage, after defense. */
+  vulnerablePercent: 50,
+  /**
+   * Turns a status lasts when whatever applies it names none (a move's
+   * `statusTurns`, a technique's `turns`). Counted at the end of each of the
+   * affected fighter's own turns.
+   */
+  statusTurns: 2,
   /** Qi a basic attack gives back. */
   basicAttackQiGain: 15,
 };

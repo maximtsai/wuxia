@@ -8,7 +8,14 @@ import { smooth } from './kinematics';
  * stage exactly when every blow lands.
  */
 export type StrikeMotion =
-  'attack' | 'thrust' | 'chop' | 'throw' | 'bolt' | 'burst';
+  | 'attack'
+  | 'thrust'
+  | 'chop'
+  | 'throw'
+  | 'bolt'
+  | 'burst'
+  | 'shatter'
+  | 'fire';
 /** The leap in to a melee target and the hop back home. */
 export type TravelMotion = 'dash' | 'retreat';
 /** Poses that punctuate out-of-combat interactions. */
@@ -50,13 +57,16 @@ export const strikeTiming: Record<
     interval: 0.32,
     recover: 0.6,
   },
+  // The heavy overhead blow (the Haymaker, Execution cut, Ground smash,
+  // Falling mountain): a long, deep wind-up, a snap faster than any other,
+  // a long freeze on contact and a slow recovery.
   chop: {
-    wind: 0.62,
-    snap: 0.07,
-    stop: 0.05,
-    follow: 0.08,
+    wind: 1.05,
+    snap: 0.06,
+    stop: 0.1,
+    follow: 0.14,
     interval: 0.5,
-    recover: 0.76,
+    recover: 1.05,
   },
   throw: {
     wind: 0.44,
@@ -82,6 +92,26 @@ export const strikeTiming: Record<
     interval: 0.52,
     recover: 0.8,
   },
+  // The Monk's shield-breaking palm: the longest wind-up of any
+  // blow, so the player sees it coming, and the longest freeze on contact.
+  shatter: {
+    wind: 1.2,
+    snap: 0.05,
+    stop: 0.14,
+    follow: 0.1,
+    interval: 0.6,
+    recover: 1.0,
+  },
+  // A matchlock shot: already aimed, a long held breath while the match
+  // cord flares, then the bang, a hard kick back and a slow settle.
+  fire: {
+    wind: 1.0,
+    snap: 0.03,
+    stop: 0.12,
+    follow: 0.2,
+    interval: 0.5,
+    recover: 1.0,
+  },
 };
 export const fixedDuration: Record<TravelMotion | GestureMotion, number> = {
   dash: 0.48,
@@ -97,12 +127,16 @@ export const travelWindow: Record<
   dash: { start: 0.26, end: 0.88, arc: 55 },
   retreat: { start: 0.15, end: 0.85, arc: 35 },
 };
-export const melee = new Set<string>(['attack', 'thrust', 'chop']);
+export const melee = new Set<string>(['attack', 'thrust', 'chop', 'shatter']);
 /** Screen pixels per second; a ranged blow lands when its projectile arrives. */
 export const projectileSpeed: Partial<Record<StrikeMotion, number>> = {
-  throw: 1700,
-  bolt: 1300,
-  burst: 950,
+  // Projectiles are fast and violent; the time goes on the wind-up and the
+  // aftermath instead (see rule 9 of gamedesign.md).
+  throw: 3200,
+  bolt: 2800,
+  burst: 2000,
+  // Near instant: the wind-up is long, the shot is not.
+  fire: 7000,
 };
 export const isStrike = (m: string): m is StrikeMotion => m in strikeTiming;
 export const isKeyed = (m: string): m is KeyedMotion =>
@@ -358,6 +392,78 @@ const thrust: Blow = {
     [0.12, 0.04],
   ),
 };
+// Shatter: sinks low and draws the palm back past the hip, the free hand held
+// out flat at the target, while qi gathers in the palm; then the whole body
+// drives the palm straight through, arm locked, and leans on past it.
+const shatter: Blow = {
+  wind: pose(
+    {
+      x: -26,
+      y: 22,
+      lean: -14,
+      spine: -8,
+      head: 8,
+      twist: -20,
+      fNX: -10,
+      fFX: -8,
+    },
+    [80, 10],
+    [-92, -90],
+    [-0.1, -0.14],
+  ),
+  hit: pose(
+    {
+      x: 46,
+      y: 14,
+      lean: 24,
+      spine: 8,
+      head: -10,
+      twist: 18,
+      fNX: 30,
+      fFX: -6,
+      slash: 1,
+    },
+    [-90, -90],
+    [70, 40],
+    [0.32, 0.1],
+  ),
+  follow: pose(
+    {
+      x: 50,
+      y: 18,
+      lean: 28,
+      spine: 9,
+      head: -12,
+      twist: 20,
+      fNX: 32,
+      fFX: -4,
+      slash: 0.4,
+    },
+    [-92, -94],
+    [76, 46],
+    [0.14, 0.04],
+  ),
+};
+// Fire: the gun is already at the shoulder, level at the target; the shot
+// kicks the muzzle up and the body back, and both settle slowly.
+const fire: Blow = {
+  wind: pose(
+    { x: -2, y: 4, lean: 1, spine: -2, head: 7 },
+    [-45, -135, -90],
+    [-78, -100],
+  ),
+  hit: pose(
+    { x: -20, y: 2, lean: -16, spine: -7, head: -2, fNX: -4 },
+    [-34, -162, -114],
+    [-66, -128],
+    [0, -0.08],
+  ),
+  follow: pose(
+    { x: -16, y: 4, lean: -10, spine: -5, head: 2 },
+    [-40, -150, -104],
+    [-72, -116],
+  ),
+};
 // Chop: both hands lift the blade overhead until it hangs down the back, up on
 // the toes; it comes down through the target and buries itself in the ground,
 // the body folding over it.
@@ -552,6 +658,10 @@ function blow(motion: StrikeMotion, k: number, previous?: Blow): Blow {
       return bolt;
     case 'burst':
       return burst;
+    case 'shatter':
+      return shatter;
+    case 'fire':
+      return fire;
   }
 }
 
@@ -584,8 +694,12 @@ function strikeKeys(motion: StrikeMotion, hits: number): Key[] {
   const { snap, stop, follow, recover } = strikeTiming[motion];
   const contacts = contactTimes(motion, hits);
   const keys: Key[] = [[0, {}]];
-  const gathers = motion === 'bolt' || motion === 'burst',
-    tell: Delta = motion === 'chop' ? { glint: 1 } : {};
+  const gathers =
+      motion === 'bolt' || motion === 'burst' || motion === 'shatter',
+    // The heavy cut and the matchlock glint at the top of the wind-up.
+    tell: Delta = motion === 'chop' || motion === 'fire' ? { glint: 1 } : {},
+    // The shield-breaking palm sinks deepest into its held wind-up.
+    hold = motion === 'shatter' ? 0.35 : motion === 'chop' ? 0.3 : 0.18;
   let previous: Blow | undefined;
   contacts.forEach((c, k) => {
     const b = blow(motion, k, previous);
@@ -597,7 +711,14 @@ function strikeKeys(motion: StrikeMotion, hits: number): Key[] {
     // until the instant of release, and the heavy cut glints at its top.
     keys.push(
       [coiled, { ...b.wind, ...(gathers && { charge: 0.5 }), ...tell }, 'out'],
-      [c - snap, { ...deepen(b.wind, 0.18), ...(gathers && { charge: 1 }) }],
+      [
+        c - snap,
+        {
+          ...deepen(b.wind, hold),
+          ...(gathers && { charge: 1 }),
+          ...(motion === 'shatter' && { glint: 1 }),
+        },
+      ],
       [c, b.hit, 'in'],
     );
     if (stop) keys.push([c + stop, b.hit]);

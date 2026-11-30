@@ -17,27 +17,54 @@ export interface EnemyMove {
   /**
    * strike: physical hits; qi: magic hits; heal: restores Life; guard: adds
    * shield; buff: a persistent self-buff; drain: takes the player's Qi;
-   * rest: does nothing this turn.
+   * rest: does nothing this turn; aim: takes aim and does nothing else;
+   * focus: its next attack is a sure critical hit.
    */
-  kind: 'strike' | 'qi' | 'heal' | 'guard' | 'buff' | 'drain' | 'rest';
+  kind:
+    | 'strike'
+    | 'qi'
+    | 'heal'
+    | 'guard'
+    | 'buff'
+    | 'drain'
+    | 'rest'
+    | 'aim'
+    | 'focus';
   /**
    * strike/qi: × the enemy's damage per hit. heal: × the mover's max Life.
-   * guard: × its starting shield (or 3× damage when it has none). drain: × damage.
+   * guard: × its starting shield (at least 12; see `shield`). drain: × damage.
    */
   power?: number;
   /** Hits per use; the cost is paid once. */
   hits?: number;
   /** Qi spent. */
   cost?: number;
+  /** A status the mover puts on itself as it moves. */
+  selfStatus?: 'vulnerable' | 'veiled';
+  /** Turns `status` lasts on its target; omitted uses the usual length. */
+  statusTurns?: number;
+  /** Turns `selfStatus` lasts; omitted uses the usual length. */
+  selfStatusTurns?: number;
+  /** Its hits go past the target's shield, straight to Life. */
+  throughShield?: boolean;
+  /** × damage against a target below half its Life. */
+  finisher?: number;
   /** Status applied to the target after it is hit. */
-  status?: 'burn' | 'silence' | 'weaken';
+  status?: 'burn' | 'silence' | 'weaken' | 'vulnerable';
+  /** guard: this much shield, in place of `power`. */
+  shield?: number;
   /** Extra shield-only damage against the player's buckler, × damage. */
   shieldBreak?: number;
-  /** Persistent buff to itself: +% damage or + flat defense per stack. */
+  /** Buff to itself: +% damage or + flat defense per stack. */
   buff?: {
     stat: 'damage' | 'defense';
     amount: number;
     cap?: number;
+    /**
+     * Turns of its own the buff lasts, renewed by each use; when it runs out
+     * every stack goes. Omitted, it lasts the rest of the fight.
+     */
+    turns?: number;
     /** Every living enemy gains it (each tracks its own stacks), not just the user. */
     allies?: boolean;
   };
@@ -45,8 +72,12 @@ export interface EnemyMove {
   selfShield?: number;
   /** Usable once per encounter. */
   once?: boolean;
-  /** heal: whom it restores (default: the weakest living ally, itself included). */
-  target?: 'self';
+  /**
+   * heal: whom it restores (default: the weakest living ally, itself
+   * included). guard: `ally` shields the weakest other living ally instead
+   * of itself (itself when it fights alone).
+   */
+  target?: 'self' | 'ally';
   /** Overrides the pattern step whenever this holds (checked in move order). */
   when?: {
     /** The weakest living ally (itself included) is below this share of max Life. */
@@ -58,7 +89,21 @@ export interface EnemyMove {
   };
   /** Animation; defaults from the kind. */
   motion?:
-    'attack' | 'thrust' | 'chop' | 'throw' | 'bolt' | 'burst' | 'guard' | 'qi';
+    | 'attack'
+    | 'thrust'
+    | 'chop'
+    | 'throw'
+    | 'bolt'
+    | 'burst'
+    | 'shatter'
+    | 'fire'
+    | 'aim'
+    | 'brace'
+    | 'roar'
+    | 'spin'
+    | 'rise'
+    | 'guard'
+    | 'qi';
 }
 
 /**
@@ -71,7 +116,7 @@ export interface EnemyLook {
   /** Highlights: weapon trails, qi glows, accessory trim. */
   accent: number;
   /** Held at all times, not only mid-strike. */
-  weapon?: 'blade' | 'spear' | 'staff' | 'knives' | 'club' | 'none';
+  weapon?: 'blade' | 'spear' | 'staff' | 'knives' | 'club' | 'gun' | 'none';
   /** × the usual figure size. */
   scale?: number;
   /** 0–1; ghostly types are partly see-through. */
@@ -94,6 +139,8 @@ export interface EnemyType {
   moves: Record<string, EnemyMove>;
   /** Move ids used in turn, round after round. */
   pattern: string[];
+  /** The elite version's own pattern, when it fights differently. */
+  elitePattern?: string[];
   /** A boss: its stage is marked on the gate card and opens with its name. */
   boss?: boolean;
   /** The first time it would fall, it rises again with this share of its max Life. */
@@ -125,7 +172,7 @@ export const enemyTypes = {
     pattern: ['strike', 'strike', 'heavy', 'brace'],
   },
   qiUser: {
-    name: 'Qi user',
+    name: 'Adept',
     role: 'caster',
     moves: {
       strike: strike('Strike'),
@@ -174,7 +221,7 @@ export const enemyTypes = {
 
   // ---- Human Gateway --------------------------------------------------------
   roadBrigand: {
-    name: 'Road Brigand',
+    name: 'Brigand',
     role: 'striker',
     look: {
       cloth: 0x9a6b3f,
@@ -189,7 +236,7 @@ export const enemyTypes = {
     pattern: ['slash', 'slash', 'haymaker'],
   },
   alleyCutpurse: {
-    name: 'Alley Cutpurse',
+    name: 'Cutpurse',
     role: 'striker',
     look: {
       cloth: 0x5c6b7a,
@@ -200,13 +247,13 @@ export const enemyTypes = {
     },
     traits: ['quick'],
     moves: {
-      twin: strike('Twin cuts', 0.65, { hits: 2 }),
+      twin: strike('Quick cuts', 0.5, { hits: 3 }),
       slash: strike('Slash'),
     },
     pattern: ['twin', 'slash'],
   },
   ironShirt: {
-    name: 'Iron-shirt Disciple',
+    name: 'Iron Disciple',
     role: 'ward',
     look: {
       cloth: 0xb88a3e,
@@ -221,13 +268,13 @@ export const enemyTypes = {
         name: 'Iron shirt',
         kind: 'buff',
         buff: { stat: 'defense', amount: 4, cap: 4 },
-        motion: 'guard',
+        motion: 'brace',
       },
     },
     pattern: ['palm', 'shirt', 'palm'],
   },
   spearGuard: {
-    name: 'Spear Guard',
+    name: 'Guardsman',
     role: 'ward',
     look: {
       cloth: 0x7d8f62,
@@ -237,12 +284,18 @@ export const enemyTypes = {
     },
     moves: {
       thrust: strike('Spear thrust', 1, { motion: 'thrust' }),
-      brace: { name: 'Brace shield', kind: 'guard', power: 0.7 },
+      // He guards the others, not himself: kill order matters around him.
+      brace: {
+        name: 'Shield wall',
+        kind: 'guard',
+        power: 0.7,
+        target: 'ally',
+      },
     },
     pattern: ['thrust', 'thrust', 'brace'],
   },
   inkDiviner: {
-    name: 'Ink Diviner',
+    name: 'Diviner',
     role: 'caster',
     look: {
       cloth: 0x3b3f6b,
@@ -251,7 +304,15 @@ export const enemyTypes = {
       accessory: 'cap',
     },
     moves: {
-      ink: { name: 'Ink fire', kind: 'qi', power: 1, cost: 8, status: 'burn' },
+      // His fire lingers, even after he falls.
+      ink: {
+        name: 'Ink fire',
+        kind: 'qi',
+        power: 1,
+        cost: 8,
+        status: 'burn',
+        statusTurns: 3,
+      },
       tap: strike('Staff tap', 0.7),
     },
     pattern: ['ink', 'tap'],
@@ -270,33 +331,32 @@ export const enemyTypes = {
         name: 'Mend',
         kind: 'heal',
         power: 0.35,
-        cost: 10,
+        cost: 15,
         when: { allyBelow: 0.6 },
       },
+      // One turn: it lapses whenever she stops needling to mend.
       needle: strike('Numbing needle', 0.8, {
         status: 'weaken',
+        statusTurns: 1,
         motion: 'throw',
       }),
     },
     pattern: ['needle'],
   },
   swordForHire: {
-    name: 'Sword-for-hire',
+    name: 'Mercenary',
     role: 'striker',
     look: { cloth: 0xa33b32, accent: 0xef917a, weapon: 'blade' },
     traits: ['hitsHard'],
+    // Paid to finish fights: every blow lands harder on someone already hurt.
     moves: {
-      slash: strike('Slash'),
-      focus: {
-        name: 'Battle focus',
-        kind: 'buff',
-        buff: { stat: 'damage', amount: 0.25 },
-      },
+      slash: strike('Slash', 1, { finisher: 1.5 }),
+      finish: strike('Finishing cut', 1.5, { finisher: 1.5, motion: 'chop' }),
     },
-    pattern: ['slash', 'slash', 'focus'],
+    pattern: ['slash', 'slash', 'finish'],
   },
   silentBlade: {
-    name: 'Silent Blade',
+    name: 'Assassin',
     role: 'striker',
     look: {
       cloth: 0x2c2f3a,
@@ -307,7 +367,7 @@ export const enemyTypes = {
     },
     traits: ['quick'],
     moves: {
-      mark: strike('Mark', 0.5, { status: 'weaken', motion: 'thrust' }),
+      mark: strike('Mark', 0.5, { status: 'vulnerable', motion: 'thrust' }),
       cut: strike('Execution cut', 2.4, { motion: 'chop' }),
     },
     pattern: ['mark', 'cut'],
@@ -323,13 +383,20 @@ export const enemyTypes = {
     },
     moves: {
       leech: { name: 'Qi leech', kind: 'drain', power: 1.3 },
-      hex: { name: 'Hex', kind: 'qi', power: 0.8, cost: 8, status: 'silence' },
+      hex: {
+        name: 'Hex',
+        kind: 'qi',
+        power: 0.8,
+        cost: 8,
+        status: 'silence',
+        statusTurns: 1,
+      },
       tap: strike('Staff tap', 0.7),
     },
-    pattern: ['leech', 'hex', 'tap'],
+    pattern: ['tap', 'leech', 'hex'],
   },
   wanderingMonk: {
-    name: 'Wandering Monk',
+    name: 'Monk',
     role: 'striker',
     look: {
       cloth: 0xd08a3a,
@@ -341,15 +408,41 @@ export const enemyTypes = {
       shatter: strike('Shattering palm', 1, {
         shieldBreak: 3,
         when: { playerShielded: true },
-        motion: 'thrust',
+        motion: 'shatter',
       }),
       palm: strike('Palm strike', 1, { motion: 'thrust' }),
-      still: { name: 'Still water', kind: 'guard', power: 0.8 },
+      still: { name: 'Still water', kind: 'guard', shield: 20 },
     },
     pattern: ['palm', 'palm', 'still'],
   },
+  // A matchlock marksman: takes aim, open to a counterattack while he does,
+  // then fires one shot that hits far harder than he looks. The elite steadies
+  // himself first, so that shot is a sure critical hit.
+  marksman: {
+    name: 'Marksman',
+    role: 'striker',
+    look: {
+      cloth: 0x6b5a3a,
+      accent: 0xd9b96a,
+      weapon: 'gun',
+      accessory: 'topknot',
+    },
+    traits: ['hitsHard'],
+    moves: {
+      focus: { name: 'Steady breath', kind: 'focus', motion: 'qi' },
+      aim: {
+        name: 'Take aim',
+        kind: 'aim',
+        selfStatus: 'vulnerable',
+        motion: 'aim',
+      },
+      fire: strike('Fire', 2.6, { motion: 'fire' }),
+    },
+    pattern: ['aim', 'fire'],
+    elitePattern: ['focus', 'aim', 'fire'],
+  },
   maskedDuelist: {
-    name: 'Masked Duelist',
+    name: 'Duelist',
     role: 'striker',
     look: {
       cloth: 0x7a2f4a,
@@ -386,8 +479,10 @@ export const enemyTypes = {
         power: 0.3,
         target: 'self',
         once: true,
-        buff: { stat: 'damage', amount: 0.35 },
+        // A final fury, not a new fighter: it burns out after 3 turns.
+        buff: { stat: 'damage', amount: 0.35, turns: 3 },
         when: { selfBelow: 0.4 },
+        motion: 'rise',
       },
       strike: strike('Strike'),
       heavy: strike('Falling mountain', 1.6, { motion: 'chop' }),
@@ -400,7 +495,7 @@ export const enemyTypes = {
   /** Braces behind his shield, then sweeps everything off the gate. */
   gateCaptain: {
     boss: true,
-    name: 'Gate Captain',
+    name: 'Captain',
     role: 'ward',
     look: {
       cloth: 0x6b4f2e,
@@ -423,7 +518,7 @@ export const enemyTypes = {
   /** Every dance makes her faster flurries hit harder; end it quickly. */
   fanDancer: {
     boss: true,
-    name: 'Fan Dancer',
+    name: 'Dancer',
     role: 'striker',
     look: {
       cloth: 0xb2456e,
@@ -438,6 +533,7 @@ export const enemyTypes = {
         name: 'Quickening dance',
         kind: 'buff',
         buff: { stat: 'damage', amount: 0.3, cap: 5 },
+        motion: 'spin',
       },
     },
     pattern: ['flurry', 'dance'],
@@ -456,12 +552,14 @@ export const enemyTypes = {
     },
     traits: ['tough'],
     moves: {
+      // One turn of Silence per ring: wait it out, then bring Qi.
       bell: {
         name: 'Temple bell',
         kind: 'qi',
         power: 0.8,
         cost: 8,
         status: 'silence',
+        statusTurns: 1,
       },
       palm: strike('Iron palm', 1.5),
     },
@@ -470,7 +568,7 @@ export const enemyTypes = {
 
   // ---- Monster Portal — beasts and spirits ---------------------------------
   venomCrawler: {
-    name: 'Venom Crawler',
+    name: 'Crawler',
     role: 'striker',
     look: { cloth: 0x5f7a3a, accent: 0xa6dc5e, form: 'crawler' },
     moves: {
@@ -480,7 +578,7 @@ export const enemyTypes = {
     pattern: ['bite', 'bite', 'lunge'],
   },
   graveRevenant: {
-    name: 'Grave Revenant',
+    name: 'Revenant',
     role: 'striker',
     look: {
       cloth: 0x6b7a82,
@@ -497,18 +595,19 @@ export const enemyTypes = {
     pattern: ['claw', 'claw', 'rend'],
   },
   lanternWisp: {
-    name: 'Lantern Wisp',
+    name: 'Wisp',
     role: 'caster',
     look: { cloth: 0xe9a23b, accent: 0xffe08a, form: 'wisp' },
+    // Flickers out of reach after it strikes, so every other turn your
+    // attacks pass through it: time your blows for when it glows.
     moves: {
-      leech: { name: 'Lantern draw', kind: 'drain', power: 1.3 },
-      flicker: { name: 'Flicker', kind: 'qi', power: 1, cost: 6 },
-      hex: { name: 'Hush', kind: 'qi', power: 0.6, cost: 8, status: 'silence' },
+      flicker: { name: 'Flicker', kind: 'qi', power: 1, selfStatus: 'veiled' },
+      glare: { name: 'Lantern glare', kind: 'qi', power: 1.3 },
     },
-    pattern: ['leech', 'flicker', 'hex'],
+    pattern: ['flicker', 'glare'],
   },
   mountainOgre: {
-    name: 'Mountain Ogre',
+    name: 'Ogre',
     role: 'striker',
     look: {
       cloth: 0x8a5a3a,
@@ -525,6 +624,7 @@ export const enemyTypes = {
         once: true,
         buff: { stat: 'damage', amount: 0.5, cap: 1 },
         when: { selfBelow: 0.5 },
+        motion: 'roar',
       },
       club: strike('Club'),
       smash: strike('Ground smash', 2.1, { motion: 'chop' }),
@@ -534,7 +634,7 @@ export const enemyTypes = {
 
   // ---- Dark Rift ---------------------------------------------------------------
   riftWarden: {
-    name: 'Rift Warden',
+    name: 'Warden',
     role: 'ward',
     look: {
       cloth: 0x3a4a7a,
@@ -550,7 +650,7 @@ export const enemyTypes = {
     pattern: ['bash', 'bash', 'wall'],
   },
   voidOracle: {
-    name: 'Void Oracle',
+    name: 'Oracle',
     role: 'caster',
     look: {
       cloth: 0x2a1f3d,
@@ -563,7 +663,14 @@ export const enemyTypes = {
       empower: {
         name: 'Void blessing',
         kind: 'buff',
-        buff: { stat: 'damage', amount: 0.15, cap: 3, allies: true },
+        // Allies surge, then fade before it blesses them again.
+        buff: {
+          stat: 'damage',
+          amount: 0.15,
+          cap: 3,
+          allies: true,
+          turns: 2,
+        },
       },
       hex: {
         name: 'Void hex',
@@ -577,7 +684,7 @@ export const enemyTypes = {
     pattern: ['empower', 'hex', 'leech'],
   },
   riftShade: {
-    name: 'Rift Shade',
+    name: 'Shade',
     role: 'striker',
     look: {
       cloth: 0x1a1426,
@@ -587,9 +694,10 @@ export const enemyTypes = {
       scale: 0.95,
     },
     traits: ['quick'],
+    // Strikes from your own shadow: its blows slip past any shield.
     moves: {
-      flurry: strike('Shade flurry', 0.55, { hits: 3 }),
-      slash: strike('Slash'),
+      flurry: strike('Shade flurry', 0.55, { hits: 3, throughShield: true }),
+      slash: strike('Shadow cut', 1, { throughShield: true }),
     },
     pattern: ['flurry', 'slash'],
   },
@@ -613,7 +721,7 @@ export const enemyTypes = {
         cost: 8,
         status: 'silence',
       },
-      flurry: strike('Shade flurry', 0.45, { hits: 3 }),
+      flurry: strike('Shade flurry', 0.45, { hits: 3, throughShield: true }),
       leech: { name: 'Void draw', kind: 'drain', power: 1.2 },
     },
     // Cycles the signature moves of the Rift's other three.

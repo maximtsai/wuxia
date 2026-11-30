@@ -103,7 +103,9 @@ describe('enemy types', () => {
     expect(hits('Double cut')).toBe(blows('Double cut'));
     rounds(s, 2);
     expect(hits('Triple cut')).toBe(blows('Triple cut'));
-    expect(s.log).toContain('Masked Duelist catches its breath.');
+    expect(s.log).toContain(
+      `${enemyTypes.maskedDuelist.name} catches its breath.`,
+    );
   });
   it('conditions override the pattern: the Herbalist mends a hurt ally', () => {
     const s = duel(['roadBrigand', 'herbalist']);
@@ -112,17 +114,20 @@ describe('enemy types', () => {
     s.battle!.enemies[0].life = 1000; // below 60%
     rounds(s, 2);
     expect(
-      s.log.some((l) => l.startsWith('Herbalist: Mend → Road Brigand')),
+      s.log.some((l) =>
+        l.startsWith(`Herbalist: Mend → ${enemyTypes.roadBrigand.name}`),
+      ),
     ).toBe(true);
   });
-  it('apply Weaken to the player and drain Qi', () => {
+  it('apply Vulnerable to the player and drain Qi', () => {
     const s = duel(['silentBlade']);
     rounds(s, 2);
-    expect(s.battle!.statuses.some((v) => v.kind === 'weaken')).toBe(true);
+    expect(s.battle!.statuses.some((v) => v.kind === 'vulnerable')).toBe(true);
     const h = duel(['hexer']);
     expect(allocateNode(h.player, 'technique-stab')).toBe(true);
     const before = h.player.mana;
-    rounds(h, 2, (x) => act(x, 'stab', x.battle!.token, noCrit, 'enemy0'));
+    // It taps first, then leeches.
+    rounds(h, 3, (x) => act(x, 'stab', x.battle!.token, noCrit, 'enemy0'));
     expect(h.log.some((l) => /Hexer drains \d+ of your Qi/.test(l))).toBe(true);
     expect(h.player.mana).toBeLessThan(before);
   });
@@ -140,11 +145,11 @@ describe('enemy types', () => {
     ).toBe(true);
   });
   it('stack buffs during a fight, and leaving the fight resets them', () => {
-    const s = duel(['swordForHire']);
+    const s = duel(['fanDancer']);
     const base = s.battle!.enemies[0].damage;
     rounds(s, 7);
     const e = s.battle!.enemies[0];
-    expect(e.stacks?.['Battle focus']).toBeGreaterThan(0);
+    expect(e.stacks?.['Quickening dance']).toBeGreaterThan(0);
     expect(e.damage).toBeGreaterThan(base);
     s.player.life = 0;
     s.battle!.turn = 'defeat';
@@ -186,22 +191,27 @@ describe('enemy types', () => {
     expect(e.life).toBe(
       Math.round(e.maxLife * enemyTypes.graveRevenant.revive!),
     );
-    expect(s.log).toContain('Grave Revenant falls, then rises again!');
+    expect(s.log).toContain(
+      `${enemyTypes.graveRevenant.name} falls, then rises again!`,
+    );
     rounds(s, 1);
     e.life = 1;
     rounds(s, 1);
     expect(e.life).toBe(0);
     expect(s.battle!.turn).toBe('victory');
   });
-  it('ally buffs stack on every living enemy, up to their cap', () => {
+  it('ally buffs reach every living enemy, and a timed one wears off', () => {
     const s = duel(['voidOracle', 'riftShade']);
     const shadeBase = s.battle!.enemies[1].damage;
-    rounds(s, 13);
     const [oracle, shade] = s.battle!.enemies;
-    const cap = enemyTypes.voidOracle.moves.empower.buff.cap;
-    expect(oracle.stacks?.['Void blessing']).toBe(cap);
-    expect(shade.stacks?.['Void blessing']).toBe(cap);
+    // The Oracle blesses on its first turn: both are stronger at once.
+    while (!oracle.stacks?.['Void blessing']) rounds(s, 1);
+    expect(shade.stacks?.['Void blessing']).toBeGreaterThan(0);
     expect(shade.damage).toBeGreaterThan(shadeBase);
+    // Its blessing lasts only so many of each fighter's turns.
+    expect(enemyTypes.voidOracle.moves.empower.buff.turns).toBeGreaterThan(0);
+    rounds(s, 2);
+    expect(s.log.some((l) => l.endsWith('Void blessing wore off.'))).toBe(true);
   });
   it('shield-bash strikes rebuild part of the shield', () => {
     const s = duel(['riftWarden']);
@@ -211,6 +221,8 @@ describe('enemy types', () => {
     // Check right after its turn, before the player's next attack lands.
     while (s.battle!.turn === 'enemy') enemyAct(s, noCrit);
     expect(e.shield).toBeGreaterThan(0);
-    expect(s.log).toContain('Rift Warden rebuilds its shield.');
+    expect(s.log).toContain(
+      `${enemyTypes.riftWarden.name} rebuilds its shield.`,
+    );
   });
 });

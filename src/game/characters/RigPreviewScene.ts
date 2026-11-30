@@ -20,6 +20,7 @@ const motions: Motion[] = [
   'throw',
   'bolt',
   'burst',
+  'shatter',
   'hit',
   'guard',
   'drink',
@@ -28,6 +29,10 @@ const motions: Motion[] = [
   'purchase',
   'meditate',
   'defeat',
+  'brace',
+  'roar',
+  'spin',
+  'rise',
 ];
 import { classes, type ClassId } from '../../content/phase2';
 

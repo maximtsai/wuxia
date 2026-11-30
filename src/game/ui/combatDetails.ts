@@ -3,7 +3,12 @@ import type { CombatAction } from '../../content/phase2';
 import { actionInfo, slottedBottle, type Session } from '../../core/session';
 import type { Fighter, Intent } from '../../core/types';
 import { potions } from '../../content/catalog';
-import { BURN_SHARE, WEAKEN_FACTOR } from '../../core/combat/actions';
+import {
+  BURN_SHARE,
+  STATUS_TURNS,
+  VULNERABLE_FACTOR,
+  WEAKEN_FACTOR,
+} from '../../core/combat/actions';
 import { currencyText } from './currency';
 
 export interface CombatDetail {
@@ -92,27 +97,46 @@ export function intentDetail(
     physical: 'Physical attack.',
     magic: 'Qi attack.',
     heal: 'Restores Life.',
-    guard: 'Raises its shield.',
+    guard:
+      intent.target === enemy.id ? 'Raises its shield.' : 'Shields an ally.',
     // A buff with known numbers says what it strengthens below.
     buff: buff ? '' : 'Strengthens itself.',
     drain: 'Takes the enemy’s Qi and adds it to its own.',
     rest: 'Takes no action this turn.',
+    aim: 'Takes aim. Does nothing else this turn.',
+    focus: 'Its next attack is a sure critical hit.',
   }[intent.kind];
+  // How long a status it applies lasts, as its move sets it.
+  const forTurns = (n = STATUS_TURNS) => `for ${n} turn${n === 1 ? '' : 's'}`,
+    lasts = forTurns(intent.statusTurns);
   const status =
     intent.status &&
     {
-      burn: `Applies Burn for 2 turns: ${BURN_SHARE * 100}% of max Life each turn.`,
-      silence:
-        "Applies Silence for 2 turns: you can't use techniques that cost Qi.",
-      weaken: `Applies Weaken for 2 turns: ${Math.round((1 - WEAKEN_FACTOR) * 100)}% less damage dealt.`,
+      burn: `Applies Burn ${lasts}: ${BURN_SHARE * 100}% of max Life each turn.`,
+      silence: `Applies Silence ${lasts}: you can't use techniques that cost Qi.`,
+      weaken: `Applies Weaken ${lasts}: ${Math.round((1 - WEAKEN_FACTOR) * 100)}% less damage dealt.`,
+      vulnerable: `Applies Vulnerable ${lasts}: ${Math.round((VULNERABLE_FACTOR - 1) * 100)}% more damage taken.`,
+      veiled: `Veils it ${lasts}: attacks against it miss.`,
     }[intent.status];
   const extra = [
     kind,
     status,
     intent.shieldBreak ? 'Deals extra damage to shields.' : '',
+    intent.selfStatus === 'vulnerable'
+      ? `Leaves itself Vulnerable ${forTurns(intent.selfStatusTurns)}: ${Math.round((VULNERABLE_FACTOR - 1) * 100)}% more damage taken.`
+      : '',
+    intent.selfStatus === 'veiled'
+      ? (intent.selfStatusTurns ?? STATUS_TURNS) === 2
+        ? 'Then fades out of reach: your attacks miss it until its next turn.'
+        : `Then fades out of reach ${forTurns(intent.selfStatusTurns)}: your attacks miss it.`
+      : '',
+    intent.throughShield ? 'Slips past your shield, straight to Life.' : '',
+    intent.finisher
+      ? `Deals ${Math.round((intent.finisher - 1) * 100)}% more to a target below half Life.`
+      : '',
     move?.selfShield ? 'Rebuilds its shield after acting.' : '',
     buff
-      ? `+${buff.stat === 'damage' ? `${Math.round(buff.amount * 100)}% damage` : `${buff.amount} Physical Defense`} to ${buff.allies ? 'self and allies' : 'self'} for the rest of the fight. ${stacking(buff.cap)}`
+      ? `+${buff.stat === 'damage' ? `${Math.round(buff.amount * 100)}% damage` : `${buff.amount} Physical Defense`} to ${buff.allies ? 'self and allies' : 'self'} ${buff.turns ? `${forTurns(buff.turns)} of its own, renewed by each use` : 'for the rest of the fight'}. ${stacking(buff.cap)}`
       : '',
     move?.once ? 'Used once per fight.' : '',
   ]

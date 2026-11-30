@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { t } from '../../src/text';
 import {
   rooms,
   interactables,
@@ -147,9 +148,7 @@ describe('temple and campaign', () => {
     s.position = { ...doorways.down.arrival };
     const locked = nearbyDoorway(s)!;
     expect(locked.destination).toBe('ending');
-    expect(travelReason(s, locked.destination)).toBe(
-      'Complete all 20 Human Gateway stages',
-    );
+    expect(travelReason(s, locked.destination)).toBe(t('action.climb.sealed'));
     expect(travel(s, locked.destination)).toBe(false);
     expect(s.world.room).toBe('entry');
   });

@@ -1138,6 +1138,14 @@
  */
 
 /* Feedback effects (src/game/ui/feedback.ts): an overlay that never takes clicks. */
+/* A heavy blow landing: the field dims, darkest at the edges. */
+.fx-darken {
+  position: fixed;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 30% 55%, #0000 18%, #0a0806b8 100%), #0a080640;
+  opacity: 0;
+}
 .fx-layer {
   position: fixed;
   inset: 0;
@@ -1178,6 +1186,12 @@
 }
 .fx-reward .ico {
   --sprite-size: 24px;
+}
+/* A gift on its way to the bag: big enough to follow from the popup. */
+.fx-token .fx-gift .ui-sprite {
+  --sprite-size: 72px;
+  margin: 0;
+  filter: drop-shadow(0 6px 8px #000b);
 }
 .fx-stamp {
   position: fixed;

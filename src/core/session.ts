@@ -64,6 +64,8 @@ import { recordCombatEvent } from './combat/events';
 import {
   BASIC_ATTACK_QI_GAIN,
   BURN_SHARE,
+  STATUS_TURNS,
+  VULNERABLE_FACTOR,
   WEAKEN_FACTOR,
   basicAttack,
   calculateActionPower,
@@ -173,10 +175,12 @@ function chooseIntent(s: Session, e: Fighter): Intent {
   };
   let id = Object.keys(t.moves).find((k) => holds(t.moves[k]) && legal(k));
   if (!id) {
-    const n = t.pattern.length,
+    // An elite may fight to its own pattern.
+    const pattern = (e.elite && t.elitePattern) || t.pattern,
+      n = pattern.length,
       from = e.step ?? 0;
     for (let i = 0; i < n; i++) {
-      const k = t.pattern[(from + i) % n];
+      const k = pattern[(from + i) % n];
       if (!t.moves[k].when && legal(k)) {
         id = k;
         e.step = from + i + 1;
@@ -197,17 +201,28 @@ function chooseIntent(s: Session, e: Fighter): Intent {
     power = m.power ?? 1,
     kind: Intent['kind'] =
       m.kind === 'strike' ? 'physical' : m.kind === 'qi' ? 'magic' : m.kind;
-  // Heavy blows go for a summoned shadow first.
+  // Heavy blows go for a summoned shadow first. A covering guard goes on
+  // the weakest other living ally.
+  const others = living.filter((v) => v.id !== e.id),
+    covered = [...others].sort(
+      (a, c) => a.life / a.maxLife - c.life / c.maxLife,
+    )[0];
   const target =
-    m.kind === 'heal'
-      ? m.target === 'self'
-        ? e.id
-        : weakest.id
-      : m.kind === 'guard' || m.kind === 'buff' || m.kind === 'rest'
-        ? e.id
-        : m.kind === 'strike' && power >= 1.6 && b.shadow && b.shadow.life > 0
-          ? 'shadow'
-          : 'player';
+    m.kind === 'guard' && m.target === 'ally' && covered
+      ? covered.id
+      : m.kind === 'heal'
+        ? m.target === 'self'
+          ? e.id
+          : weakest.id
+        : m.kind === 'guard' ||
+            m.kind === 'buff' ||
+            m.kind === 'rest' ||
+            m.kind === 'aim' ||
+            m.kind === 'focus'
+          ? e.id
+          : m.kind === 'strike' && power >= 1.6 && b.shadow && b.shadow.life > 0
+            ? 'shadow'
+            : 'player';
   return {
     name: m.name,
     kind,
@@ -216,14 +231,22 @@ function chooseIntent(s: Session, e: Fighter): Intent {
       m.kind === 'heal'
         ? Math.round(e.maxLife * power)
         : m.kind === 'guard'
-          ? Math.max(12, Math.round(e.maxShield * power))
-          : m.kind === 'buff' || m.kind === 'rest'
+          ? (m.shield ?? Math.max(12, Math.round(e.maxShield * power)))
+          : m.kind === 'buff' ||
+              m.kind === 'rest' ||
+              m.kind === 'aim' ||
+              m.kind === 'focus'
             ? 0
             : Math.round(e.damage * power),
     cost: m.cost ?? 0,
     move: id,
     hits: m.hits,
     status: m.status,
+    statusTurns: m.statusTurns,
+    selfStatus: m.selfStatus,
+    selfStatusTurns: m.selfStatusTurns,
+    throughShield: m.throughShield,
+    finisher: m.finisher,
     shieldBreak: m.shieldBreak
       ? Math.round(e.damage * m.shieldBreak)
       : undefined,
@@ -236,15 +259,40 @@ function applyBuff(
   buff: NonNullable<EnemyMove['buff']>,
 ) {
   e.stacks ??= {};
+  e.buffs ??= {};
   const stacks = (e.stacks[id] ?? 0) + 1;
+  // A buff that wears off is renewed by every use, even at its cap.
+  e.buffs[id] = { stat: buff.stat, amount: buff.amount, left: buff.turns };
   if (buff.cap !== undefined && stacks > buff.cap) return stacks - 1;
   e.stacks[id] = stacks;
-  if (buff.stat === 'damage')
-    e.damage = Math.round(
-      (e.baseDamage ?? e.damage) * (1 + buff.amount * stacks),
-    );
-  else e.defense += buff.amount;
+  refreshBuffs(e);
   return stacks;
+}
+/** Sets damage and defense from the base and every buff stack it holds. */
+function refreshBuffs(e: Fighter) {
+  let damage = 0,
+    defense = 0;
+  for (const [id, n] of Object.entries(e.stacks ?? {})) {
+    const buff = e.buffs?.[id];
+    if (!buff || n <= 0) continue;
+    if (buff.stat === 'damage') damage += buff.amount * n;
+    else defense += buff.amount * n;
+  }
+  e.damage = Math.round((e.baseDamage ?? e.damage) * (1 + damage));
+  e.defense = (e.baseDefense ?? e.defense) + defense;
+}
+/** Counts down a fighter's buffs that wear off; spent ones drop every stack. */
+function tickBuffs(s: Session, e: Fighter) {
+  let changed = false;
+  for (const [id, buff] of Object.entries(e.buffs ?? {})) {
+    if (buff.left === undefined || !e.stacks?.[id]) continue;
+    buff.left--;
+    if (buff.left > 0) continue;
+    e.stacks[id] = 0;
+    changed = true;
+    log(s, `${e.name}: ${id} wore off.`);
+  }
+  if (changed) refreshBuffs(e);
 }
 const motionForKind: Record<Intent['kind'], string> = {
   physical: 'attack',
@@ -254,10 +302,13 @@ const motionForKind: Record<Intent['kind'], string> = {
   buff: 'qi',
   drain: 'bolt',
   rest: 'idle',
+  aim: 'aim',
+  focus: 'qi',
 };
+/** Chooses a next move for every living enemy that has none yet. */
 function setIntents(s: Session) {
   for (const e of s.battle!.enemies.filter((e) => e.life > 0))
-    s.battle!.intents[e.id] = chooseIntent(s, e);
+    s.battle!.intents[e.id] ??= chooseIntent(s, e);
 }
 function activate(s: Session) {
   const b = s.battle!;
@@ -298,6 +349,8 @@ function newBattle(
       stacks: {},
       used: [],
       baseDamage: e.damage,
+      baseDefense: e.defense,
+      buffs: {},
     })),
     shadow: null,
     turn: 'player',
@@ -308,6 +361,7 @@ function newBattle(
     token,
     ward: 0,
     vicious: false,
+    focused: false,
     cleansed: 0,
     extraTurns: 0,
     quickDraughtUsed: false,
@@ -402,7 +456,7 @@ export function potionDescription(type: PotionId) {
       ? `Next attack deals ${VICIOUS_MULTIPLIER}× damage`
       : '',
     d.effect === 'cleanse'
-      ? `Clears Burn, Silence and Weaken and blocks them for ${CLEANSE_TURNS} turns`
+      ? `Clears Burn, Silence, Weaken and Vulnerable and blocks them for ${CLEANSE_TURNS} turns`
       : '',
     d.effect === 'accelerate'
       ? 'Does not use your turn, and you act twice before the enemies'
@@ -562,7 +616,7 @@ function status(
   id: string,
   kind: Status['kind'],
   power: number,
-  turns = 2,
+  turns = STATUS_TURNS,
 ) {
   if (id === 'player' && s.battle!.cleansed > 0) {
     log(s, `Cleansed: ${kind} has no effect.`);
@@ -580,7 +634,10 @@ function status(
     status: kind,
     turns,
   });
-  log(s, `${nameOf(s, id)}: ${kind} for ${turns} turns.`);
+  log(
+    s,
+    `${nameOf(s, id)}: ${kind} for ${turns} turn${turns === 1 ? '' : 's'}.`,
+  );
 }
 function hit(
   s: Session,
@@ -592,11 +649,27 @@ function hit(
   warded = false,
   /** Burn and draught fire: the stated amount, past defense (not shields). */
   pierce = false,
+  /** Past the target's shield, straight to Life (the Shade's hits). */
+  skipShield = false,
 ) {
   const b = s.battle!,
     p = s.player,
     e = fighter(s, id),
     whole = Math.floor(raw);
+  // Veiled, an enemy is out of reach: attacks miss it (Burn still bites).
+  if (
+    id !== 'player' &&
+    !pierce &&
+    e?.statuses.some((v) => v.kind === 'veiled')
+  ) {
+    recordCombatEvent(b, {
+      type: 'attack-avoided',
+      targetId: id,
+      source: 'veiled',
+    });
+    log(s, `${nameOf(s, id)} is out of reach. The attack misses.`);
+    return false;
+  }
   let amount: number,
     shieldAbsorbed = 0;
   // A shield and the body behind it each have their own defense: the
@@ -617,7 +690,7 @@ function hit(
         : kind === 'physical'
           ? e!.defense
           : e!.magicDefense,
-    shield = id === 'player' ? b.playerShield : e!.shield,
+    shield = skipShield ? 0 : id === 'player' ? b.playerShield : e!.shield,
     // A Shieldbreaker's physical hits do more to an enemy's shield; whatever
     // breaks through goes on at the normal amount.
     breaker =
@@ -644,6 +717,15 @@ function hit(
     const before = amount;
     amount = Math.ceil(amount * (1 - WARD_REDUCTION));
     log(s, `Ward blocks ${before - amount}.`);
+  }
+  // Vulnerable: more of whatever got through, after every defense.
+  const exposed = (id === 'player' ? b.statuses : e!.statuses).some(
+    (v) => v.kind === 'vulnerable',
+  );
+  if (exposed && amount > 0) {
+    const before = amount;
+    amount = Math.round(amount * VULNERABLE_FACTOR);
+    log(s, `Vulnerable: ${amount - before} more.`);
   }
   if (id === 'player') p.life = Math.max(0, p.life - amount);
   else {
@@ -743,8 +825,10 @@ function finishTurn(s: Session) {
   if (id === 'player') {
     b.statuses = list.filter((v) => v.turns > 0);
     if (b.cleansed > 0) b.cleansed--;
-  } else if (fighter(s, id))
+  } else if (fighter(s, id)) {
     fighter(s, id)!.statuses = list.filter((v) => v.turns > 0);
+    tickBuffs(s, fighter(s, id)!);
+  }
   b.token++;
   if (settlement(s)) return;
   const training = definition(s).training;
@@ -800,7 +884,7 @@ export function act(
       b.statuses = [];
       // Counted down at the end of each of your turns, this one included.
       b.cleansed = CLEANSE_TURNS + Number(!quick);
-      log(s, 'Cleansed: Burn, Silence and Weaken are gone.');
+      log(s, 'Cleansed: Burn, Silence, Weaken and Vulnerable are gone.');
     }
     // The drink's own turn and one more come back before the enemies act.
     if (d.effect === 'accelerate')
@@ -835,7 +919,10 @@ export function act(
     log(s, `${d.name}: ${d.effect === 'manaBomb' ? mana : d.cost} Qi spent.`);
     if (d.effect === 'heal') recover(s, healAmount(p, d), 0);
     else if (d.effect === 'charge') recover(s, 0, d.power);
-    else if (d.effect === 'summon') {
+    else if (d.effect === 'focus') {
+      b.focused = true;
+      log(s, 'Focused: your next attack is a sure critical hit.');
+    } else if (d.effect === 'summon') {
       b.shadow = {
         id: 'shadow',
         name: 'Shadow',
@@ -859,7 +946,8 @@ export function act(
           ? b.enemies.filter((e) => e.life > 0)
           : b.enemies.filter((e) => e.id === (target ?? b.selectedTarget));
       let stop = false,
-        landed = false;
+        landed = false,
+        focusSpent = false;
       const vicious = b.vicious ? VICIOUS_MULTIPLIER : 1;
       for (let n = 0; n < d.hits && !stop; n++)
         for (const e of targets) {
@@ -875,7 +963,11 @@ export function act(
           const weak = b.statuses.some((v) => v.kind === 'weaken')
               ? WEAKEN_FACTOR
               : 1,
-            crit = !d.noCrit && random() < criticalChance(effectiveSpeed(p));
+            // Focus makes every blow of the next attack a critical hit.
+            crit =
+              !d.noCrit &&
+              (b.focused || random() < criticalChance(effectiveSpeed(p)));
+          if (b.focused && !d.noCrit) focusSpent = true;
           if (crit) log(s, 'Critical strike!');
           if (training) p.energy -= training.cost;
           landed = true;
@@ -892,13 +984,15 @@ export function act(
             bankExperience(s, training.xp * (unshielded ? 2 : 1));
           }
           if (e.life > 0 && !training && d.effect === 'burn')
-            status(s, e.id, 'burn', 0);
-          if (e.life > 0 && d.effect === 'weaken') status(s, e.id, 'weaken', 0);
+            status(s, e.id, 'burn', 0, d.turns);
+          if (e.life > 0 && d.effect === 'weaken')
+            status(s, e.id, 'weaken', 0, d.turns);
           if (training && p.energy <= 0) {
             stop = true;
             break;
           }
         }
+      if (focusSpent) b.focused = false;
       if (landed && b.vicious) {
         b.vicious = false;
         log(s, `Vicious draught: ${VICIOUS_MULTIPLIER}× damage.`);
@@ -972,8 +1066,12 @@ export function enemyAct(s: Session, random: () => number = Math.random) {
         actionId: intent.name,
         targetIds: [intent.target],
         motion: move?.motion ?? motionForKind[intent.kind],
+        ...(intent.shieldBreak &&
+          intent.target === 'player' &&
+          b.playerShield > 0 && { shieldBreak: true }),
       });
     e.mana -= intent.cost;
+    e.aiming = intent.kind === 'aim';
     if (move?.once) (e.used ??= []).push(intent.move!);
     if (intent.kind !== 'buff')
       log(
@@ -986,8 +1084,17 @@ export function enemyAct(s: Session, random: () => number = Math.random) {
       target.life += gain;
       log(s, `${nameOf(s, target.id)} heals ${gain} Life.`);
     } else if (intent.kind === 'guard') {
-      e.shield = Math.min(Math.max(e.maxShield, 20), e.shield + intent.power);
-      log(s, `${e.name} raises its shield.`);
+      const t = fighter(s, intent.target) ?? e;
+      t.shield = Math.min(
+        Math.max(t.maxShield, e.maxShield, 20),
+        t.shield + intent.power,
+      );
+      log(
+        s,
+        t === e
+          ? `${e.name} raises its shield.`
+          : `${e.name} shields ${t.name}.`,
+      );
     } else if (intent.kind === 'drain') {
       const taken = Math.min(s.player.mana, intent.power);
       s.player.mana -= taken;
@@ -995,19 +1102,36 @@ export function enemyAct(s: Session, random: () => number = Math.random) {
       log(s, `${e.name} drains ${taken} of your Qi.`);
     } else if (intent.kind === 'rest') {
       log(s, `${e.name} catches its breath.`);
+    } else if (intent.kind === 'aim') {
+      log(s, `${e.name} takes aim.`);
+    } else if (intent.kind === 'focus') {
+      e.focused = true;
+      log(s, `${e.name} steadies: its next attack is a sure critical hit.`);
     } else if (intent.kind === 'physical' || intent.kind === 'magic') {
-      const crit = random() < criticalChance(e.speed);
+      // Focused, the blow is a sure critical hit, and the focus is spent.
+      const crit = !!e.focused || random() < criticalChance(e.speed);
+      e.focused = false;
       if (crit) log(s, 'Enemy critical strike!');
       const weak = e.statuses.some((v) => v.kind === 'weaken')
         ? WEAKEN_FACTOR
         : 1;
       // A ward softens every blow of an attack and is spent once per attack.
       const warded = intent.target === 'player' && b.ward > 0;
+      // A finisher hits harder at a target already below half its Life.
+      const struck = fighter(s, intent.target),
+        finish =
+          intent.finisher &&
+          (intent.target === 'player'
+            ? s.player.life < s.player.maxLife / 2
+            : !!struck && struck.life < struck.maxLife / 2)
+            ? intent.finisher
+            : 1;
+      if (finish > 1) log(s, `${e.name} goes for the finish.`);
       for (let i = 0; i < (intent.hits ?? 1) && alive(s, intent.target); i++)
         hit(
           s,
           intent.target,
-          intent.power * (crit ? CRIT_MULTIPLIER : 1) * weak,
+          intent.power * (crit ? CRIT_MULTIPLIER : 1) * weak * finish,
           intent.kind,
           // Shield-breaking moves bite the player's shield on the first hit.
           i === 0 && intent.target === 'player' && b.playerShield > 0
@@ -1015,14 +1139,19 @@ export function enemyAct(s: Session, random: () => number = Math.random) {
             : 0,
           crit,
           warded,
+          false,
+          !!intent.throughShield,
         );
       if (warded) {
         b.ward--;
         log(s, `Ward: ${b.ward} attacks remain.`);
       }
       if (intent.status && alive(s, intent.target))
-        status(s, intent.target, intent.status, 0);
+        status(s, intent.target, intent.status, 0, intent.statusTurns);
     }
+    // Taking aim leaves the marksman open until he fires.
+    if (intent.selfStatus && e.life > 0)
+      status(s, e.id, intent.selfStatus, 0, intent.selfStatusTurns);
     if (move?.selfShield && e.maxShield > 0) {
       e.shield = Math.min(
         e.maxShield,
@@ -1044,6 +1173,9 @@ export function enemyAct(s: Session, random: () => number = Math.random) {
         `${e.name}: ${move.name}${buff.cap === 1 ? '' : ` ×${stacks}`}${buff.allies ? ' (all allies)' : ''}.`,
       );
     }
+    // Its next move is chosen as soon as this one is done, so its plaque
+    // always shows what comes next, even while others are still to act.
+    if (e.life > 0) b.intents[e.id] = chooseIntent(s, e);
   }
   finishTurn(s);
   return true;
@@ -1101,6 +1233,7 @@ export function returnToRoom(s: Session) {
   b.statuses = [];
   b.ward = b.playerShield = b.cleansed = b.extraTurns = 0;
   b.vicious = false;
+  b.focused = false;
   b.shadow = null;
   b.usesSpent = {};
   b.intents = {};
@@ -1108,6 +1241,7 @@ export function returnToRoom(s: Session) {
   b.enemies.forEach((e, i) => {
     e.statuses = [];
     e.stacks = {};
+    e.buffs = {};
     e.used = [];
     e.shield = 0;
     e.damage = e.baseDamage ?? e.damage;

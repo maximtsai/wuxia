@@ -23,13 +23,14 @@ import { DELIVERY_PAY } from '../content/balance';
 import { shops } from '../content/data/items.js';
 import { bagFull, giveItem, needsGold, owns } from './progression';
 import type { Session } from './types';
+import { t } from '../text';
 export function travelReason(s: Session, to: string): string | null {
   if (s.battle) return 'Return from combat first';
   if (!s.player.classId) return 'Choose a class first';
   if (!Object.values(rooms[s.world.room].exits).includes(to as never))
     return 'No connecting exit';
   if ((to === 'ending' || to === 'rift') && s.world.cleared.human < 20)
-    return 'Complete all 20 Human Gateway stages';
+    return t('action.climb.sealed');
   return null;
 }
 export function travel(s: Session, to: RoomId) {

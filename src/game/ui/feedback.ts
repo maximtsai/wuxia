@@ -67,6 +67,19 @@ export class Feedback {
       { duration: 700, easing: 'ease-out' },
     ).onfinish = () => el.remove();
   }
+  /** A quick swell and settle: "caught it", where something just landed. */
+  bump(target: HTMLElement | null) {
+    if (!target || reduced()) return;
+    target.animate(
+      [
+        { transform: 'scale(1)' },
+        { transform: 'scale(1.28)', offset: 0.35 },
+        { transform: 'scale(0.94)', offset: 0.7 },
+        { transform: 'scale(1)' },
+      ],
+      { duration: 360, easing: 'ease-out' },
+    );
+  }
   /** A quick side-to-side shake: "no". */
   shake(target: HTMLElement | null) {
     if (!target || reduced()) return;
@@ -242,6 +255,20 @@ export class Feedback {
       duration: 260,
       easing: 'ease-out',
     }).onfinish = () => el.remove();
+  }
+  /** The field dims at the edges for a moment, as a heavy blow lands. */
+  darken(stage: Element | null) {
+    if (!stage || reduced()) return;
+    const el = this.add('fx-darken', stage.getBoundingClientRect());
+    el.animate(
+      [
+        { opacity: 0 },
+        { opacity: 1, offset: 0.12 },
+        { opacity: 1, offset: 0.45 },
+        { opacity: 0 },
+      ],
+      { duration: 700, easing: 'ease-out' },
+    ).onfinish = () => el.remove();
   }
   /**
    * A boss's entrance: its name on a dark band across the field, held long

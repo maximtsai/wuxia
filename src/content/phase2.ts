@@ -179,7 +179,7 @@ export function validateContent() {
     throw new Error(
       'Invalid skill content: ' + issues.map((i) => i.message).join('; '),
     );
-  if (activeSkills.length !== 16 || passiveSkills.length !== 3)
+  if (activeSkills.length !== 17 || passiveSkills.length !== 3)
     throw new Error('Invalid roster');
   // Combat lays out one to three enemies (see game/battleLayout.ts).
   for (const e of Object.values(encounters))
