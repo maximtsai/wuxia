@@ -43,13 +43,17 @@ interface EventTarget {
   events: CombatEvent[];
 }
 
+const EVENT_LIMIT = 100;
+
 export function recordCombatEvent(
   target: EventTarget,
   payload: CombatEventPayload,
 ) {
   target.eventSequence++;
-  target.events = [
-    ...target.events.slice(-99),
-    { ...payload, sequence: target.eventSequence } as CombatEvent,
-  ];
+  target.events.push({
+    ...payload,
+    sequence: target.eventSequence,
+  } as CombatEvent);
+  if (target.events.length > EVENT_LIMIT)
+    target.events.splice(0, target.events.length - EVENT_LIMIT);
 }

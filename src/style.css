@@ -21,7 +21,6 @@
      main action. Info surfaces are flat and recessed; controls are raised. */
   --ink-0: #130e09;
   --ink-1: #1e1710;
-  --ink-2: #2a2017;
   --info-bg: #1b140ee6;
   --info-line: #4d3c2a;
   --text: #f3e7cb;
@@ -145,12 +144,10 @@ button:disabled,
   text-shadow: none;
   cursor: not-allowed;
 }
-/* Main actions: enter a fight, buy, allocate, learn, confirm, retry. */
+/* Main actions: enter a fight, buy, allocate, confirm, retry. */
 button:is(
     [data-command='fight'],
     [data-command='buy'],
-    [data-command='buy-weapon'],
-    [data-command='learn'],
     [data-command='tree-allocate'],
     [data-command='respec-confirm'],
     [data-command='delivery'],
@@ -162,26 +159,12 @@ button:is(
 button:is(
     [data-command='fight'],
     [data-command='buy'],
-    [data-command='buy-weapon'],
-    [data-command='learn'],
     [data-command='tree-allocate'],
     [data-command='respec-confirm'],
     [data-command='delivery'],
     [data-command='retry']
   ):hover:not(:disabled) {
   background: linear-gradient(#dd6948, #a8392a);
-}
-.action {
-  text-align: left;
-  flex: 1 1 155px;
-}
-.action small {
-  display: block;
-  margin-top: 4px;
-}
-.panel {
-  border-top: 1px solid var(--info-line);
-  padding-top: 14px;
 }
 ol {
   margin: 8px 0;
@@ -1063,34 +1046,6 @@ body.in-overworld {
   margin-top: 6px;
   pointer-events: auto;
 }
-.bottle-number {
-  position: absolute;
-  top: 5px;
-  left: 7px;
-  font-size: 10px;
-  color: var(--text-faint);
-}
-.bottle-icon {
-  display: block;
-  width: 23px;
-  height: 28px;
-  border: 2px solid #e2d4b1;
-  border-radius: 40% 40% 46% 46%;
-  background: var(--bottle-color);
-  margin-top: 8px;
-  position: relative;
-  box-shadow: inset 4px 0 #ffffff30;
-}
-.bottle-icon::before {
-  content: '';
-  position: absolute;
-  left: 6px;
-  top: -9px;
-  height: 8px;
-  width: 7px;
-  background: #d9d8c6;
-  border-top: 3px solid #7b5b38;
-}
 .bottle-slot strong {
   font-size: 12px;
   font-weight: 400;
@@ -1107,9 +1062,6 @@ body.in-overworld {
 }
 .charge-pips i.filled {
   background: var(--bottle-color);
-}
-.bottle-slot.depleted .bottle-icon {
-  background: #4c4942;
 }
 .world-notice {
   position: absolute;
@@ -1142,45 +1094,6 @@ body.in-overworld {
   padding: 1px 5px;
   margin-right: 8px;
   border-radius: 2px;
-}
-.stick-portrait {
-  width: 46px;
-  height: 74px;
-  background: #645846;
-  position: relative;
-  overflow: hidden;
-}
-.stick-portrait::before {
-  content: '';
-  width: 24px;
-  height: 24px;
-  background: #141619;
-  border-radius: 50%;
-  position: absolute;
-  top: 8px;
-  left: 11px;
-}
-.stick-portrait::after {
-  content: '';
-  width: 27px;
-  height: 4px;
-  background: #c36355;
-  position: absolute;
-  top: 17px;
-  left: 9px;
-  transform: rotate(-8deg);
-}
-.stick-portrait span {
-  width: 9px;
-  height: 36px;
-  background: #141619;
-  position: absolute;
-  top: 30px;
-  left: 19px;
-  transform: rotate(-8deg);
-  box-shadow:
-    10px 10px 0 -2px #141619,
-    -9px 9px 0 -2px #141619;
 }
 @media (max-width: 1000px) {
   .player-hud {
@@ -1244,8 +1157,7 @@ details > summary:hover {
   min-height: 40px;
   padding: 8px 12px;
 }
-.options-menu kbd,
-.options-menu button::after {
+.options-menu kbd {
   font:
     10px 'Noto Sans',
     sans-serif;
@@ -1254,9 +1166,6 @@ details > summary:hover {
   padding: 1px 4px;
   color: #f5dfae;
   background: #0006;
-}
-.options-menu button::after {
-  content: none;
 }
 /* Combat: title and options on one row, then only what this turn needs. */
 .combat-head {
@@ -1328,13 +1237,6 @@ details > summary:hover {
 }
 .xp-bar::-moz-meter-bar {
   background: var(--gold);
-}
-.turn-order {
-  color: var(--text-muted);
-  margin: 6px 0;
-}
-.turn-order strong {
-  color: var(--gold-bright);
 }
 
 /* Combat on one screen: the battlefield takes whatever height the panel leaves. */
@@ -1451,15 +1353,6 @@ kbd {
 .hint-label {
   color: var(--text-muted);
   font-size: 0.85em;
-}
-.hint-icon {
-  width: 22px;
-  height: 30px;
-  color: var(--gold-bright);
-}
-.touch-only .hint-icon {
-  width: 30px;
-  height: 30px;
 }
 /* Skill hotkey badge in the button's corner. */
 .skill-button .hotkey {
@@ -1716,23 +1609,6 @@ button.map-room:disabled {
   padding: 3px 8px 3px 6px;
   gap: 6px;
 }
-.player-hud .bottle-number {
-  display: none;
-}
-.player-hud .bottle-icon {
-  width: 13px;
-  height: 16px;
-  margin-top: 4px;
-  border-width: 1.5px;
-  box-shadow: inset 2px 0 #ffffff30;
-}
-.player-hud .bottle-icon::before {
-  left: 3px;
-  top: -6px;
-  width: 4px;
-  height: 5px;
-  border-top-width: 2px;
-}
 .player-hud .bottle-slot strong {
   font-size: 11px;
 }
@@ -1837,15 +1713,9 @@ button.map-room:disabled {
 }
 
 /* Fights: the battlefield fills the 16:9 stage, as rooms do, and nothing
-   boxes it in. The actions float over the bottom edge as tiles, there only
-   while the player can act; the log and the menu are two icons in the top
-   right corner; Life and Qi are bars on the field (see canvas.ts). The game
-   is 16:9 only, so this applies at every size (floatingUi in battleLayout.ts). */
-@property --tiles {
-  syntax: '<number>';
-  inherits: true;
-  initial-value: 1;
-}
+   boxes it in. The actions float over the bottom edge as tiles; the log and
+   the menu are two icons in the top right corner; Life and Qi are bars on
+   the field (see canvas.ts). The game is 16:9 only (floatingUi in battleLayout.ts). */
 body.in-combat main {
   display: block;
   position: relative;
@@ -1881,14 +1751,6 @@ body.in-combat #interface {
   border-radius: 0;
   box-shadow: none;
   pointer-events: none;
-  /* 1 while the player can act, 0 while they wait. A registered property
-     so that tiles rebuilt mid-fade carry on from where it stands. */
-  --tiles: 1;
-  transition: --tiles 0.22s ease-out;
-}
-body.in-combat.combat-waiting #interface {
-  --tiles: 0;
-  transition-duration: 0.16s;
 }
 body.in-combat #interface > * {
   pointer-events: auto;
@@ -1907,27 +1769,12 @@ body.in-combat
   > :where(
     .target-row,
     .combat-effects,
-    .intent-strip,
     .combat-stats:not(:has(> .strip-energy))
   ),
 body.in-combat #interface :where(.strip-life, .strip-qi, .strip-shadow) {
   display: none;
 }
 
-/* One row of action tiles: Attack and the two bottles, then techniques. */
-body.in-combat #interface > .basic-actions,
-body.in-combat #interface > .skill-grid {
-  display: flex;
-  flex: 0 1 auto;
-  gap: 8px;
-  margin: 0;
-  opacity: var(--tiles);
-  transform: translateY(calc((1 - var(--tiles)) * 18px));
-}
-body.in-combat.combat-waiting #interface > .basic-actions,
-body.in-combat.combat-waiting #interface > .skill-grid {
-  pointer-events: none;
-}
 body.in-combat #interface .skill-button {
   width: 5.6em;
   min-height: 5.2em;
@@ -2107,55 +1954,9 @@ html.reduced-motion body.in-combat #interface {
   font-size: 0.9em;
 }
 
-/* Phone intents: the same wordless badge as on the field. A light move is
-   small and dim, a heavy one is large with a red rim; pips count the blows. */
-.intent-badge,
-.intent-strip .intent-badge {
-  display: inline-flex;
-  width: fit-content;
-  align-items: center;
-  gap: 3px;
-  margin-top: 4px;
-  padding: 3px 6px;
-  border: 1px solid var(--info-line);
-  border-radius: 6px;
-  background: var(--info-bg);
-}
-.intent-badge .ico {
-  --sprite-size: 20px;
-  margin: 0;
-}
-.intent-badge .ico + .ico {
-  --sprite-size: 14px;
-}
-.intent-light {
-  opacity: 0.75;
-}
-.intent-light .ico {
-  --sprite-size: 16px;
-}
-.intent-heavy {
-  border: 2px solid #bc4432;
-}
-.intent-heavy .ico {
-  --sprite-size: 26px;
-}
-.intent-pips {
-  display: inline-flex;
-  gap: 2px;
-}
-.intent-pips i {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--text);
-}
 /* A defeated enemy's target button says so by dimming and a strike. */
 .target-button:disabled > span:first-child {
   text-decoration: line-through;
-}
-.target-button[aria-pressed] .intent-badge {
-  display: none;
 }
 
 /* Action buttons are tiles: an icon, its Qi cost and pips for charges or uses

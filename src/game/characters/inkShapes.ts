@@ -98,11 +98,12 @@ export function capsule(
     px = 0,
     py = 0,
     count = 0;
-  for (const [cx, cy, flip] of [
-    [x2, y2, 1],
-    [x1, y1, -1],
-  ])
-    for (let k = -n / 4; k <= n / 4; k++) {
+  const quarter = n / 4;
+  for (let cap = 0; cap < 2; cap++) {
+    const cx = cap === 0 ? x2 : x1,
+      cy = cap === 0 ? y2 : y1,
+      flip = cap === 0 ? 1 : -1;
+    for (let k = -quarter; k <= quarter; k++) {
       const i = ((k + n) % n) * 2,
         ux = u[i] * flip,
         uy = u[i + 1] * flip,
@@ -116,6 +117,7 @@ export function capsule(
       py = y;
       count++;
     }
+  }
 }
 
 /** A straight line of the given width with square ends, in the current fill. */

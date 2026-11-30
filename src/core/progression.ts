@@ -40,15 +40,15 @@ import { t } from '../text';
  */
 export function playerDefense(p: Player, kind: 'physical' | 'magic') {
   const c = classes[p.classId ?? 'balanced'];
-  const worn = [
-    p.armour ? armours[p.armour] : null,
-    p.head ? headGear[p.head] : null,
-  ].reduce(
-    (sum, d) =>
-      sum +
-      (d ? (kind === 'physical' ? d.physicalDefense : d.qiResistance) : 0),
-    0,
-  );
+  let worn = 0;
+  if (p.armour) {
+    const d = armours[p.armour];
+    worn += kind === 'physical' ? d.physicalDefense : d.qiResistance;
+  }
+  if (p.head) {
+    const d = headGear[p.head];
+    worn += kind === 'physical' ? d.physicalDefense : d.qiResistance;
+  }
   return (
     applyTreeStat(
       treeModifiers(p.tree),
@@ -62,18 +62,28 @@ export const heldWeapon = (p: Player) =>
   p.weapon ? weapons[p.weapon] : BARE_HANDS;
 /** Stats added by the shield, armour and head gear you wear. */
 function gearBonus(p: Player): StatBonus {
-  const sum = { maxLife: 0, maxMana: 0, speed: 0 };
-  for (const d of [
-    p.shield ? shields[p.shield] : null,
-    p.armour ? armours[p.armour] : null,
-    p.head ? headGear[p.head] : null,
-  ]) {
-    if (!d) continue;
-    sum.maxLife += d.maxLife;
-    sum.maxMana += d.maxMana;
-    sum.speed += d.speed;
+  let maxLife = 0,
+    maxMana = 0,
+    speed = 0;
+  if (p.shield) {
+    const d = shields[p.shield];
+    maxLife += d.maxLife;
+    maxMana += d.maxMana;
+    speed += d.speed;
   }
-  return sum;
+  if (p.armour) {
+    const d = armours[p.armour];
+    maxLife += d.maxLife;
+    maxMana += d.maxMana;
+    speed += d.speed;
+  }
+  if (p.head) {
+    const d = headGear[p.head];
+    maxLife += d.maxLife;
+    maxMana += d.maxMana;
+    speed += d.speed;
+  }
+  return { maxLife, maxMana, speed };
 }
 export function syncStats(p: Player, index: TreeIndex = treeIndex) {
   const c = classes[p.classId ?? 'balanced'],
@@ -155,29 +165,25 @@ export function freeSkillPoints(p: Player) {
   return earnedSkillPoints(p) - p.tree.allocated.length;
 }
 /** Why a tree node cannot be allocated right now, or null when it can. */
-export function treeNodeReason(p: Player, id: TreeNodeId): string | null {
+export function treeNodeReason(
+  p: Player,
+  id: TreeNodeId,
+  connected?: ReadonlySet<TreeNodeId>,
+): string | null {
   if (!p.classId) return 'Choose a class';
-  const reason = treeAllocationReason(p.tree, id);
+  const reason = treeAllocationReason(p.tree, id, treeIndex, connected);
   if (reason) return reason;
   // A technique node opens at its technique's level.
-  const level = Math.max(
-    0,
-    ...(treeIndex.byId[id]?.effects ?? []).map((e) =>
-      e.type === 'grantSkill' && Object.hasOwn(skills, e.skill)
-        ? skills[e.skill as SkillId].level
-        : 0,
-    ),
-  );
+  let level = 0;
+  for (const e of treeIndex.byId[id]?.effects ?? [])
+    if (e.type === 'grantSkill' && Object.hasOwn(skills, e.skill))
+      level = Math.max(level, skills[e.skill as SkillId].level);
   if (p.level < level) return `Requires level ${level}`;
   if (freeSkillPoints(p) < 1) return 'No Skill Points';
   return null;
 }
 export function techniqueNode(skill: SkillId) {
-  return treeIndex.nodes.find((node) =>
-    node.effects.some(
-      (effect) => effect.type === 'grantSkill' && effect.skill === skill,
-    ),
-  )?.id as TreeNodeId | undefined;
+  return treeIndex.bySkill[skill]?.id as TreeNodeId | undefined;
 }
 /**
  * The unbought nodes on the shortest path from your origin to `goal`, in the
@@ -188,19 +194,21 @@ export function pathTo(p: Player, goal: TreeNodeId): TreeNodeId[] {
   const start = treeIndex.originByClass[p.tree.origin] as TreeNodeId;
   const from = new Map<TreeNodeId, TreeNodeId | null>([[start, null]]);
   const queue = [start];
-  while (queue.length && !from.has(goal)) {
-    const id = queue.shift()!;
+  for (let head = 0; head < queue.length && !from.has(goal); head++) {
+    const id = queue[head];
     for (const next of treeIndex.byId[id].connections as TreeNodeId[])
       if (!from.has(next)) {
         from.set(next, id);
         queue.push(next);
       }
   }
+  if (!from.has(goal)) return [];
   const path: TreeNodeId[] = [];
   for (let id: TreeNodeId | null = goal; id; id = from.get(id) ?? null)
     if (treeIndex.byId[id].kind !== 'origin' && !p.tree.allocated.includes(id))
-      path.unshift(id);
-  return from.has(goal) ? path : [];
+      path.push(id);
+  path.reverse();
+  return path;
 }
 export function allocateNode(p: Player, id: TreeNodeId) {
   if (treeNodeReason(p, id)) return false;
@@ -294,7 +302,11 @@ export const worn = (p: Player) =>
     (id): id is NonNullable<typeof id> => id !== null,
   );
 export const owns = (p: Player, id: ItemId) =>
-  p.bag.includes(id) || worn(p).includes(id);
+  p.weapon === id ||
+  p.armour === id ||
+  p.shield === id ||
+  p.head === id ||
+  p.bag.includes(id);
 export const bagFull = (p: Player) => p.bag.length >= BAG_SIZE;
 /** A new item goes in the bag (a reward may push it past `BAG_SIZE`). */
 export function giveItem(p: Player, id: ItemId) {

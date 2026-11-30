@@ -155,17 +155,18 @@ export function menuMarkup(view: MenuView): string {
           `<p>${d.name}: ${w.cleared[id as PortalId]}/${d.count}</p>`,
       )
       .join('')}<p>${
-      w.cleared.human === 20
+      w.cleared.human === portals.human.count
         ? 'The seals are broken. The way out is below the Entry.'
         : w.cleared.human === 0
           ? 'Twenty seals bar the way out. Begin at the Human Gateway.'
-          : `${w.cleared.human} seal${w.cleared.human === 1 ? '' : 's'} broken. ${20 - w.cleared.human} remain${20 - w.cleared.human === 1 ? 's' : ''}.`
+          : `${w.cleared.human} seal${w.cleared.human === 1 ? '' : 's'} broken. ${portals.human.count - w.cleared.human} remain${portals.human.count - w.cleared.human === 1 ? 's' : ''}.`
     }</p>${w.delivery ? '<p>You are carrying a parcel for the Library.</p>' : ''}${w.errand === 'carrying' ? '<p>You are carrying the Gate Guard’s letter for the Tea Lady in the Mentor’s Loft.</p>' : w.errand === 'answered' ? '<p>You are carrying the Tea Lady’s answer for the Gate Guard.</p>' : w.errand === 'flask' ? '<p>You are carrying a flask of tea for the Gate Guard.</p>' : ''}${w.tea ? '<p>You have had a cup of tea: more Life and Qi at the start of your next fight.</p>' : ''}${w.deliveries ? `<p>Parcels delivered: ${w.deliveries}</p>` : ''}${watchNotes[w.watch] ? `<p>${watchNotes[w.watch]}</p>` : ''}${w.endingSeen ? '<p>The Monster Portal and the Rift still stand.</p>' : ''}${button('Close journal', 'journal')}`;
   if (view.menu === 'map') {
     const here = w.room,
       exits = Object.values(rooms[here].exits) as RoomId[],
       locked = (id: RoomId) =>
-        (id === 'rift' || id === 'ending') && w.cleared.human < 20;
+        (id === 'rift' || id === 'ending') &&
+        w.cleared.human < portals.human.count;
     const seen = new Set<string>(),
       lines = (Object.keys(rooms) as RoomId[])
         .flatMap((a) =>

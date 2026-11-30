@@ -1,3 +1,18 @@
+export type Point = { x: number; y: number };
+
+export const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+
+export const smooth = (t: number) => {
+  const x = clamp01(t);
+  return x * x * (3 - 2 * x);
+};
+
+export const rise = (u: number) => 1 - (1 - clamp01(u)) ** 3;
+
+/** Shortest signed angle delta from `a` to `b` in degrees, in [-180, 180). */
+export const angleDelta = (a: number, b: number) =>
+  ((((b - a) % 360) + 540) % 360) - 180;
+
 /** Two rigid bones, with angles measured clockwise from downward. */
 export function solveLeg(x: number, y: number, upper: number, lower: number) {
   const distance = Math.max(
@@ -32,7 +47,3 @@ export function solveLeg(x: number, y: number, upper: number, lower: number) {
     shin: (knee * 180) / Math.PI,
   };
 }
-export const smooth = (t: number) => {
-  const x = Math.max(0, Math.min(1, t));
-  return x * x * (3 - 2 * x);
-};

@@ -9,6 +9,7 @@ import {
 } from '../content/schema';
 import { originNodeByClass, treeNodeById, treeNodes } from '../content/tree';
 import { freeSkillPoints, treeNodeReason } from '../core/progression';
+import { reachableTreeNodes } from '../core/tree/allocation';
 import { treeModifiers } from '../core/tree/effects';
 import type { Player } from '../core/types';
 
@@ -79,14 +80,37 @@ export function describeTreeEffect(effect: TreeEffect) {
   }
 }
 
+// Static bounds computed once from the authored node positions.
+const treeBounds = (() => {
+  let minX = Infinity,
+    maxX = -Infinity,
+    minY = Infinity,
+    maxY = -Infinity;
+  for (const node of treeNodes) {
+    if (node.position.x < minX) minX = node.position.x;
+    if (node.position.x > maxX) maxX = node.position.x;
+    if (node.position.y < minY) minY = node.position.y;
+    if (node.position.y > maxY) maxY = node.position.y;
+  }
+  const x0 = minX - 0.8,
+    y0 = minY - 0.6;
+  return {
+    minX: x0,
+    minY: y0,
+    width: maxX + 0.8 - x0,
+    height: maxY + 0.9 - y0,
+  };
+})();
+
 function nodeState(
   p: Player,
   node: TreeNodeDefinition,
   owned: Set<string>,
+  connected: ReadonlySet<string>,
 ): NodeState {
   if (owned.has(node.id)) return 'allocated';
   if (node.kind === 'origin') return 'junction';
-  const reason = treeNodeReason(p, node.id);
+  const reason = treeNodeReason(p, node.id, connected);
   return reason === null
     ? 'available'
     : reason === 'No Skill Points'
@@ -124,20 +148,16 @@ function bonusSummary(p: Player) {
 export function treeScreen(p: Player, selected: string | null) {
   const own = p.classId ? originNodeByClass[p.classId] : null;
   const owned = new Set([...p.tree.allocated, ...(own ? [own] : [])]);
+  const connected = reachableTreeNodes(p.tree);
   const states = new Map(
-    treeNodes.map((node) => [node.id, nodeState(p, node, owned)]),
+    treeNodes.map((node) => [node.id, nodeState(p, node, owned, connected)]),
   );
   const focus =
     (selected && treeNodeById[selected]) ||
     treeNodes.find((node) => states.get(node.id) === 'available') ||
     (own ? treeNodeById[own] : treeNodes[0]);
 
-  const xs = treeNodes.map((node) => node.position.x),
-    ys = treeNodes.map((node) => node.position.y);
-  const minX = Math.min(...xs) - 0.8,
-    minY = Math.min(...ys) - 0.6,
-    width = Math.max(...xs) + 0.8 - minX,
-    height = Math.max(...ys) + 0.9 - minY;
+  const { minX, minY, width, height } = treeBounds;
   const left = (x: number) => (((x - minX) / width) * 100).toFixed(2),
     top = (y: number) => (((y - minY) / height) * 100).toFixed(2);
 
@@ -167,7 +187,7 @@ export function treeScreen(p: Player, selected: string | null) {
     .join('');
 
   const focusState = states.get(focus.id)!,
-    reason = treeNodeReason(p, focus.id);
+    reason = treeNodeReason(p, focus.id, connected);
   const action =
     focusState === 'allocated'
       ? `<p class="tree-owned">${focus.kind === 'origin' ? 'Your origin · free' : 'Allocated'}</p>`

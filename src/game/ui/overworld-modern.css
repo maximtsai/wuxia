@@ -190,25 +190,40 @@
   outline: none;
   box-shadow: 0 0 0 1px #e4c16c66;
 }
-/* Points to spend: the portrait breathes gold until they are used. */
+/* Points to spend: the portrait breathes gold until they are used.
+   Peak glow lives on ::after so the pulse animates composited opacity instead
+   of repainting box-shadow every frame. */
 #interface .hud-cluster button.hud-portrait.has-points,
 #interface
   .hud-cluster
   button.hud-portrait.has-points:is(:hover, :focus-visible):not(:disabled) {
+  box-shadow:
+    0 0 0 2px #f7d77499,
+    0 0 8px 2px #f2cf6c66;
+}
+#interface .hud-cluster button.hud-portrait.has-points::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
   box-shadow:
     0 0 0 3px #f7d774,
     0 0 20px 7px #f2cf6ccc;
   animation: portrait-points 1.8s ease-in-out infinite;
 }
 @keyframes portrait-points {
+  0%,
+  100% {
+    opacity: 1;
+  }
   50% {
-    box-shadow:
-      0 0 0 2px #f7d77499,
-      0 0 8px 2px #f2cf6c66;
+    opacity: 0;
   }
 }
-.reduced-motion #interface .hud-cluster button.hud-portrait.has-points {
+.reduced-motion #interface .hud-cluster button.hud-portrait.has-points::after {
   animation: none;
+  opacity: 1;
 }
 #interface
   .hud-cluster

@@ -4,7 +4,7 @@ import {
   impactTimes,
   projectileSpeed,
   strikeTiming,
-} from '../../src/game/characters/strikes';
+} from '../../src/game/characters/strikes/timing';
 
 // Blows must land when damage, shake and sound fire; how strikes, stances and
 // gestures look is judged by eye.

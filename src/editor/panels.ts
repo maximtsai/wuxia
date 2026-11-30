@@ -1,4 +1,8 @@
-import { classes } from '../content/phase2';
+import {
+  classes,
+  EXPECTED_ACTIVE_SKILLS,
+  EXPECTED_PASSIVE_SKILLS,
+} from '../content/phase2';
 import {
   classIds,
   skillEffects,
@@ -291,7 +295,7 @@ export function mountPanels(
         ${field('Description', `<textarea ${data('description')} rows="2">${esc(skill.description)}</textarea>`, true)}
         <h3>Used by tree nodes</h3>
         ${usedBy.length ? `<ul class="chips">${usedBy.map((n) => `<li><button class="link" data-goto-node="${esc(n.id)}">${esc(n.name)}</button></li>`).join('')}</ul>` : '<p class="muted">No tree node grants or modifies this skill.</p>'}
-        <p class="hint">Skill ids are referenced by game code (for example Lightfoot Steps adds Speed), so skills can be tuned here but not added, renamed, or removed. The game requires exactly 16 active and 3 passive skills.</p>
+        <p class="hint">Skill ids are referenced by game code (for example Lightfoot Steps adds Speed), so skills can be tuned here but not added, renamed, or removed. The game requires exactly ${EXPECTED_ACTIVE_SKILLS} active and ${EXPECTED_PASSIVE_SKILLS} passive skills.</p>
       </section>
     </div>`;
   }

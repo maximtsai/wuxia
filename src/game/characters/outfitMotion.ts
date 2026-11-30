@@ -4,7 +4,7 @@
  * left alone. Pure numbers; HumanoidRig does the timing and the drawing.
  */
 
-type Point = { x: number; y: number };
+import { smooth, type Point } from './kinematics';
 
 /** Seconds to turn attention to the player, or away again. */
 export const ATTENTION_SECONDS = 0.3;
@@ -41,13 +41,12 @@ export const HAMMER_SECONDS = 1;
  * moment there, and up again.
  */
 export function hammerBlow(seconds: number) {
-  const t = (((seconds / HAMMER_SECONDS) % 1) + 1) % 1,
-    ease = (u: number) => u * u * (3 - 2 * u);
+  const t = (((seconds / HAMMER_SECONDS) % 1) + 1) % 1;
   if (t < 0.3) return 0;
-  if (t < 0.55) return -0.3 * ease((t - 0.3) / 0.25);
+  if (t < 0.55) return -0.3 * smooth((t - 0.3) / 0.25);
   if (t < 0.67) return -0.3 + 1.3 * ((t - 0.55) / 0.12) ** 2;
   if (t < 0.76) return 1;
-  return 1 - ease((t - 0.76) / 0.24);
+  return 1 - smooth((t - 0.76) / 0.24);
 }
 /**
  * The floating mystic at `seconds`, never still: `lift` is how far he hangs
@@ -72,8 +71,8 @@ export const RUB_SECONDS = 2.6;
  */
 export function legRub(at: number) {
   if (at <= 0 || at >= 1) return { press: 0, stroke: 0 };
-  const ease = (t: number) => t * t * (3 - 2 * t),
-    press = at < 0.2 ? ease(at / 0.2) : at > 0.8 ? ease((1 - at) / 0.2) : 1;
+  const press =
+    at < 0.2 ? smooth(at / 0.2) : at > 0.8 ? smooth((1 - at) / 0.2) : 1;
   return { press, stroke: Math.sin(Math.PI * 6 * at) * press };
 }
 
@@ -86,10 +85,9 @@ export const SPEAR_LIFT = 7;
  */
 export function spearLift(at: number) {
   if (at <= 0 || at >= 0.82) return 0;
-  const ease = (t: number) => t * t * (3 - 2 * t);
-  if (at < 0.4) return ease(at / 0.4);
+  if (at < 0.4) return smooth(at / 0.4);
   if (at < 0.6) return 1;
-  return 1 - ease((at - 0.6) / 0.22);
+  return 1 - smooth((at - 0.6) / 0.22);
 }
 
 /**

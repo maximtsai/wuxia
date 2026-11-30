@@ -6,7 +6,7 @@ import {
   type NpcProp,
   type Outfit,
 } from '../characters/npcPresentation';
-import { characterSkins } from '../characters/poses';
+import { characterSkins } from '../characters/poses/stances';
 import { button } from './controls';
 import { language } from '../../text';
 

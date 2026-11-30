@@ -1,6 +1,10 @@
 import rawSkills from '../content/data/skills.json' with { type: 'json' };
 import rawTree from '../content/data/tree.json' with { type: 'json' };
 import {
+  EXPECTED_ACTIVE_SKILLS,
+  EXPECTED_PASSIVE_SKILLS,
+} from '../content/phase2';
+import {
   indexTree,
   validateSkillData,
   validateTreeData,
@@ -187,9 +191,12 @@ function refresh() {
       (s) => s.kind === 'passive',
     ).length;
     const active = diskSkillIds.length - passive;
-    if (active !== 16 || passive !== 3)
+    if (
+      active !== EXPECTED_ACTIVE_SKILLS ||
+      passive !== EXPECTED_PASSIVE_SKILLS
+    )
       skillIssues.push({
-        message: `The game requires 16 active and 3 passive skills (currently ${active} and ${passive})`,
+        message: `The game requires ${EXPECTED_ACTIVE_SKILLS} active and ${EXPECTED_PASSIVE_SKILLS} passive skills (currently ${active} and ${passive})`,
       });
   }
   const treeIssues = validateTreeData(state.tree, {

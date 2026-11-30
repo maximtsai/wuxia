@@ -1,5 +1,5 @@
 import type { ClassId } from '../../content/phase2';
-import type { Motion } from './poses';
+import type { Motion } from './poses/stances';
 
 export type NpcProp =
   | 'hammer'

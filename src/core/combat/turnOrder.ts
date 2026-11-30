@@ -1,7 +1,7 @@
 import type { Fighter } from '../types';
 
-export const PLAYER_ID = 'player';
-export const SHADOW_ID = 'shadow';
+const PLAYER_ID = 'player';
+const SHADOW_ID = 'shadow';
 
 /**
  * Speed only chooses which side opens combat. It never grants extra turns or

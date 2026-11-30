@@ -101,29 +101,29 @@ export function shieldSummary(id: ShieldId) {
 export type ItemId = WeaponId | ShieldId | ArmourId | HeadId;
 /** The four equipment slots. */
 export type ItemKind = 'weapon' | 'armour' | 'shield' | 'head';
+interface ItemEntry {
+  kind: ItemKind;
+  stats: Weapon | Shield | Wearable;
+}
+const itemLookup = new Map<string, ItemEntry>();
+for (const [id, stats] of Object.entries(weapons))
+  itemLookup.set(id, { kind: 'weapon', stats });
+for (const [id, stats] of Object.entries(shields))
+  itemLookup.set(id, { kind: 'shield', stats });
+for (const [id, stats] of Object.entries(armours))
+  itemLookup.set(id, { kind: 'armour', stats });
+for (const [id, stats] of Object.entries(headGear))
+  itemLookup.set(id, { kind: 'head', stats });
+
 export const isShield = (id: string): id is ShieldId =>
   Object.hasOwn(shields, id);
-export const isItem = (id: string): id is ItemId =>
-  Object.hasOwn(weapons, id) ||
-  Object.hasOwn(shields, id) ||
-  Object.hasOwn(armours, id) ||
-  Object.hasOwn(headGear, id);
+export const isItem = (id: string): id is ItemId => itemLookup.has(id);
 export function itemKind(id: ItemId): ItemKind {
-  if (isShield(id)) return 'shield';
-  if (Object.hasOwn(armours, id)) return 'armour';
-  if (Object.hasOwn(headGear, id)) return 'head';
-  return 'weapon';
+  return itemLookup.get(id)!.kind;
 }
 /** An item's stats: a weapon, a shield, or a worn piece. */
 function itemStats(id: ItemId): Weapon | Shield | Wearable {
-  const kind = itemKind(id);
-  return kind === 'weapon'
-    ? weapons[id as WeaponId]
-    : kind === 'shield'
-      ? shields[id as ShieldId]
-      : kind === 'armour'
-        ? armours[id as ArmourId]
-        : headGear[id as HeadId];
+  return itemLookup.get(id)!.stats;
 }
 export const itemName = (id: ItemId) => itemStats(id).name;
 export const itemPrice = (id: ItemId) => itemStats(id).price;

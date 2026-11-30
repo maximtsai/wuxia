@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { reducedMotion } from '../characters/HumanoidRig';
 
 /**
  * Feedback for a click that sends the player walking: an oval widens and
@@ -7,16 +8,21 @@ import Phaser from 'phaser';
  */
 const CREAM = 0xfff0ce,
   INK = 0x1d140c;
-const shown = new WeakMap<Phaser.Scene, Phaser.GameObjects.Graphics[]>();
+const shown = new WeakMap<
+  Phaser.Scene,
+  { shapes: Phaser.GameObjects.Graphics[]; timer?: Phaser.Time.TimerEvent }
+>();
 
 export function showWalkMarker(scene: Phaser.Scene, x: number, y: number) {
-  for (const old of shown.get(scene) ?? []) {
-    scene.tweens.killTweensOf(old);
-    old.destroy();
+  const previous = shown.get(scene);
+  if (previous) {
+    previous.timer?.remove(false);
+    for (const old of previous.shapes) {
+      scene.tweens.killTweensOf(old);
+      old.destroy();
+    }
   }
-  const reduced =
-    document.documentElement.classList.contains('reduced-motion') ||
-    matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduced = reducedMotion();
 
   // On the floor: above the room art, below every character (depth 10+).
   const oval = scene.add.graphics({ x, y }).setDepth(0);
@@ -27,7 +33,11 @@ export function showWalkMarker(scene: Phaser.Scene, x: number, y: number) {
   const arrow = scene.add.graphics({ x, y: y - 30 }).setDepth(30);
   arrow.fillStyle(INK, 0.6).fillTriangle(-10, -13, 10, -13, 0, 1);
   arrow.fillStyle(CREAM, 1).fillTriangle(-7, -11, 7, -11, 0, -2);
-  shown.set(scene, [oval, arrow]);
+  const state: {
+    shapes: Phaser.GameObjects.Graphics[];
+    timer?: Phaser.Time.TimerEvent;
+  } = { shapes: [oval, arrow] };
+  shown.set(scene, state);
   const done = (target: Phaser.GameObjects.Graphics) => () => target.destroy();
 
   if (reduced) {
@@ -39,7 +49,7 @@ export function showWalkMarker(scene: Phaser.Scene, x: number, y: number) {
       duration: 300,
       onComplete: done(oval),
     });
-    scene.time.delayedCall(620, done(arrow));
+    state.timer = scene.time.delayedCall(620, done(arrow));
     return;
   }
   // Widens for 600 ms, fading only in the second half so the growth reads.

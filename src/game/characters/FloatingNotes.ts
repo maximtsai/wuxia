@@ -82,12 +82,18 @@ export class FloatingNotes {
   }
   /** Advances every note by `dt` seconds; `still` holds them in place. */
   tick(dt: number, still = false) {
-    for (const n of this.notes) {
+    if (!this.notes.length) return;
+    let write = 0;
+    for (let i = 0; i < this.notes.length; i++) {
+      const n = this.notes[i];
       n.age += dt;
       if (n.age >= n.life) n.node.destroy(true);
-      else this.place(n, still);
+      else {
+        this.place(n, still);
+        this.notes[write++] = n;
+      }
     }
-    this.notes = this.notes.filter((n) => n.age < n.life);
+    this.notes.length = write;
   }
   clear() {
     this.notes.forEach((n) => n.node.destroy(true));

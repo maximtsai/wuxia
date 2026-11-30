@@ -25,17 +25,19 @@ export function copyTreeProgress(progress: TreeProgress): TreeProgress {
   };
 }
 
-function reachable(progress: TreeProgress, index: TreeIndex) {
+/** Nodes currently connected to the player's origin through allocated nodes and free origins. */
+export function reachableTreeNodes(
+  progress: TreeProgress,
+  index: TreeIndex = treeIndex,
+): Set<TreeNodeId> {
   if (!progress.origin) return new Set<TreeNodeId>();
-  const allowed = new Set<string>([
-    ...progress.allocated,
-    ...index.nodes.filter((node) => node.kind === 'origin').map((n) => n.id),
-  ]);
+  const allowed = new Set<string>(progress.allocated);
+  for (const originId of index.originIds) allowed.add(originId);
   const start = index.originByClass[progress.origin];
   const seen = new Set<TreeNodeId>([start]);
   const pending: TreeNodeId[] = [start];
-  while (pending.length) {
-    const current = pending.shift()!;
+  for (let head = 0; head < pending.length; head++) {
+    const current = pending[head];
     for (const next of index.byId[current].connections)
       if (allowed.has(next) && !seen.has(next)) {
         seen.add(next);
@@ -49,14 +51,15 @@ export function treeAllocationReason(
   progress: TreeProgress,
   id: TreeNodeId,
   index: TreeIndex = treeIndex,
+  connected?: ReadonlySet<TreeNodeId>,
 ) {
   if (!progress.origin) return 'Choose an origin';
   const node: TreeNodeDefinition | undefined = index.byId[id];
   if (!node) return 'Unknown tree node';
   if (node.kind === 'origin') return 'Origin junctions are free';
   if (progress.allocated.includes(id)) return 'Already allocated';
-  const connected = reachable(progress, index);
-  if (!node.connections.some((other) => connected.has(other)))
+  const reached = connected ?? reachableTreeNodes(progress, index);
+  if (!node.connections.some((other) => reached.has(other)))
     return 'Unlock a neighboring node to reach this one.';
   if (
     node.masteryGroup &&
@@ -107,18 +110,35 @@ function rebuild(progress: TreeProgress, index: TreeIndex) {
     allocated: [],
     masteries: {},
   };
-  const remaining = [...new Set(progress.allocated)];
+  const remaining = new Set<TreeNodeId>(progress.allocated);
+  const connected = reachableTreeNodes(copy, index);
+  const expandFrom = (start: TreeNodeId) => {
+    const queue = [start];
+    connected.add(start);
+    for (let head = 0; head < queue.length; head++) {
+      for (const next of index.byId[queue[head]].connections) {
+        if (connected.has(next)) continue;
+        if (index.byId[next]?.kind === 'origin') {
+          connected.add(next);
+          queue.push(next);
+        }
+      }
+    }
+  };
   let changed = true;
-  while (remaining.length && changed) {
+  while (remaining.size && changed) {
     changed = false;
     for (const id of [...remaining])
-      if (!treeAllocationReason(copy, id, index)) {
-        allocateTreeNode(copy, id, index);
-        remaining.splice(remaining.indexOf(id), 1);
+      if (!treeAllocationReason(copy, id, index, connected)) {
+        copy.allocated.push(id);
+        const node = index.byId[id];
+        if (node.masteryGroup) copy.masteries[node.masteryGroup] = id;
+        expandFrom(id);
+        remaining.delete(id);
         changed = true;
       }
   }
-  return { copy, remaining };
+  return { copy, remaining: [...remaining] };
 }
 
 export function validateTreeProgress(

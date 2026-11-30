@@ -2,7 +2,6 @@
 :root {
   --ink-0: #111510;
   --ink-1: #1d1e1a;
-  --ink-2: #282a22;
   --info-bg: #1d1e1a;
   --info-line: #8f8167;
   --text: #efdfba;
@@ -215,9 +214,6 @@
   button:is(
     [data-command='fight'],
     [data-command='buy'],
-    [data-command='buy-weapon'],
-    [data-command='buy-shield'],
-    [data-command='learn'],
     [data-command='tree-allocate'],
     [data-command='respec-confirm'],
     [data-command='delivery'],
@@ -231,9 +227,6 @@
   button:is(
     [data-command='fight'],
     [data-command='buy'],
-    [data-command='buy-weapon'],
-    [data-command='buy-shield'],
-    [data-command='learn'],
     [data-command='tree-allocate'],
     [data-command='respec-confirm'],
     [data-command='delivery'],
@@ -247,9 +240,6 @@
   button:is(
     [data-command='fight'],
     [data-command='buy'],
-    [data-command='buy-weapon'],
-    [data-command='buy-shield'],
-    [data-command='learn'],
     [data-command='tree-allocate'],
     [data-command='respec-confirm'],
     [data-command='delivery'],
@@ -278,32 +268,6 @@
   margin-top: 0;
   background-color: transparent;
   border-radius: 0;
-}
-.player-summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  margin-top: 3px;
-}
-.player-summary > .player-name {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  flex: 0 0 auto;
-  width: fit-content;
-  max-width: 100%;
-  margin: 0 0 0 auto;
-  padding: 3px 8px 4px;
-  border: 1px solid transparent;
-  border-image: var(--ui-paper) 28 fill / 7px / 0 stretch;
-  color: var(--ink-0);
-  font-family: 'Marcellus', Georgia, serif;
-  font-size: 14px;
-  line-height: 1.1;
-  font-weight: 600;
-  white-space: nowrap;
 }
 .player-name .player-level {
   white-space: nowrap;
@@ -603,14 +567,6 @@
 }
 .combat-head > h2 {
   font-family: 'Marcellus', Georgia, serif;
-}
-.skill-button .action-target {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.intent-strip {
-  display: none;
 }
 #interface .interact-card .card-close {
   border: 0;

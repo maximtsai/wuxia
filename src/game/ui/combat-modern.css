@@ -253,14 +253,11 @@ body.in-combat #interface > .intent-spots {
   outline: 2px solid var(--gold, #e7c367);
 }
 
-/* Compact landscape: readable cards replace the canvas resource labels. */
+/* Compact landscape: smaller action tiles and detail boxes. The field draws
+   the same Life bars and marks as on a large screen. */
 @media (max-width: 999px), (max-height: 600px) {
   body.in-combat #interface {
     padding-bottom: 1%;
-  }
-  /* The marks are page badges here, which explain themselves. */
-  body.in-combat #interface > .mark-spots {
-    display: none;
   }
   body.in-combat .combat-dock {
     gap: 16px;
@@ -315,133 +312,6 @@ body.in-combat #interface > .intent-spots {
     width: 6px;
     height: 6px;
   }
-  body.in-combat #interface > .combat-stats,
-  body.in-combat #interface > .combat-stats:not(:has(> .strip-energy)) {
-    position: absolute;
-    top: 68%;
-    bottom: auto;
-    left: 20.3%;
-    transform: translateX(-50%);
-    display: grid;
-    gap: 3px;
-    width: max-content;
-    margin: 0;
-    padding: 4px 8px;
-    border: 0;
-    border-image: none;
-    background: #171a14eb;
-    font-size: 12px;
-    line-height: 1.25;
-  }
-  body.in-combat #interface .strip-life,
-  body.in-combat #interface .strip-qi,
-  body.in-combat #interface .strip-shadow {
-    display: inline-flex;
-    align-items: center;
-  }
-  body.in-combat .combat-stats .ico {
-    --sprite-size: 16px;
-  }
-  body.in-combat #interface .combat-stats .strip-shadow {
-    position: absolute;
-    left: calc(100% + 5px);
-    top: 0;
-    padding: 4px 6px;
-    background: #171a14eb;
-    white-space: nowrap;
-  }
-  body.in-combat #interface > .combat-effects {
-    position: absolute;
-    top: 62%;
-    left: 20.3%;
-    transform: translateX(-50%);
-    display: flex;
-    margin: 0;
-    gap: 3px;
-  }
-  body.in-combat .effect-owner,
-  body.in-combat .combat-effects .effect-name {
-    display: none;
-  }
-  body.in-combat .combat-effects .effect-badges {
-    gap: 3px;
-  }
-  body.in-combat .combat-effects .combat-effect {
-    padding: 1px 3px;
-    font-size: 10px;
-    gap: 2px;
-  }
-  body.in-combat .combat-effects .combat-effect .ico {
-    --sprite-size: 14px;
-  }
-  body.in-combat #interface > .target-row {
-    display: contents;
-  }
-  body.in-combat #interface .target-button {
-    position: absolute;
-    left: var(--enemy-x);
-    top: 66%;
-    transform: translateX(-50%);
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-content: start;
-    align-items: center;
-    gap: 3px;
-    width: 13.5%;
-    min-width: 0;
-    margin: 0;
-    padding: 5px;
-    font-size: 11px;
-    line-height: 1.2;
-    text-align: left;
-  }
-  .target-life {
-    position: relative;
-    grid-column: 1 / -1;
-    display: block;
-    height: 18px;
-    background: #11150f;
-    border: 1px solid #9a8b6b;
-    border-radius: 3px;
-    overflow: hidden;
-  }
-  .target-life > span {
-    position: absolute;
-    inset: 0 auto 0 0;
-    background: #bd503f;
-  }
-  .target-life > strong {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    font-size: 11px;
-    color: #fff0d0;
-    text-shadow: 0 1px 2px #000;
-  }
-  .target-button.defeated {
-    opacity: 0.45;
-  }
-  .target-effects {
-    grid-column: 1 / -1;
-    display: flex;
-    flex-wrap: nowrap;
-    gap: 2px;
-    min-width: 0;
-    overflow: hidden;
-  }
-  .target-effects .combat-effect {
-    flex: 0 0 auto;
-    padding: 0 2px;
-    gap: 2px;
-    font-size: 10px;
-  }
-  .target-effects .combat-effect .ico {
-    --sprite-size: 12px;
-  }
-  .target-effects .effect-name {
-    display: none;
-  }
   body.in-combat #interface > .last-log.showing-detail {
     width: 280px;
   }
@@ -471,11 +341,6 @@ body.in-combat #interface > .intent-spots {
   body.in-combat .combat-head .options,
   body.in-combat #interface > details {
     font-size: 12px;
-  }
-}
-@media (max-height: 350px) {
-  .target-button .target-effects {
-    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

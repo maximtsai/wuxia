@@ -1,4 +1,4 @@
-import { loadPreferences } from './preferences';
+import { vibrationEnabled } from './preferences';
 
 /**
  * Phone niceties: full screen and a landscape lock on the first touch, an
@@ -39,7 +39,7 @@ export function buzz(pattern: number | number[]) {
   // Browsers refuse (and log) vibration before the first tap.
   if (navigator.userActivation && !navigator.userActivation.hasBeenActive)
     return;
-  if (!loadPreferences(localStorage).vibration) return;
+  if (!vibrationEnabled()) return;
   try {
     navigator.vibrate(pattern);
   } catch {

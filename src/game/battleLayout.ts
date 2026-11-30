@@ -52,9 +52,21 @@ export const FIGHTER_Y = 560,
  */
 export const floatingUi = () => true;
 
-/** Small landscape stages use readable HTML health and target cards. */
-export const compactCombatUi = () =>
-  window.matchMedia('(max-width: 999px), (max-height: 600px)').matches;
+/**
+ * How much larger each fighter's Life and Qi bars and marks are drawn than
+ * the field around them. The field shrinks with the screen, so on a phone the
+ * read-outs grow back toward a readable size: up to 1.4× below about 790 px.
+ */
+export function readoutScale() {
+  const field =
+    typeof document === 'undefined'
+      ? 0
+      : (document.querySelector('#game canvas')?.getBoundingClientRect()
+          .width ?? 0);
+  return field ? Math.min(1.4, Math.max(1, 1100 / field)) : 1;
+}
+/** Where a fighter's read-outs grow from: just above its marks. */
+export const READOUT_TOP = FIGHTER_Y + 12;
 
 /** Three enemies stand a little smaller so they fit side by side. */
 export function enemyScale(count: number) {

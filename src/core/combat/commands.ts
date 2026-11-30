@@ -1,6 +1,8 @@
 import type { CombatAction } from '../../content/phase2';
 import type { Session } from '../types';
-import { act, enemyAct, retryPrepared } from '../session';
+import { enemyAct } from './enemyActions';
+import { retryPrepared } from './lifecycle';
+import { act } from './playerActions';
 
 export type CombatCommand =
   | {

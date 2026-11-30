@@ -1,13 +1,11 @@
 import { roomArt } from '../../content/roomArt';
-import { combatBackdrop } from '../../content/combatArt';
-
 import {
   rooms,
   doorways,
   type RoomId,
   interactables,
 } from '../../content/world';
-import Phaser from 'phaser';
+import type Phaser from 'phaser';
 import { theme } from '../../content/catalog';
 import { drawInkBar, LOST_MS } from './inkBar';
 import { encounters } from '../../content/phase2';
@@ -19,12 +17,13 @@ import {
   enemyX,
   FIGHTER_Y,
   floatingUi,
-  compactCombatUi,
   INTENT_Y,
   MARKS_Y,
   HOVER_NAME_Y,
   enemyReach,
   QI_Y,
+  READOUT_TOP,
+  readoutScale,
 } from '../battleLayout';
 import {
   enemyMarks,
@@ -46,19 +45,47 @@ export interface CanvasView {
   graphics: Phaser.GameObjects.Graphics;
   session: Session;
   /** Background and prop images per painted room (see content/roomArt.ts). */
-  roomImages: Partial<Record<RoomId, Phaser.GameObjects.Image[]>>;
-  battleBackground: Phaser.GameObjects.Image;
-  /** Labels and UI sprites; cleared and rebuilt on every draw. */
+  roomImages: Partial<Record<RoomId, (Phaser.GameObjects.Image | undefined)[]>>;
+  /** Labels and UI sprites; cleared and rebuilt on draw. */
   labels: CanvasDecoration[];
+  /** Stage title plaque objects, faded independently without rebuilding bars. */
+  titleObjects: (Phaser.GameObjects.Image | Phaser.GameObjects.Text)[];
   /** Life a blow has already taken but not yet shown, per fighter. */
   pendingLife(id: string): number;
   /** The player can act now: a ring glows under their feet. */
   yourMove: boolean;
-  /** Enemy whose name shows over its head: the one pointed at, or on a
-   *  screen without hover, the chosen target. */
-  named: string | null;
   /** Opacity of the stage plaque, which shows as a fight opens, then fades. */
   titleAlpha: number;
+}
+
+/**
+ * Updates the single reusable enemy hover name text in place so moving the
+ * pointer across enemies never tears down and rebuilds the combat canvas.
+ */
+export function syncHoverLabel(
+  label: Phaser.GameObjects.Text,
+  session: Session,
+  named: string | null,
+) {
+  const b = session.battle;
+  if (!b || !named) {
+    label.setVisible(false);
+    return;
+  }
+  const index = b.enemies.findIndex((e) => e.id === named && e.life > 0);
+  if (index < 0) {
+    label.setVisible(false);
+    return;
+  }
+  const enemy = b.enemies[index],
+    x = enemyX(index, b.enemies.length),
+    k = readoutScale();
+  label
+    .setText(enemy.name)
+    .setWordWrapWidth(enemyReach(b.enemies.length) * 2)
+    .setPosition(x, READOUT_TOP + (HOVER_NAME_Y - READOUT_TOP) * k)
+    .setScale(k, k)
+    .setVisible(true);
 }
 
 /**
@@ -159,17 +186,10 @@ export function drawCanvas(view: CanvasView) {
   g.clear();
   const inRoom = !!s.player.classId && !s.battle,
     art = inRoom ? roomArt[s.world.room] : undefined,
-    paintedRoom = !!art;
-  for (const [id, images] of Object.entries(view.roomImages))
-    for (const image of images) image.setVisible(inRoom && id === s.world.room);
-  view.battleBackground.setVisible(!!s.battle && !!s.player.classId);
-  if (s.battle) {
-    const key = `combat-${combatBackdrop(s.battle.encounterId)}`;
-    if (view.battleBackground.texture.key !== key)
-      view.battleBackground.setTexture(key).setDisplaySize(1600, 900);
-  }
+    paintedRoom = !!art && !!view.roomImages[s.world.room]?.[0];
   view.labels.forEach((l) => l.destroy());
   view.labels.length = 0;
+  view.titleObjects.length = 0;
 
   if (!s.player.classId) return;
   if (!paintedRoom && !s.battle) {
@@ -191,20 +211,21 @@ export function drawCanvas(view: CanvasView) {
     return text;
   };
   if (s.battle) {
-    const b = s.battle,
-      fieldHud = !compactCombatUi();
+    const b = s.battle;
     // The stage name sits top left, over the player's side, where no
     // intent plaque can reach it.
     const title = encounters[b.encounterId].name,
       plaque = Math.min(660, title.length * 20 + 70);
     if (view.titleAlpha > 0) {
-      view.labels.push(
-        view.scene.add
-          .image(40 + plaque / 2, 74, 'ink-ui', 'paper')
-          .setDisplaySize(plaque, 64)
-          .setAlpha(view.titleAlpha),
+      const paper = view.scene.add
+        .image(40 + plaque / 2, 74, 'ink-ui', 'paper')
+        .setDisplaySize(plaque, 64)
+        .setAlpha(view.titleAlpha);
+      const heading = label(40 + plaque / 2, 72, title, 34, true).setAlpha(
+        view.titleAlpha,
       );
-      label(40 + plaque / 2, 72, title, 34, true).setAlpha(view.titleAlpha);
+      view.labels.push(paper);
+      view.titleObjects.push(paper, heading);
     }
     // "Your turn" without the words: a gold ring under the player's feet
     // while they can act, breathing so it draws the eye.
@@ -262,16 +283,34 @@ export function drawCanvas(view: CanvasView) {
         text: total < 240 ? 22 : 25,
       });
     };
-    if (fieldHud)
-      bar(
-        'player',
-        325,
-        shown('player', s.player.life, s.player.maxLife),
-        s.player.maxLife,
-      );
+    // On a small screen each fighter's bars and marks grow together from
+    // just above the marks; an enemy's bar keeps its width so neighbours
+    // don't run into each other.
+    const k = readoutScale();
+    const grow = (from: number, x: number) => {
+      if (k === 1) return;
+      for (const o of view.labels.slice(from) as unknown as {
+        x: number;
+        y: number;
+        scaleX: number;
+        scaleY: number;
+        setScale(x: number, y: number): void;
+      }[]) {
+        o.x = x + (o.x - x) * k;
+        o.y = READOUT_TOP + (o.y - READOUT_TOP) * k;
+        o.setScale(o.scaleX * k, o.scaleY * k);
+      }
+    };
+    const mine = view.labels.length;
+    bar(
+      'player',
+      325,
+      shown('player', s.player.life, s.player.maxLife),
+      s.player.maxLife,
+    );
     // Where the actions float over the field, the player's Qi is a slimmer
     // bar under their Life rather than a figure in a panel.
-    if (fieldHud && floatingUi()) {
+    if (floatingUi()) {
       // Shorter and slimmer than Life, its left end under Life's.
       drawInkBar(view.scene, view.labels, {
         kind: 'qi',
@@ -283,27 +322,23 @@ export function drawCanvas(view: CanvasView) {
         text: 19,
       });
     }
-    if (fieldHud) fieldMarksArt(view, playerMarks(b), 325, MARKS_Y);
-    if (fieldHud && b.shadow && b.shadow.life > 0) {
+    fieldMarksArt(view, playerMarks(b), 325, MARKS_Y);
+    grow(mine, 325);
+    if (b.shadow && b.shadow.life > 0) {
       label(515, BAR_Y + 55, `Shadow ${b.shadow.life} Life`, 22);
     }
     b.enemies.forEach((e, i) => {
-      const x = enemyX(i, b.enemies.length);
-      if (fieldHud)
-        bar(
-          e.id,
-          x,
-          shown(e.id, e.life, e.maxLife),
-          e.maxLife,
-          enemyReach(b.enemies.length) * 2 - 14,
-        );
-      // A name shows over the head of one enemy at most (see `named`);
-      // otherwise they are told apart by how they look.
-      if (e.life > 0 && view.named === e.id)
-        label(x, HOVER_NAME_Y, e.name, 24).setWordWrapWidth(
-          enemyReach(b.enemies.length) * 2,
-        );
-      if (fieldHud && e.life) fieldMarksArt(view, enemyMarks(e), x, MARKS_Y);
+      const x = enemyX(i, b.enemies.length),
+        theirs = view.labels.length;
+      bar(
+        e.id,
+        x,
+        shown(e.id, e.life, e.maxLife),
+        e.maxLife,
+        (enemyReach(b.enemies.length) * 2 - 14) / k,
+      );
+      if (e.life) fieldMarksArt(view, enemyMarks(e), x, MARKS_Y);
+      grow(theirs, x);
       if (e.life)
         intentBadgeArt(view, intentBadge(b.intents[e.id], e), x, INTENT_Y);
       if (b.selectedTarget === e.id && e.life > 0) {

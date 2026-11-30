@@ -122,6 +122,7 @@ export class GamepadInput {
   private pressed = new Set<number>();
   /** Walking keys the pad is holding down. */
   private walking = new Set<Direction>();
+  private directions = new Set<Direction>();
   private held: { direction: Direction; since: number; last: number } | null =
     null;
 
@@ -133,40 +134,51 @@ export class GamepadInput {
 
   /** Call every frame. */
   poll(now: number) {
-    const pad = [...(navigator.getGamepads?.() ?? [])].find(
-      (p) => p?.connected && p.mapping === 'standard',
-    );
+    const pads = navigator.getGamepads?.();
+    let pad: Gamepad | null = null;
+    if (pads) {
+      for (let i = 0; i < pads.length; i++) {
+        const candidate = pads[i];
+        if (candidate?.connected && candidate.mapping === 'standard') {
+          pad = candidate;
+          break;
+        }
+      }
+    }
     if (!pad) {
-      this.release();
+      if (this.walking.size) this.release();
       return;
     }
     const down = (i: number) => !!pad.buttons[i]?.pressed;
     const press = (i: number) => down(i) && !this.pressed.has(i);
     const x = pad.axes[0] ?? 0,
       y = pad.axes[1] ?? 0;
-    const directions = new Set<Direction>();
+    const directions = this.directions;
+    directions.clear();
     if (down(LEFT) || x < -DEAD_ZONE) directions.add('ArrowLeft');
     if (down(RIGHT) || x > DEAD_ZONE) directions.add('ArrowRight');
     if (down(UP) || y < -DEAD_ZONE) directions.add('ArrowUp');
     if (down(DOWN) || y > DEAD_ZONE) directions.add('ArrowDown');
 
-    if (this.roaming()) {
+    const isRoaming = this.roaming();
+    if (isRoaming) {
       this.held = null;
       for (const d of directions)
         if (!this.walking.has(d)) {
           this.walking.add(d);
           key('keydown', d);
         }
-      for (const d of [...this.walking])
+      for (const d of this.walking)
         if (!directions.has(d)) {
           this.walking.delete(d);
           key('keyup', d);
         }
       if (press(A)) key('keydown', 'e');
     } else {
-      this.release();
+      if (this.walking.size) this.release();
       // One direction at a time moves focus, repeating while held.
-      const direction = [...directions][0];
+      const direction = directions.values().next().value as
+        Direction | undefined;
       if (!direction) this.held = null;
       else if (this.held?.direction !== direction) {
         this.held = { direction, since: now, last: now };
@@ -180,19 +192,20 @@ export class GamepadInput {
       }
       if (press(A)) {
         const focused = document.activeElement as HTMLElement | null;
-        if (focused && focusables().includes(focused)) focused.click();
-        else focusables()[0]?.focus();
+        const all = focusables();
+        if (focused && all.includes(focused)) focused.click();
+        else all[0]?.focus();
       }
     }
     if (press(B)) key('keydown', 'Escape');
     if (press(START)) key('keydown', 'o');
-    if (!this.roaming()) {
+    if (!isRoaming) {
       if (press(LB)) key('keydown', 'ArrowLeft');
       if (press(RB)) key('keydown', 'ArrowRight');
     }
-    this.pressed = new Set(
-      pad.buttons.flatMap((b, i) => (b.pressed ? [i] : [])),
-    );
+    this.pressed.clear();
+    for (let i = 0; i < pad.buttons.length; i++)
+      if (pad.buttons[i].pressed) this.pressed.add(i);
   }
 
   /** Lets go of any walking keys the pad holds. */

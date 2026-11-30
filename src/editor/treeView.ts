@@ -1,5 +1,6 @@
 import {
   allocateTreeNode,
+  reachableTreeNodes,
   treeAllocationReason,
 } from '../core/tree/allocation';
 import type { TreeNodeDefinition } from '../content/schema';
@@ -171,11 +172,12 @@ export function mountTreeView(
           x: snap(drag.x + dx / scale),
           y: snap(drag.y + dy / scale),
         };
+        editor.render();
       } else {
         state.view.x = drag.viewX + dx;
         state.view.y = drag.viewY + dy;
+        applyViewportTransform();
       }
-      editor.render();
     },
     { signal },
   );
@@ -242,10 +244,21 @@ export function mountTreeView(
       state.view.x = cx - (cx - state.view.x) * k;
       state.view.y = cy - (cy - state.view.y) * k;
       state.view.scale = next;
-      editor.render();
+      applyViewportTransform();
     },
     { signal, passive: false },
   );
+
+  /** Updates pan/zoom on the SVG viewport group without rebuilding or re-validating. */
+  function applyViewportTransform() {
+    const group = svg.querySelector<SVGGElement>('#tree-viewport');
+    if (group)
+      group.setAttribute(
+        'transform',
+        `translate(${state.view.x} ${state.view.y}) scale(${state.view.scale})`,
+      );
+    else editor.render();
+  }
 
   function render() {
     const { tree, view, mode, selectedNode } = state;
@@ -280,6 +293,8 @@ export function mountTreeView(
         edges += `<line class="${classes}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`;
       }
 
+    const connected =
+      preview && index ? reachableTreeNodes(preview.progress, index) : null;
     const nodes = tree.nodes
       .map((node) => {
         const { x, y } = at(node);
@@ -289,7 +304,12 @@ export function mountTreeView(
             ? 'allocated'
             : node.kind === 'origin'
               ? 'junction'
-              : treeAllocationReason(preview.progress, node.id, index)
+              : treeAllocationReason(
+                    preview.progress,
+                    node.id,
+                    index,
+                    connected ?? undefined,
+                  )
                 ? 'locked'
                 : 'available';
         const classes = [
@@ -307,7 +327,7 @@ export function mountTreeView(
       .join('');
 
     const half = UNIT / 2;
-    svg.innerHTML = `<defs><pattern id="grid" width="${UNIT}" height="${UNIT}" x="${-half}" y="${-half}" patternUnits="userSpaceOnUse"><path class="grid-minor" d="M ${half} 0 V ${UNIT} M 0 ${half} H ${UNIT}"/><path class="grid-major" d="M 0 0 V ${UNIT} M 0 0 H ${UNIT}"/></pattern></defs><g transform="translate(${view.x} ${view.y}) scale(${view.scale})"><rect x="-6000" y="-6000" width="12000" height="12000" fill="url(#grid)"/><circle class="center-mark" r="5"/>${edges}${nodes}</g>`;
+    svg.innerHTML = `<defs><pattern id="grid" width="${UNIT}" height="${UNIT}" x="${-half}" y="${-half}" patternUnits="userSpaceOnUse"><path class="grid-minor" d="M ${half} 0 V ${UNIT} M 0 ${half} H ${UNIT}"/><path class="grid-major" d="M 0 0 V ${UNIT} M 0 0 H ${UNIT}"/></pattern></defs><g id="tree-viewport" transform="translate(${view.x} ${view.y}) scale(${view.scale})"><rect x="-6000" y="-6000" width="12000" height="12000" fill="url(#grid)"/><circle class="center-mark" r="5"/>${edges}${nodes}</g>`;
   }
 
   function fit() {

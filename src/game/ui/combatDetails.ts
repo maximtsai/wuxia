@@ -1,6 +1,11 @@
 import { enemyTypes, type EnemyType } from '../../content/enemies';
-import type { CombatAction } from '../../content/phase2';
-import { actionInfo, slottedBottle, type Session } from '../../core/session';
+import { skills, type CombatAction } from '../../content/phase2';
+import {
+  actionInfo,
+  slottedBottle,
+  type ActionInfo,
+  type Session,
+} from '../../core/session';
 import type { Fighter, Intent } from '../../core/types';
 import { potions } from '../../content/catalog';
 import {
@@ -31,12 +36,18 @@ export function actionDetail(
   s: Session,
   id: CombatAction,
   reason?: string | null,
+  info?: ActionInfo,
 ): CombatDetail {
-  const a = actionInfo(s, id),
+  const a = info ?? actionInfo(s, id),
     bottle =
       id === 'potion0' || id === 'potion1'
         ? slottedBottle(s.player, id === 'potion0' ? 0 : 1)
         : undefined,
+    allQi =
+      id !== 'attack' &&
+      id !== 'potion0' &&
+      id !== 'potion1' &&
+      skills[id].effect === 'manaBomb',
     target =
       a.target === 'self'
         ? 'Self'
@@ -48,7 +59,7 @@ export function actionDetail(
     name: bottle ? potions[bottle.type].name : a.name.replace(/^Slot \d: /, ''),
     effect: a.detail.replace(/ · /g, '. '),
     meta: [
-      id === 'manaBomb'
+      allQi
         ? `All remaining Qi (${s.player.mana})`
         : a.cost
           ? `${a.cost} Qi`

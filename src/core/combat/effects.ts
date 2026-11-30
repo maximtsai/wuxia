@@ -1,0 +1,201 @@
+import { shields, WARD_REDUCTION } from '../../content/catalog';
+import {
+  enemyTypes,
+  type EnemyMove,
+  type EnemyType,
+} from '../../content/enemies';
+import { log } from '../log';
+import { heldWeapon, playerDefense } from '../progression';
+import type { Fighter, Session, Status } from '../types';
+import { STATUS_TURNS, VULNERABLE_FACTOR } from './actions';
+import { recordCombatEvent } from './events';
+import { fighter, nameOf } from './state';
+
+/** Applies a move's persistent self-buff and returns its new stack count. */
+export function applyBuff(
+  e: Fighter,
+  id: string,
+  buff: NonNullable<EnemyMove['buff']>,
+) {
+  e.stacks ??= {};
+  e.buffs ??= {};
+  const stacks = (e.stacks[id] ?? 0) + 1;
+  // A buff that wears off is renewed by every use, even at its cap.
+  e.buffs[id] = { stat: buff.stat, amount: buff.amount, left: buff.turns };
+  if (buff.cap !== undefined && stacks > buff.cap) return stacks - 1;
+  e.stacks[id] = stacks;
+  refreshBuffs(e);
+  return stacks;
+}
+
+/** Sets damage and defense from the base and every buff stack it holds. */
+function refreshBuffs(e: Fighter) {
+  let damage = 0,
+    defense = 0;
+  for (const [id, n] of Object.entries(e.stacks ?? {})) {
+    const buff = e.buffs?.[id];
+    if (!buff || n <= 0) continue;
+    if (buff.stat === 'damage') damage += buff.amount * n;
+    else defense += buff.amount * n;
+  }
+  e.damage = Math.round((e.baseDamage ?? e.damage) * (1 + damage));
+  e.defense = (e.baseDefense ?? e.defense) + defense;
+}
+
+/** Counts down a fighter's buffs that wear off; spent ones drop every stack. */
+export function tickBuffs(s: Session, e: Fighter) {
+  let changed = false;
+  for (const [id, buff] of Object.entries(e.buffs ?? {})) {
+    if (buff.left === undefined || !e.stacks?.[id]) continue;
+    buff.left--;
+    if (buff.left > 0) continue;
+    e.stacks[id] = 0;
+    changed = true;
+    log(s, `${e.name}: ${id} wore off.`);
+  }
+  if (changed) refreshBuffs(e);
+}
+
+export function status(
+  s: Session,
+  id: string,
+  kind: Status['kind'],
+  power: number,
+  turns = STATUS_TURNS,
+) {
+  if (id === 'player' && s.battle!.cleansed > 0) {
+    log(s, `Cleansed: ${kind} has no effect.`);
+    return;
+  }
+  const list = id === 'player' ? s.battle!.statuses : fighter(s, id)!.statuses;
+  const old = list.find((v) => v.kind === kind);
+  if (old) {
+    old.turns = Math.max(old.turns, turns);
+    old.power = power;
+  } else list.push({ kind, turns, power });
+  recordCombatEvent(s.battle!, {
+    type: 'status-applied',
+    targetId: id,
+    status: kind,
+    turns,
+  });
+  log(
+    s,
+    `${nameOf(s, id)}: ${kind} for ${turns} turn${turns === 1 ? '' : 's'}.`,
+  );
+}
+
+export function hit(
+  s: Session,
+  id: string,
+  raw: number,
+  kind: 'physical' | 'magic',
+  shieldBonus = 0,
+  crit = false,
+  warded = false,
+  /** Burn and draught fire: the stated amount, past defense (not shields). */
+  pierce = false,
+  /** Past the target's shield, straight to Life (the Shade's hits). */
+  skipShield = false,
+) {
+  const b = s.battle!,
+    p = s.player,
+    e = fighter(s, id),
+    whole = Math.floor(raw);
+  // Veiled, an enemy is out of reach: attacks miss it (Burn still bites).
+  if (
+    id !== 'player' &&
+    !pierce &&
+    e?.statuses.some((v) => v.kind === 'veiled')
+  ) {
+    recordCombatEvent(b, {
+      type: 'attack-avoided',
+      targetId: id,
+      source: 'veiled',
+    });
+    log(s, `${nameOf(s, id)} is out of reach. The attack misses.`);
+    return false;
+  }
+  let amount: number,
+    shieldAbsorbed = 0;
+  // A shield and the body behind it each have their own defense: the
+  // shield's protects only the shield, the fighter's protects only Life.
+  // Whatever breaks through the shield then meets the fighter's defense.
+  // Only your shields have defense of their own; enemy shields have none.
+  const gear = id === 'player' && p.shield ? shields[p.shield] : undefined,
+    guard =
+      pierce || !gear
+        ? 0
+        : kind === 'physical'
+          ? gear.physicalDefense
+          : gear.qiResistance,
+    own = pierce
+      ? 0
+      : id === 'player'
+        ? playerDefense(p, kind)
+        : kind === 'physical'
+          ? e!.defense
+          : e!.magicDefense,
+    shield = skipShield ? 0 : id === 'player' ? b.playerShield : e!.shield,
+    // A Shieldbreaker's physical hits do more to an enemy's shield; whatever
+    // breaks through goes on at the normal amount.
+    breaker =
+      id !== 'player' && kind === 'physical' && !pierce
+        ? 1 + heldWeapon(p).shieldBreak / 100
+        : 1;
+  let through = whole;
+  if (shield > 0) {
+    const onShield = Math.max(1, whole - guard),
+      againstShield = Math.floor(onShield * breaker),
+      absorbed = Math.min(shield, againstShield),
+      left = Math.max(0, shield - absorbed - shieldBonus);
+    shieldAbsorbed = absorbed;
+    if (id === 'player') b.playerShield = left;
+    else e!.shield = left;
+    through = Math.floor((againstShield - absorbed) / breaker);
+    log(
+      s,
+      `${id === 'player' ? 'Your' : `${nameOf(s, id)}'s`} shield absorbs ${absorbed}${shieldBonus ? ` and takes ${shieldBonus} more` : ''}.`,
+    );
+  }
+  amount = through > 0 ? Math.max(1, through - own) : 0;
+  if (id === 'player' && warded) {
+    const before = amount;
+    amount = Math.ceil(amount * (1 - WARD_REDUCTION));
+    log(s, `Ward blocks ${before - amount}.`);
+  }
+  // Vulnerable: more of whatever got through, after every defense.
+  const exposed = (id === 'player' ? b.statuses : e!.statuses).some(
+    (v) => v.kind === 'vulnerable',
+  );
+  if (exposed && amount > 0) {
+    const before = amount;
+    amount = Math.round(amount * VULNERABLE_FACTOR);
+    log(s, `Vulnerable: ${amount - before} more.`);
+  }
+  if (id === 'player') p.life = Math.max(0, p.life - amount);
+  else {
+    const t: EnemyType | undefined = e!.type ? enemyTypes[e!.type] : undefined;
+    if (t?.revive && e!.life - amount <= 0 && !e!.used?.includes('revive')) {
+      const risen = Math.round(e!.maxLife * t.revive);
+      amount = Math.max(0, e!.life - risen);
+      e!.life = risen;
+      (e!.used ??= []).push('revive');
+      log(s, `${e!.name} falls, then rises again!`);
+    } else e!.life = Math.max(0, e!.life - amount);
+  }
+  recordCombatEvent(b, {
+    type: 'damage',
+    targetId: id,
+    amount,
+    channel: kind === 'magic' ? 'qi' : 'physical',
+    shieldAbsorbed,
+    crit,
+  });
+  const blocked = Math.max(0, whole - amount - shieldAbsorbed);
+  log(
+    s,
+    `${nameOf(s, id)} ${id === 'player' ? 'take' : 'takes'} ${amount} damage${blocked ? ` (${blocked} blocked)` : ''}.`,
+  );
+  return true;
+}

@@ -173,13 +173,19 @@ export const encounters: Record<string, EncounterDefinition> = {
     training: { cost: 10, xp: 20 },
   },
 };
+export const EXPECTED_ACTIVE_SKILLS = 17;
+export const EXPECTED_PASSIVE_SKILLS = 3;
+
 export function validateContent() {
   const issues = validateSkillData(skills);
   if (issues.length)
     throw new Error(
       'Invalid skill content: ' + issues.map((i) => i.message).join('; '),
     );
-  if (activeSkills.length !== 17 || passiveSkills.length !== 3)
+  if (
+    activeSkills.length !== EXPECTED_ACTIVE_SKILLS ||
+    passiveSkills.length !== EXPECTED_PASSIVE_SKILLS
+  )
     throw new Error('Invalid roster');
   // Combat lays out one to three enemies (see game/battleLayout.ts).
   for (const e of Object.values(encounters))

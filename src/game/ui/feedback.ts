@@ -4,6 +4,8 @@
  * over their target when they start, because the panels below are rebuilt on
  * most updates and would cut an animation short.
  */
+import { reducedMotion } from '../characters/HumanoidRig';
+
 export type Tone = 'gain' | 'loss' | 'deny';
 
 const TONE: Record<Tone, string> = {
@@ -13,9 +15,7 @@ const TONE: Record<Tone, string> = {
 };
 /** How long a boss's entrance holds the fight. */
 export const BOSS_BEAT_MS = 1700;
-const reduced = () =>
-  document.documentElement.classList.contains('reduced-motion') ||
-  matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduced = reducedMotion;
 
 /** The first match that is actually on screen, of several selectors. */
 export function visible(...selectors: string[]): HTMLElement | null {
@@ -29,12 +29,19 @@ export function visible(...selectors: string[]): HTMLElement | null {
 
 export class Feedback {
   private layer = document.createElement('div');
+  private timers = new Set<number>();
+  private destroyed = false;
   constructor() {
     this.layer.className = 'fx-layer';
     this.layer.setAttribute('aria-hidden', 'true');
     document.body.append(this.layer);
   }
   destroy() {
+    this.destroyed = true;
+    for (const id of this.timers) window.clearTimeout(id);
+    this.timers.clear();
+    for (const anim of this.layer.getAnimations({ subtree: true }))
+      anim.cancel();
     this.layer.remove();
   }
   private add(className: string, rect: DOMRect | null, html = '') {
@@ -146,10 +153,13 @@ export class Feedback {
     const r = target.getBoundingClientRect(),
       to = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     if (reduced()) {
-      window.setTimeout(() => {
+      const id = window.setTimeout(() => {
+        this.timers.delete(id);
+        if (this.destroyed) return;
         this.glow(target, 'gain');
         landed?.();
       }, delay);
+      this.timers.add(id);
       return;
     }
     const el = this.add('fx-token fx-reward', null, html);

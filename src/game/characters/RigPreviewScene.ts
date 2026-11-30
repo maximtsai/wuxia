@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { HumanoidRig, IN_PLACE_CADENCE, TURN_TIME } from './HumanoidRig';
-import { characterSkins, durationOf, type Motion } from './poses';
-import { isStrike, melee } from './strikes';
+import { characterSkins, durationOf, type Motion } from './poses/stances';
+import { isStrike, melee } from './strikes/timing';
 import { MIN_FRAME_RATE } from '../../core/time';
 import {
   enemyTypes,
@@ -159,9 +159,11 @@ export class RigPreviewScene extends Phaser.Scene {
       let t = 0;
       do {
         const step = Math.min(ms, at * 1000 - t);
-        rig.tick(step);
-        t += Math.max(step, 1);
+        const next = t + Math.max(step, 1);
+        rig.tick(step, next >= at * 1000);
+        t = next;
       } while (t < at * 1000);
+      this.rigs.push(rig);
       const label = gait
         ? `cycle ${((from + i / frames) % 1).toFixed(3)}`
         : `${at.toFixed(3)}s`;
@@ -191,11 +193,16 @@ export class RigPreviewScene extends Phaser.Scene {
       rig.setSkin(skin in characterSkins ? skin : 'warrior');
       rig.place(x, y, 1.2, 1);
       if (during && motions.includes(during)) rig.play(during);
-      for (let t = 0; t < 600; t += 16) rig.tick(16);
+      for (let t = 0; t < 600; t += 16) rig.tick(16, false);
       rig.place(x, y, 1.2, -1);
       const at = (span * i) / (frames - 1);
-      for (let t = 0; t < at * 1000; t += 8)
-        rig.tick(Math.min(8, at * 1000 - t));
+      if (at === 0) rig.tick(0, true);
+      else
+        for (let t = 0; t < at * 1000; t += 8) {
+          const step = Math.min(8, at * 1000 - t);
+          rig.tick(step, t + 8 >= at * 1000);
+        }
+      this.rigs.push(rig);
       this.add.text(x - 186, y - 400, `turn · ${at.toFixed(3)}s`, {
         fontSize: '20px',
         color: '#1a1f24',

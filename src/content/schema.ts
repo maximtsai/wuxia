@@ -132,6 +132,8 @@ export interface TreeIndex {
   nodes: readonly TreeNodeDefinition[];
   byId: Readonly<Record<string, TreeNodeDefinition>>;
   originByClass: Readonly<Record<ClassId, string>>;
+  originIds: readonly string[];
+  bySkill: Readonly<Record<string, TreeNodeDefinition>>;
 }
 
 export interface ContentIssue {
@@ -154,12 +156,20 @@ export const ID_PATTERN = /^[A-Za-z0-9_-]+$/;
 /** Builds lookups for already-validated tree data. */
 export function indexTree(data: TreeData): TreeIndex {
   const byId: Record<string, TreeNodeDefinition> = Object.create(null);
-  for (const node of data.nodes) byId[node.id] = node;
   const originByClass = {} as Record<ClassId, string>;
-  for (const node of data.nodes)
-    if (node.kind === 'origin' && node.origin)
-      originByClass[node.origin] = node.id;
-  return { data, nodes: data.nodes, byId, originByClass };
+  const originIds: string[] = [];
+  const bySkill: Record<string, TreeNodeDefinition> = Object.create(null);
+  for (const node of data.nodes) {
+    byId[node.id] = node;
+    if (node.kind === 'origin') {
+      originIds.push(node.id);
+      if (node.origin) originByClass[node.origin] = node.id;
+    }
+    for (const effect of node.effects)
+      if (effect.type === 'grantSkill' && !bySkill[effect.skill])
+        bySkill[effect.skill] = node;
+  }
+  return { data, nodes: data.nodes, byId, originByClass, originIds, bySkill };
 }
 
 function validateEffect(

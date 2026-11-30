@@ -6,6 +6,7 @@ import { currencyText } from './currency';
 
 import {
   interactables,
+  portals,
   rooms,
   type Interactable,
   FULL_RECOVERY_PRICE,
@@ -103,7 +104,11 @@ export function overworldHud(view: OverworldView): string {
     delivery: w.delivery
       ? t('action.delivery.held')
       : t('action.delivery', { gold: t('gold.amount', { n: DELIVERY_PAY }) }),
-    climb: t(w.cleared.human < 20 ? 'action.climb.sealed' : 'action.climb'),
+    climb: t(
+      w.cleared.human < portals.human.count
+        ? 'action.climb.sealed'
+        : 'action.climb',
+    ),
   };
   const promptLabel = (action: string) =>
     currencyText((actionLabels[action] ?? action).toUpperCase());

@@ -18,6 +18,7 @@ import { portalStage, portals, type PortalId } from '../content/world';
 import {
   act,
   beginBattle,
+  copyPlayer,
   enemyAct,
   newSession,
   slottedBottle,
@@ -26,13 +27,16 @@ import {
 } from '../core/session';
 import {
   addExperience,
-  effectiveSkill,
   allocateNode,
+  effectiveSkill,
   freeSkillPoints,
-  pathTo,
-  techniqueNode,
-  selectClass,
+  giveItem,
   hasSkill,
+  pathTo,
+  selectClass,
+  techniqueNode,
+  wear,
+  worn,
   xpToNext,
 } from '../core/progression';
 import { basicAttack, calculateActionPower } from '../core/combat/actions';
@@ -50,7 +54,6 @@ import {
 } from '../content/catalog';
 import { kinds } from '../content/itemValues.js';
 import { shopStock } from '../core/world';
-import { giveItem, wear, worn } from '../core/progression';
 import { treeIndex } from '../content/tree';
 import type { Player } from '../core/types';
 
@@ -303,7 +306,12 @@ function score(s: Session, id: CombatAction, target: string) {
  * One player turn: a potion or Heal when low, Gather Qi when out of Qi,
  * otherwise whichever usable action hits hardest.
  */
-function playTurn(s: Session, random: () => number, potionBelow: number) {
+function playTurn(
+  s: Session,
+  known: readonly SkillId[],
+  random: () => number,
+  potionBelow: number,
+) {
   const b = s.battle!,
     p = s.player,
     life = p.life / p.maxLife,
@@ -319,12 +327,16 @@ function playTurn(s: Session, random: () => number, potionBelow: number) {
     act(s, 'heal', b.token, random);
     return 'heal';
   }
-  const known = activeSkills.filter((id) => hasSkill(p, id));
-  const options = (['attack', ...known] as CombatAction[])
-    .filter(can)
-    .map((id) => ({ id, power: score(s, id, target) }))
-    .sort((a, c) => c.power - a.power);
-  const best = options[0]?.id ?? 'attack';
+  let best: CombatAction = 'attack';
+  let bestPower = can('attack') ? score(s, 'attack', target) : -1;
+  for (const id of known) {
+    if (!can(id)) continue;
+    const power = score(s, id, target);
+    if (power > bestPower) {
+      bestPower = power;
+      best = id;
+    }
+  }
   if (best === 'attack' && can('charge')) {
     act(s, 'charge', b.token, random);
     return 'charge';
@@ -343,20 +355,33 @@ export function simulate(options: SimOptions): SimResult {
   const level = options.level ?? d.level + 1,
     runs = options.runs ?? 300,
     random = mulberry32(options.seed ?? 1);
+  // Build the character once per row; each run clones the prepared snapshot.
+  const base = simPlayer(stage, classId, level, options.gear !== false);
+  const gear = worn(base.player).map(itemName);
+  const known = activeSkills.filter((id) => hasSkill(base.player, id));
+  const potionBelow = options.potionBelow ?? 0;
   let wins = 0,
     rounds = 0,
     lifeLeft = 0,
-    potions = 0,
-    gear: string[] = [];
+    potions = 0;
   for (let run = 0; run < runs; run++) {
-    const s = simPlayer(stage, classId, level, options.gear !== false);
-    if (!run) gear = worn(s.player).map(itemName);
+    const s: Session = {
+      world: {
+        ...base.world,
+        cleared: { ...base.world.cleared },
+      },
+      player: copyPlayer(base.player),
+      battle: null,
+      levelUp: null,
+      encounterResult: null,
+      position: { ...base.position },
+      log: [],
+    };
     if (!beginBattle(s, stage)) throw new Error(`Could not enter ${stage}`);
     const b = s.battle!;
     for (let step = 0; step < 2000; step++) {
       if (b.turn === 'player') {
-        if (playTurn(s, random, options.potionBelow ?? 0) === 'potion')
-          potions++;
+        if (playTurn(s, known, random, potionBelow) === 'potion') potions++;
       } else if (b.turn === 'enemy' || b.turn === 'shadow') enemyAct(s, random);
       else break;
     }

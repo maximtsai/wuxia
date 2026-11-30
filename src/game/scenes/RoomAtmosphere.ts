@@ -1,8 +1,10 @@
 import type Phaser from 'phaser';
 import { roomArt } from '../../content/roomArt';
 import type { RoomId } from '../../content/world';
-import type { Session } from '../../core/types';
 import { frameSeconds } from '../../core/time';
+import type { Session } from '../../core/types';
+import { reducedMotion } from '../characters/HumanoidRig';
+import { disc } from '../characters/inkShapes';
 
 /** Dust motes hanging in a room's air. */
 const MOTES = 28;
@@ -22,60 +24,89 @@ export class RoomAtmosphere {
   private fire: Phaser.GameObjects.Graphics;
   private dust: Phaser.GameObjects.Graphics;
   private puffs: { x: number; y: number; age: number }[] = [];
+  private drawn = false;
+  private lastFireDepth = -Infinity;
+
   constructor(
     scene: Phaser.Scene,
-    private images: Partial<Record<RoomId, Phaser.GameObjects.Image[]>>,
+    private images: Partial<
+      Record<RoomId, (Phaser.GameObjects.Image | undefined)[]>
+    >,
   ) {
     this.lanterns = scene.add.graphics().setDepth(-0.5);
     this.fire = scene.add.graphics();
-    this.dust = scene.add.graphics();
+    this.dust = scene.add.graphics().setDepth(30);
   }
+
   /** A small puff of dust where a foot lands. */
   puff(x: number, y: number) {
     this.puffs.push({ x, y, age: 0 });
   }
-  update(s: Session, delta: number) {
+
+  private clearAll() {
+    if (!this.drawn) return;
     this.lanterns.clear();
     this.fire.clear();
     this.dust.clear();
+    this.drawn = false;
+  }
+
+  update(s: Session, delta: number) {
     if (!s.player.classId || s.battle) {
-      this.puffs = [];
+      this.puffs.length = 0;
+      this.clearAll();
       return;
     }
     const art = roomArt[s.world.room];
-    if (!art) return;
-    const reduced =
-      document.documentElement.classList.contains('reduced-motion') ||
-      matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!reduced) this.time += frameSeconds(delta);
-    const t = reduced ? 0 : this.time;
-    if (!reduced) this.drawDust(t, frameSeconds(delta));
-    if (!reduced) {
-      for (const [i, light] of (art.lanterns ?? []).entries()) {
-        const flicker = Math.sin(t * 2.4 + i * 2) * Math.sin(t * 0.9 + i);
-        this.lanterns.fillStyle(0xffce80, 0.035 + (flicker + 1) * 0.025);
-        this.lanterns.fillRoundedRect(light.x - 14, light.y - 20, 28, 40, 7);
+    if (!art) {
+      this.clearAll();
+      return;
+    }
+    const reduced = reducedMotion();
+    if (reduced) {
+      this.puffs.length = 0;
+      this.clearAll();
+      for (const [i, prop] of (art.props ?? []).entries()) {
+        const image = this.images[s.world.room]?.[i + 1];
+        if (prop.file === 'dark-rift' && image) {
+          image.setDisplaySize(prop.width, prop.height).setAlpha(1);
+        }
       }
+      return;
+    }
+
+    const dt = frameSeconds(delta);
+    this.time += dt;
+    const t = this.time;
+    this.lanterns.clear();
+    this.fire.clear();
+    this.dust.clear();
+    this.drawn = true;
+
+    this.drawDust(t, dt);
+    for (const [i, light] of (art.lanterns ?? []).entries()) {
+      const flicker = Math.sin(t * 2.4 + i * 2) * Math.sin(t * 0.9 + i);
+      this.lanterns.fillStyle(0xffce80, 0.035 + (flicker + 1) * 0.025);
+      this.lanterns.fillRoundedRect(light.x - 14, light.y - 20, 28, 40, 7);
     }
     for (const [i, prop] of (art.props ?? []).entries()) {
       const image = this.images[s.world.room]?.[i + 1];
       if (prop.file === 'dark-rift' && image) {
-        const pulse = reduced ? 0 : Math.sin(t * 0.85);
+        const pulse = Math.sin(t * 0.85);
         image.setDisplaySize(
           prop.width * (1 + pulse * 0.006),
           prop.height * (1 + pulse * 0.012),
         );
-        image.setAlpha(reduced ? 1 : 0.975 + pulse * 0.025);
+        image.setAlpha(0.975 + pulse * 0.025);
       }
-      if (
-        !reduced &&
-        (prop.file === 'furnace' || prop.file === 'masterwork-forge')
-      ) {
-        this.fire.setDepth(
-          prop.behind
-            ? -0.9
-            : 10 + (prop.sortY ?? prop.y + prop.height / 2) / 1000 + 0.001,
-        );
+      if (prop.file === 'furnace' || prop.file === 'masterwork-forge') {
+        const depth = prop.behind
+          ? -0.9
+          : 10 + (prop.sortY ?? prop.y + prop.height / 2) / 1000 + 0.001;
+        if (depth !== this.lastFireDepth) {
+          this.fire.setDepth(depth);
+          this.lastFireDepth = depth;
+        }
         const bottom = prop.y + prop.height * 0.364;
         for (let flame = -1; flame <= 1; flame++) {
           const x = prop.x + flame * prop.width * 0.077;
@@ -95,31 +126,35 @@ export class RoomAtmosphere {
       }
     }
   }
+
   private drawDust(t: number, dt: number) {
-    // Motes: slow figure-of-eight drift, catching the light now and then.
-    this.dust.setDepth(30);
+    // Motes: slow figure-of-eight drift, drawn as cheap triangles instead of Phaser circles.
     for (let i = 0; i < MOTES; i++) {
       const x = 80 + spread(i, 1) * 1440 + Math.sin(t * 0.11 + i) * 40;
       const y = 120 + spread(i, 2.3) * 400 + Math.sin(t * 0.07 + i * 1.7) * 28;
       const glint = Math.max(0, Math.sin(t * 0.5 + i * 2.1));
       this.dust.fillStyle(0xfff4d6, 0.1 + glint * 0.32);
-      this.dust.fillCircle(x, y, 1.6 + spread(i, 3.7) * 1.4);
+      disc(this.dust, x, y, 1.6 + spread(i, 3.7) * 1.4);
     }
-    // Footstep puffs: two soft rings that spread, rise a little and fade.
-    this.puffs = this.puffs.filter((p) => (p.age += dt) < PUFF_LIFE);
-    for (const p of this.puffs) {
+    if (!this.puffs.length) return;
+    let write = 0;
+    for (let i = 0; i < this.puffs.length; i++) {
+      const p = this.puffs[i];
+      p.age += dt;
+      if (p.age >= PUFF_LIFE) continue;
+      this.puffs[write++] = p;
       const k = p.age / PUFF_LIFE;
       this.dust.fillStyle(0xf1e4c6, 0.5 * (1 - k) ** 1.5);
-      for (const side of [-1, 1])
-        this.dust.fillEllipse(
-          p.x + side * (6 + k * 16),
-          p.y - k * 8,
-          10 + k * 18,
-          5 + k * 8,
-        );
+      const rx = 5 + k * 9,
+        ry = 2.5 + k * 4;
+      disc(this.dust, p.x - (6 + k * 16), p.y - k * 8, rx, ry);
+      disc(this.dust, p.x + (6 + k * 16), p.y - k * 8, rx, ry);
     }
+    this.puffs.length = write;
   }
+
   destroy() {
+    this.puffs.length = 0;
     this.dust.destroy();
     this.lanterns.destroy();
     this.fire.destroy();

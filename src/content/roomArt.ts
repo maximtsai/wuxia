@@ -383,6 +383,10 @@ export const roomArt: Partial<Record<RoomId, RoomArt>> = {
   },
 };
 
+/** Texture key for a room prop; shared props reuse one GPU texture across rooms. */
+export const roomPropKey = (id: RoomId, prop: RoomProp) =>
+  prop.shared ? `room-shared-${prop.file}` : `room-${id}-${prop.file}`;
+
 /** Every image a painted room needs, as [texture key, path under `images/rooms/`]. */
 export function roomArtFiles(id: RoomId): [key: string, path: string][] {
   const art = roomArt[id];
@@ -391,10 +395,10 @@ export function roomArtFiles(id: RoomId): [key: string, path: string][] {
     [`room-${id}-background`, `${id}/background.png`],
     ...(art.props ?? []).map(
       (p) =>
-        [
-          `room-${id}-${p.file}`,
-          `${p.shared ? 'shared' : id}/${p.file}.png`,
-        ] as [string, string],
+        [roomPropKey(id, p), `${p.shared ? 'shared' : id}/${p.file}.png`] as [
+          string,
+          string,
+        ],
     ),
   ];
 }

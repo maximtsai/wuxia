@@ -6,7 +6,13 @@ import {
   intentDetail,
 } from './combatDetails';
 import { sprite } from './atlas';
-import { enemyX, INTENT_Y, MARKS_Y } from '../battleLayout';
+import {
+  enemyX,
+  INTENT_Y,
+  MARKS_Y,
+  READOUT_TOP,
+  readoutScale,
+} from '../battleLayout';
 import {
   enemyMarks,
   INTENT_BADGE_SIZE,
@@ -21,6 +27,7 @@ import { potions } from '../../content/catalog';
 import {
   activeSkills,
   encounters,
+  skills,
   type SkillId,
   type CombatAction,
 } from '../../content/phase2';
@@ -94,7 +101,10 @@ export function combatPanel(view: CombatView): string {
     // detail line on hover, focus or long-press.
     const pips = (left: number, max: number) =>
       `<span class="pips${bottle ? ` potion-pips potion-${bottle.type}` : ''}" aria-hidden="true">${'<i class="on"></i>'.repeat(left)}${'<i></i>'.repeat(Math.max(0, max - left))}</span>`;
-    const cost = id === 'manaBomb' ? p.mana : a.cost;
+    const cost =
+      !potionSlot && id !== 'attack' && skills[id].effect === 'manaBomb'
+        ? p.mana
+        : a.cost;
     // The Qi cost sits as a tag on the button's top-right corner.
     const costTag =
       quick && potionSlot
@@ -114,7 +124,7 @@ export function combatPanel(view: CombatView): string {
     ]
       .filter(Boolean)
       .join(' ');
-    const detail = actionDetail(s, id, shownWhy);
+    const detail = actionDetail(s, id, shownWhy, a);
     const art = bottle
       ? sprite(potionFrames[bottle.type], 'action-icon')
       : sprite(
@@ -198,11 +208,15 @@ export function combatPanel(view: CombatView): string {
       .join(' · ');
   // The canvas draws each fighter's marks (shield, statuses, buffs); these
   // invisible spots over them open the detail box when one is pointed at.
+  // The canvas draws the marks larger on small screens (readoutScale), so
+  // the spots grow the same way about the same point.
+  const k = readoutScale(),
+    top = READOUT_TOP + (MARKS_Y - 18 - READOUT_TOP) * k;
   const spots = (marks: FieldMark[], x: number) =>
     markSpots(marks, x)
       .map(
         ({ mark, left, width }) =>
-          `<span class="mark-spot" role="img" tabindex="0" aria-label="${escapeText(`${mark.name}: ${mark.effect}`)}" style="left:${left / 16}%;width:${width / 16}%;top:${(MARKS_Y - 18) / 9}%" ${detailAttributes({ name: mark.name, effect: mark.effect })}></span>`,
+          `<span class="mark-spot" role="img" tabindex="0" aria-label="${escapeText(`${mark.name}: ${mark.effect}`)}" style="left:${(x + (left - x) * k) / 16}%;width:${(width * k) / 16}%;top:${top / 9}%;height:${(36 * k) / 9}%" ${detailAttributes({ name: mark.name, effect: mark.effect })}></span>`,
       )
       .join('');
   const markLayer = !done

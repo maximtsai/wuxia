@@ -5,8 +5,7 @@
  * that never moves far stays an ordinary click.
  */
 import { itemKind, type ItemId, type ItemKind } from '../../content/catalog';
-
-const DRAG_START = 8;
+import { bindPointerDrag } from './pointerDrag';
 
 /** What was dragged: an item, and whether it was being worn. */
 export interface GearDragSource {
@@ -21,118 +20,51 @@ export function gearDrag(
   drop: (from: GearDragSource, to: GearDropTarget) => void,
   signal: AbortSignal,
 ) {
-  let held: {
-    from: GearDragSource;
-    item: HTMLElement;
-    pointer: number;
-    x: number;
-    y: number;
-  } | null = null;
-  let ghost: HTMLElement | null = null,
-    over: HTMLElement | null = null,
-    swallowClick = false;
-  /** A drop target under the pointer that would do something with `from`. */
-  const targetAt = (x: number, y: number, from: GearDragSource) => {
-    const el = document.elementFromPoint(x, y);
-    const sell = el?.closest<HTMLElement>('[data-gear-sell]');
-    if (sell) return sell;
-    const slot = el?.closest<HTMLElement>('[data-gear-slot]');
-    if (slot)
-      return !from.worn && slot.dataset.gearSlot === itemKind(from.id)
-        ? slot
-        : null;
-    const bag = el?.closest<HTMLElement>('[data-gear-bag-area]');
-    return bag && from.worn ? bag : null;
-  };
-  const end = () => {
-    ghost?.remove();
-    ghost = null;
-    over?.classList.remove('is-drop-target');
-    over = null;
-    held?.item.classList.remove('is-dragging');
-    panel.querySelector('.gear-panel')?.classList.remove('is-dragging');
-    held = null;
-  };
-  panel.addEventListener(
-    'pointerdown',
-    (e) => {
-      if (e.button !== 0) return;
-      const item = (e.target as Element).closest<HTMLElement>(
-        '[data-gear-item]',
-      );
-      if (!item) return;
-      held = {
+  bindPointerDrag<GearDragSource, GearDropTarget>({
+    panel,
+    signal,
+    pick(target) {
+      const item = target.closest<HTMLElement>('[data-gear-item]');
+      if (!item) return null;
+      return {
         from: {
           id: item.dataset.gearItem as ItemId,
           worn: item.dataset.gearSlot !== undefined,
         },
         item,
-        pointer: e.pointerId,
-        x: e.clientX,
-        y: e.clientY,
       };
     },
-    { signal },
-  );
-  window.addEventListener(
-    'pointermove',
-    (e) => {
-      if (!held || e.pointerId !== held.pointer) return;
-      if (!ghost) {
-        if (Math.hypot(e.clientX - held.x, e.clientY - held.y) < DRAG_START)
-          return;
-        ghost = document.createElement('div');
-        ghost.className = 'gear-ghost';
-        ghost.setAttribute('aria-hidden', 'true');
-        ghost.innerHTML =
-          held.item.querySelector('.ui-sprite')?.outerHTML ?? '';
-        document.body.append(ghost);
-        held.item.classList.add('is-dragging');
-        panel.querySelector('.gear-panel')?.classList.add('is-dragging');
-      }
-      e.preventDefault();
-      ghost.style.left = `${e.clientX}px`;
-      ghost.style.top = `${e.clientY}px`;
-      const next = targetAt(e.clientX, e.clientY, held.from);
-      if (next !== over) {
-        over?.classList.remove('is-drop-target');
-        over = next;
-        over?.classList.add('is-drop-target');
-      }
+    createGhost(_from, item) {
+      const ghost = document.createElement('div');
+      ghost.className = 'gear-ghost';
+      ghost.innerHTML = item.querySelector('.ui-sprite')?.outerHTML ?? '';
+      return ghost;
     },
-    { signal, passive: false },
-  );
-  window.addEventListener(
-    'pointerup',
-    (e) => {
-      if (!held || e.pointerId !== held.pointer) return;
-      if (ghost) {
-        // The release ends a drag, not a click on whatever is underneath.
-        swallowClick = true;
-        setTimeout(() => (swallowClick = false));
-        if (over)
-          drop(
-            held.from,
-            over.dataset.gearSell !== undefined
-              ? 'sell'
-              : over.dataset.gearSlot !== undefined
-                ? { slot: over.dataset.gearSlot as ItemKind }
-                : 'bag',
-          );
-      }
-      end();
+    onStart() {
+      panel.querySelector('.gear-panel')?.classList.add('is-dragging');
     },
-    { signal },
-  );
-  window.addEventListener('pointercancel', end, { signal });
-  panel.addEventListener(
-    'click',
-    (e) => {
-      if (!swallowClick) return;
-      swallowClick = false;
-      e.preventDefault();
-      e.stopImmediatePropagation();
+    onEnd() {
+      panel.querySelector('.gear-panel')?.classList.remove('is-dragging');
     },
-    { signal, capture: true },
-  );
+    findTarget(x, y, from) {
+      const el = document.elementFromPoint(x, y);
+      const sell = el?.closest<HTMLElement>('[data-gear-sell]');
+      if (sell) return sell;
+      const slot = el?.closest<HTMLElement>('[data-gear-slot]');
+      if (slot)
+        return !from.worn && slot.dataset.gearSlot === itemKind(from.id)
+          ? slot
+          : null;
+      const bag = el?.closest<HTMLElement>('[data-gear-bag-area]');
+      return bag && from.worn ? bag : null;
+    },
+    readTarget(over) {
+      return over.dataset.gearSell !== undefined
+        ? 'sell'
+        : over.dataset.gearSlot !== undefined
+          ? { slot: over.dataset.gearSlot as ItemKind }
+          : 'bag';
+    },
+    onDrop: drop,
+  });
 }

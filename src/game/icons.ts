@@ -192,7 +192,6 @@ const commandIcons: Record<string, IconKind> = {
   progression: 'character',
   equipment: 'equipment',
   skills: 'tree',
-  'fast-combat': 'fast',
   settings: 'settings',
   pause: 'pause',
   resume: 'play',
@@ -208,10 +207,8 @@ const commandIcons: Record<string, IconKind> = {
   rest: 'mend',
   encounters: 'orb',
   fight: 'blade',
-  'buy-weapon': 'blade',
   buy: 'refill',
   delivery: 'equipment',
-  learn: 'rank',
   'respec-preview': 'return',
   'respec-confirm': 'return',
 };

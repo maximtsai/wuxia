@@ -104,10 +104,18 @@ export function followDeviceMotion(
 }
 
 /** Puts the look-and-feel settings on the page root, where CSS and the rig read them. */
+/** Cached vibration preference so combat impacts do not read localStorage every hit. */
+let cachedVibration = true;
+
+export function vibrationEnabled() {
+  return cachedVibration;
+}
+
 export function applyPreferences(
   preferences: Preferences,
   root: HTMLElement = document.documentElement,
 ) {
+  cachedVibration = preferences.vibration;
   root.dataset.screenShake = String(preferences.screenShake);
   root.dataset.outline = String(preferences.outline);
   root.dataset.uiSize = preferences.uiSize;

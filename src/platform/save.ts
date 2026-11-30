@@ -232,7 +232,7 @@ export function decodeSave(raw: string): Session {
       w.room === 'ending' ||
       w.room === 'rift' ||
       w.cleared.rift > 0) &&
-    w.cleared.human !== 20
+    w.cleared.human !== portals.human.count
   )
     throw new Error('Invalid unlock');
   world.room = w.room;

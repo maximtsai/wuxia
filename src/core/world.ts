@@ -29,7 +29,10 @@ export function travelReason(s: Session, to: string): string | null {
   if (!s.player.classId) return 'Choose a class first';
   if (!Object.values(rooms[s.world.room].exits).includes(to as never))
     return 'No connecting exit';
-  if ((to === 'ending' || to === 'rift') && s.world.cleared.human < 20)
+  if (
+    (to === 'ending' || to === 'rift') &&
+    s.world.cleared.human < portals.human.count
+  )
     return t('action.climb.sealed');
   return null;
 }
@@ -80,7 +83,7 @@ export function campaignReason(s: Session, id: string) {
   if (stage.stage < 1 || stage.stage > portals[stage.portal].count)
     return 'Unknown stage';
   if (s.world.room !== stage.portal) return 'Visit the corresponding portal';
-  if (stage.portal === 'rift' && s.world.cleared.human < 20)
+  if (stage.portal === 'rift' && s.world.cleared.human < portals.human.count)
     return 'Complete the Human Gateway first';
   if (stage.stage > s.world.cleared[stage.portal] + 1)
     return 'Clear the previous stage first';
