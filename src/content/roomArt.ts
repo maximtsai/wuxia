@@ -1,4 +1,9 @@
-import type { ExitDirection, RoomId } from './world';
+import {
+  guardOffDuty,
+  type ExitDirection,
+  type RoomId,
+  type WorldState,
+} from './world';
 
 /**
  * Painted rooms. Adding art for a room is a data change only:
@@ -40,6 +45,8 @@ export interface RoomProp {
    * anvil uses it so the smith, who stands beside it, works over its top.
    */
   sortY?: number;
+  /** Show the prop only while this world condition holds. */
+  when?: (world: WorldState) => boolean;
 }
 export interface RoomArt {
   props?: readonly RoomProp[];
@@ -69,6 +76,14 @@ export const roomArt: Partial<Record<RoomId, RoomArt>> = {
         y: 373,
         width: 282,
         height: 94,
+      },
+      {
+        file: 'monk-mat',
+        x: 1170,
+        y: 487,
+        width: 224,
+        height: 66,
+        behind: true,
       },
     ],
   },
@@ -181,6 +196,15 @@ export const roomArt: Partial<Record<RoomId, RoomArt>> = {
         height: 220,
         behind: true,
       },
+      { file: 'tea-set', x: 1133, y: 370, width: 92, height: 40 },
+      {
+        file: 'guest-teacup',
+        x: 1201,
+        y: 386,
+        width: 29,
+        height: 22,
+        when: guardOffDuty,
+      },
       {
         file: 'hanging-scroll',
         x: 1150,
@@ -197,6 +221,14 @@ export const roomArt: Partial<Record<RoomId, RoomArt>> = {
       { x: 1400, y: 82 },
     ],
     props: [
+      {
+        file: 'hermit-rug',
+        x: 560,
+        y: 745,
+        width: 204,
+        height: 60,
+        behind: true,
+      },
       {
         file: 'kit-bench',
         shared: true,
@@ -337,6 +369,14 @@ export const roomArt: Partial<Record<RoomId, RoomArt>> = {
         width: 520,
         height: 280,
         depicts: 'wards',
+      },
+      {
+        file: 'broom-and-rope',
+        x: 548,
+        y: 447,
+        width: 128,
+        height: 173,
+        flipX: true,
       },
     ],
   },

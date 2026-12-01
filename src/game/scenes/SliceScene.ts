@@ -42,7 +42,11 @@ import { giftPopup } from '../ui/giftPopup';
 import { Hints } from '../ui/hints';
 import { ItemFlights } from '../ui/itemFlights';
 import { levelUpPopup } from '../ui/levelUpPopup';
-import { overworldHud, type OverworldView } from '../ui/overworldHud';
+import {
+  keepCardOnStage,
+  overworldHud,
+  type OverworldView,
+} from '../ui/overworldHud';
 import { SettingsPanel } from '../ui/settingsPanel';
 import type { ShopPrompt } from '../ui/shops';
 import { drawCanvas, syncHoverLabel, type CanvasDecoration } from './canvas';
@@ -732,7 +736,7 @@ export class SliceScene extends Phaser.Scene {
         this.savedSlots(),
         !wasSelecting,
       );
-    else if (!b)
+    else if (!b) {
       this.panel.innerHTML =
         overworldHud(this.overworldView()) +
         (this.gift
@@ -740,7 +744,8 @@ export class SliceScene extends Phaser.Scene {
           : s.levelUp
             ? levelUpPopup(s.levelUp, s.encounterResult)
             : '');
-    else
+      keepCardOnStage(this.panel);
+    } else
       this.panel.innerHTML = combatPanel({
         session: s,
         paused: this.paused,

@@ -201,3 +201,15 @@ export function overworldHud(view: OverworldView): string {
     ${view.session.encounterResult && !view.session.levelUp && !view.menu && !view.paused ? encounterSummary(view.session.encounterResult) : ''}
     <p id="notice" role="status" class="world-notice${service ? ' visually-hidden' : ''}${view.fresh?.notice ? ' fx-enter-down' : ''}">${view.notice === room.landmark ? '' : currencyText(view.notice)}</p>`;
 }
+
+/**
+ * The interaction card hangs above whoever was opened, so a tall card over a
+ * figure near the top of the room would run off the stage; push it down to fit.
+ */
+export function keepCardOnStage(panel: HTMLElement, margin = 6) {
+  const card = panel.querySelector<HTMLElement>('.interact-card');
+  if (!card) return;
+  // The card is lifted by its own height (translate -100%), so its top edge sits there.
+  const top = card.offsetTop - card.offsetHeight;
+  if (top < margin) card.style.top = `${card.offsetHeight + margin}px`;
+}

@@ -799,6 +799,49 @@ Simple MS Paint-like 2D wuxia browser game art: bold dark brown outlines, flat s
 
 Use case: precise-object-edit. Asset type: separate transparent MASTERWORK FORGE sprite for the Dark Rift chamber. The supplied ordinary brick furnace is the EDIT TARGET and exact drawing-style reference. Make a sturdier, heavier counterpart, retaining its simple arched fire opening, short chimney, hood, broad flat footing and bold dark-brown contours. Broaden the masonry body slightly and use a deeper muted warm maroon-brown for the bricks, dark charcoal-brown for the iron hood, and warm stone-grey for a thicker foundation and broad work ledge. Exactly two plain dark iron reinforcing bands on the furnace body are enough to suggest improved equipment. Keep only about eight large brick divisions. The fire consists of exactly three small flat muted orange flame shapes inside a nearly black opening, without light cast onto anything. Frontal slightly elevated game view, with a little top surface visible. Squat sturdy 6:7 portrait silhouette, all chimney, hood, walls, ledge and footing fully intact, small transparent margins. Flat fills, at most one hard-edged darker side face per material, basic broad shapes and very few lines. Preserve the humble Flash-game quality, not a shiny ornate legendary forge. Genuinely alpha-transparent background and spaces around the chimney. No wall, room, floor patch, ground shadow, glow, haze, sparks, smoke, particles, gradients, painterly texture, extra tools, anvils, weapons, carving, ornament, text, symbols, labels, people or UI.
 
+## entry/monk-mat.png
+
+The Meditating Monk's reed mat is based on the ImageGen study in
+`references/art-pass/record-keeper-mat-v1.png`. The monk's shoes are baked
+into the front left of that cutout, displayed at 224×66, centered at
+(1170, 487) under the monk and his writing supplies.
+
+```text
+Make a tightly localized edit to this exact 2D wuxia game prop. Preserve this exact trapezoidal straw mat, its broad tan straw strips, olive cloth border, weight of the near-black warm hand-drawn lines, horizontal axis, stated perspective, and its size and readable proportions. Only add two LITTLE worn dark desaturated indigo and slate monk's cloth slip-on shoes lying neatly side by side on the front LEFT portion of the mat, at about a fifth to a quarter of the way from the left, near the front edge, above the border. The shoes are seen a little from above at the same camera elevation as the mat, as if the tops and openings are visible, and arranged with toes toward viewer. Each shoe is tiny, about 6 to 7 percent of the total width of the mat, so the two together take up 13–15 percent of the mat width and around a third of its height. Use a flat warm off-black outline, 2–3 broad color shapes and at most one subtle sole or cuff band each. Keep the rest of the original mat visually intact. No other objects or any person, keep full exterior real transparent alpha, tightly framed as one game prop.
+```
+
+## advanced/hermit-rug.png
+
+Generated with built-in ImageGen. The transparent cutout is shown at 204×60,
+centered at (560, 745) under the Silk Hermit's hovering pose and shadow.
+
+```text
+Use case: stylized-concept.
+Asset type: one separate transparent alpha floor rug cutout for The Wandering Path, a hand-drawn 2D wuxia game. The rug belongs under the Silk Hermit, a violet-robed cross-legged mystic who levitates in a plain timber forge room. Draw the rug alone. Image 1 is the project's line weight, scale, and shallow top-face reference. Image 2 is the warm timber palette and vanishing direction reference.
+Create a small flat well-worn rectangular meditation rug for one person with mostly matte subdued dusty blue-violet cloth, a restrained double stripe of warm pale flax near the edge, and exactly one very simple broad stepped shape in each of the two visible front corners if needed. The center is plain muted violet-grey, open for a hovering character's shadow. Quiet slightly imperfect dark brown ink contours. Two or three flat tones suffice. Small textile details only in two or three broad forms, ordinary practical cloth, no glow, no calligraphy or fine realistic fiber. No cushion.
+View: match the shallow slightly elevated frontal 2D game floor view in the reference. Screen-space width about three times the visible depth. Front and back edges both very nearly horizontal. The mat sits left of the room's center, so short sides recede slightly toward screen right at their back ends. Show a slight rightward shift of the back edge against the front edge, with the back edge modestly narrower. It should sit flat, never read as a tilted sign or a raised object. Center a single fully visible rug with generous clean alpha around it. No person, floor patch, scene, lettering, backdrop, external shadow, halo, visual checkerboard, tassels, or other props.
+```
+
+## training/broom-and-rope.png
+
+Generated with built-in ImageGen using the existing training posts as a style
+reference. The cutout is mirrored in the room so the broom leans toward the
+left post, whose wrap was recolored in `scripts/build-room-details.mjs`.
+
+```text
+Create a new transparent 2D prop for a wuxia game's Training Yard. The reference shows ONLY the visual style and the shape colors of its wooden training posts. Output just one small composition of a loose, low coil of golden hemp replacement rope and one simple old straw broom leaned diagonally at about 28 degrees off vertical, its straw bristles resting on the ground alongside the coil, near the base of its wooden pole. The coil and broom have a common ground line, with the coil offset to one side so the props each read distinctly. Match the reference's flat, clear hand-inked silhouette, warm charcoal-brown outlines, broad warm tan and medium wood fill shapes, minimal simple bands on the rope and the bristles. Keep earthy modest colors and very simple large details, no dense straw texture. The camera is primarily front facing and sees a little of the tops on ground-level shapes. Keep a transparent margin around the entire prop. True alpha transparency only around the cutout, with no ground shadow, floor, vignette, labels, backdrop, people, or reproductions of the posts.
+```
+
+## upstairs/tea-set.png and upstairs/guest-teacup.png
+
+Generated on one sheet with the lounge table as a style reference and cropped
+into two cutouts. The teapot and first cup stay on the table. The guest cup
+uses the same world condition as the Gate Guard's move upstairs.
+
+```text
+Create a two-cell sprite sheet of new little props for this exact wuxia game table, using the reference ONLY for style, colors and perspective, without drawing any of the table or cushions. On the left half draw one compact round muted celadon green clay teapot with a low lid and plain short curved spout, plus one tiny matching handleless low cup to its right. On the right half draw a second matching handleless low cup on its own, visually the SAME PROPORTIONS and SAME SIZE as the cup alongside the teapot. Leave a broad transparent vertical gutter down the center of the sheet. Tiny props with a small bit of their top visible, with simple warm charcoal outlines, large matte celadon and tea brown fill shapes, a wide top opening at this angle and at most one narrow highlight so they read at game scale. Teapot is roughly twice the cup's height. The two props on the left stand on a common line, compact but without touching. Keep transparent room between the left group and the right cup and broad transparent room around the cells. True alpha transparency outside the pottery, no floor shadow, steam, backdrop, labels, text or ornaments.
+```
+
 ## shared/monster-portal.png
 
 Generated with built-in ImageGen, scaled to 600×720 with alpha, and displayed

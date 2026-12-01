@@ -696,3 +696,40 @@ body.low-life #game::after {
 .reduced-motion .hint-arrow {
   animation: none;
 }
+
+/* ---------- Overworld text: small labels read a size up ---------- */
+.overworld .doorway-plaque {
+  font-size: 15px;
+  max-width: min(230px, 46cqw);
+}
+.overworld .doorway-hint {
+  max-width: min(200px, 46cqw);
+  padding: 5px 9px;
+  font-size: 14px;
+}
+.overworld #interface > .world-notice {
+  font-size: 14px;
+}
+.overworld .context-prompt {
+  font-size: 15px;
+}
+.overworld .interact-card {
+  max-width: 26%;
+  min-width: 220px;
+  font-size: 15px;
+}
+.overworld .interact-card small {
+  font-size: 13px;
+}
+.overworld .player-hud .resource strong {
+  font-size: 14px;
+}
+.overworld .hud-cluster .hud-energy small {
+  font-size: 12px;
+}
+.overworld .hud-cluster .hud-level {
+  font-size: 15px;
+}
+.overworld .empty-slot {
+  font-size: 12px;
+}

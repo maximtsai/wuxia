@@ -6,6 +6,7 @@ import {
   rooms,
   type PortalId,
   type RoomId,
+  type WorldState,
 } from '../../content/world';
 import type { Session } from '../../core/types';
 import { preloadSfx } from '../sfx';
@@ -54,6 +55,7 @@ export class RoomAssets {
   private activeBackdrop: BackdropId | null = null;
   private inBattle = false;
   private showWorld = false;
+  private world: WorldState | null = null;
   private pending = new Map<string, string>();
   private inFlight = new Set<string>();
   private keyRooms = new Map<string, Set<RoomId>>();
@@ -81,6 +83,7 @@ export class RoomAssets {
 
   /** Ensures the current room (or combat backdrop) is loaded and prefetches neighbors. */
   sync(s: Session) {
+    this.world = s.world;
     this.showWorld = !!s.player.classId;
     this.inBattle = !!s.battle;
     if (s.battle) {
@@ -258,10 +261,17 @@ export class RoomAssets {
 
   private syncVisibility() {
     const inRoom = this.showWorld && !this.inBattle;
+    const world = this.world;
     for (const [id, images] of Object.entries(this.roomImages)) {
       if (!images) continue;
       const visible = inRoom && id === this.activeRoom;
-      for (const image of images) image?.setVisible(visible);
+      const props = roomArt[id as RoomId]?.props;
+      images.forEach((image, index) => {
+        const when = props?.[index - 1]?.when;
+        image?.setVisible(
+          visible && (!when || (world !== null && when(world))),
+        );
+      });
     }
     this.battleBackground?.setVisible(this.showWorld && this.inBattle);
   }

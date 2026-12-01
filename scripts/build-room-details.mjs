@@ -88,17 +88,22 @@ drawings.push(
     width: 520,
     height: 280,
     art: [
-      [100, 10],
+      [100, 10, '#d4b37d', '#9d7a4e'],
       [260, -12],
       [420, 10],
     ]
       .map(
-        ([x, y]) => `<g transform="translate(${x} ${y})">
+        ([
+          x,
+          y,
+          wrap = '#c2a276',
+          seams = '#8c704b',
+        ]) => `<g transform="translate(${x} ${y})">
       <path d="m-47 243 94-1 11 12-115 1Z" fill="#785235"/>
       <path d="M-16 58q16-15 32 0v185h-32Z" fill="#b47d46"/>
       <path d="m-51 110 95-1 0 15-95 2Zm22 44 69-1 0 14-69 1Z" fill="#94623a"/>
-      <path d="M-21 88h42v74h-42Z" fill="#c2a276"/>
-      <path d="m-20 97 39 2m-39 8 39 2m-39 8 39 2m-39 8 39 2m-39 8 39 2m-39 8 39 2" fill="none" stroke="#8c704b" stroke-width="3"/>
+      <path d="M-21 88h42v74h-42Z" fill="${wrap}"/>
+      <path d="m-20 97 39 2m-39 8 39 2m-39 8 39 2m-39 8 39 2m-39 8 39 2m-39 8 39 2" fill="none" stroke="${seams}" stroke-width="3"/>
       <path d="m-8 174 0 60m15-63 1 65" stroke="#8b5d35" stroke-width="2"/>
     </g>`,
       )
