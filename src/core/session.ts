@@ -12,6 +12,7 @@ export {
   copyPlayer,
   entryReason,
   beginBattle,
+  nextSeal,
   retryPrepared,
   returnToRoom,
 } from './combat/lifecycle';

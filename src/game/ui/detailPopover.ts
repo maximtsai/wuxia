@@ -6,6 +6,7 @@ import type { Session } from '../../core/session';
 import { enemyX, floatingUi, INTENT_Y } from '../battleLayout';
 import { detailMarkup, intentDetail, type CombatDetail } from './combatDetails';
 import { INTENT_BADGE_SIZE, intentBadge } from './fieldMarks';
+import type { LiveIntent } from '../characters/stage/combatMapper';
 
 const COMBAT_HELP_KEY = 'wandering-path.combat-touch-help';
 
@@ -25,7 +26,10 @@ export class DetailPopover {
   private pressStart = { x: 0, y: 0 };
   private _touchHint = needsCombatHelp();
 
-  constructor(private panel: HTMLElement) {}
+  constructor(
+    private panel: HTMLElement,
+    private onInspect?: (control: HTMLElement | null) => void,
+  ) {}
 
   get touchHint() {
     return this._touchHint;
@@ -88,6 +92,12 @@ export class DetailPopover {
       (e) => {
         if ((e.target as HTMLElement).closest('[data-float-detail]'))
           this.floatDetail(null);
+        if (
+          this.pinnedDetail === false &&
+          (e.target as HTMLElement).closest('.skill-button') &&
+          !(e.relatedTarget as HTMLElement | null)?.closest?.('[data-detail]')
+        )
+          this.showDetail(null);
       },
       opts,
     );
@@ -141,6 +151,7 @@ export class DetailPopover {
   }
 
   clearInlineDetail() {
+    this.onInspect?.(null);
     const detail = this.panel.querySelector('.last-log');
     detail?.classList.remove('showing-detail');
     detail?.replaceChildren();
@@ -150,6 +161,7 @@ export class DetailPopover {
   showDetail(el: HTMLElement | null) {
     // Nothing explains itself under a drag.
     if (document.querySelector('.bottle-ghost, .gear-ghost')) el = null;
+    this.onInspect?.(el);
     // Shop tiles in a scrolling panel use a box on the page itself.
     const float = el?.closest<HTMLElement>('[data-float-detail]') ?? null;
     this.floatDetail(float);
@@ -236,13 +248,15 @@ export class DetailPopover {
     session: Session,
     hoveredId: string | null,
     canvas: HTMLCanvasElement,
+    live?: LiveIntent,
   ) {
+    if (hoveredId) this.onInspect?.(null);
     const line = this.panel.querySelector<HTMLElement>('.last-log'),
       fight = session.battle,
       index = fight?.enemies.findIndex((v) => v.id === hoveredId) ?? -1,
       enemy = fight?.enemies[index];
     if (!line) return;
-    const intent = enemy && fight!.intents[enemy.id];
+    const intent = enemy && (live?.intent ?? fight!.intents[enemy.id]);
     line.innerHTML = intent
       ? detailMarkup(intentDetail(session, enemy!, intent))
       : '';

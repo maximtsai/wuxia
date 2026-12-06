@@ -8,6 +8,13 @@ export const LOGICAL_HEIGHT = 900;
  * (`?rigPreview`) and the game are separate chunks.
  */
 async function firstScene() {
+  // The motion editor saves through the dev server, so builds leave it out.
+  if (
+    import.meta.env.DEV &&
+    new URLSearchParams(location.search).has('motionEditor')
+  )
+    return (await import('../dev/motionEditor/MotionEditorScene'))
+      .MotionEditorScene;
   if (new URLSearchParams(location.search).has('rigPreview'))
     return (await import('./characters/RigPreviewScene')).RigPreviewScene;
   return (await import('./scenes/SliceScene')).SliceScene;

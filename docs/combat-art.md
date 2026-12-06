@@ -24,6 +24,113 @@ Battle labels have dark outlines to stay legible across the palettes.
 The courtyard and cave were generated with built-in ImageGen on 2026-11-19,
 using Entry and the Dark Rift room as style references.
 
+## Side-view shield sprites
+
+Built-in ImageGen produced these combat cutouts. The sprites are 256 pixels
+high with transparent alpha. Both face right in the source and mirror with
+their bearer in combat.
+
+`public/images/combat/shields/wooden-shield-side.png`
+
+```text
+Use case: stylized-concept. Create exactly ONE isolated finished transparent PNG combat sprite for The Wandering Path, an original flat-shaded 2D wuxia side-view browser game. The user’s small crop is a reference for the narrow view of a shield on a side-facing character. The combat screenshot is only a style and scale reference. Draw just the item, upright, centered, entirely visible, tightly proportioned. In this authored side view the fighter faces screen right, so the shield's outward front surface and convex profile point to screen RIGHT. The back rim/thickness is visible as a thin band on the left, and we see only a narrow strip of the front face. Horizontal width should be at most half its full vertical height, including thickness. Draw a convincing solid shallow side view with natural thickness and foreshortening. The upper and lower boundaries should have the mild perspective of looking straight from the side at chest level. Simple confident charcoal ink outline, matte broad flat color shapes, one restrained hard shadow plane, clean readable detail at 55–75 px high. No extra objects, character, background, gradients, reflections, texture grain, glows, white outer halo, labels, grid, arrow, or text. True alpha transparency. Subject: the Wooden Shield, basic plank board combat design with straight tall sides, softened clipped corners and a modest shallow curve in cross section, broad enough to cover the forearm. Use medium warm chestnut wood and a worn dark warm iron edging. Show 2 or 3 clean vertical plank seams or one seam and one broad grain mark, plus 3 or 4 small dark rivets. Show the forward subtle curve in profile without bending the vertical board. Width about 44–46% of height; this is a narrow shield silhouette in side profile. The additional round wooden inventory art is a warm wood and outline reference only, the silhouette for this combat version is the clipped-corner board described above. No center boss on the wooden shield.
+```
+
+`public/images/combat/shields/iron-buckler-side.png`
+
+```text
+Use case: stylized-concept. Create exactly ONE isolated finished transparent PNG combat sprite for The Wandering Path, an original flat-shaded 2D wuxia side-view browser game. The user’s small crop is a reference for the narrow view of a shield on a side-facing character. The combat screenshot is only a style and scale reference. Draw just the item, upright, centered, entirely visible, tightly proportioned. In this authored side view the fighter faces screen right, so the shield's outward front surface and convex profile point to screen RIGHT. The back rim/thickness is visible as a thin band on the left, and we see only a narrow strip of the front face. Horizontal width should be at most half its full vertical height, including thickness. Draw a convincing solid shallow side view with natural thickness and foreshortening. The upper and lower boundaries should have the mild perspective of looking straight from the side at chest level. Simple confident charcoal ink outline, matte broad flat color shapes, one restrained hard shadow plane, clean readable detail at 55–75 px high. No extra objects, character, background, gradients, reflections, texture grain, glows, white outer halo, labels, grid, arrow, or text. True alpha transparency. Subject: the Iron Buckler, a small round iron fist shield. Since the round disk is viewed nearly edge-on, its outline should be a tall narrow oval, slightly domed to screen right, with visible shallow dark steel edge thickness to the left. A single strongly readable simple raised pale iron boss points toward screen right from mid-height, slightly beyond the convex silhouette of the front plate. Matte cool grey iron face, charcoal gray rim, one muted gray-blue highlight plane. Maybe two stout rivets if there is room. Width about 47–50% of height including the projecting boss. Use a single shield in this deeply foreshortened orientation and keep that distinct boss legible in silhouette.
+```
+
+### Heavier ink revision
+
+The built-in ImageGen edit used each original sprite as the edit target and a
+combat screenshot as the ink-weight reference. Both were exported at their
+original dimensions for the existing off-hand rig.
+
+```text
+Use case: precise-object-edit. Image 1 is the edit target, an exact isolated transparent combat sprite for a side-view hand-inked wuxia game. Image 2 is only a reference for the bold dark strokes on the game's timber walls and floor. Output only the edited shield from image 1. Edit only line weight. Redraw every existing hard dark structural outline with much bolder ink, around 2 to 2.5 times as thick, including the entire solid dark outer silhouette line. Aim for a silhouette outline about 4 to 5 percent of the shield's full height and internal dark structural lines about 2.5 to 3.5 percent of full height, so the weight survives hard downscaling to 57–81px high and matches the environmental ink. Keep the strokes dark charcoal approaching near-black, with flat matte fills and legible broad areas of color between the lines. Keep the exact side-on view, steep horizontal foreshortening (width only 30% of the height), screen-right-facing profile, upright axis, recognizable silhouette, existing colors, shading shapes, metals and layout of all existing details. Keep size of forms and outer contour shape. Do not add or rearrange details, do not reorient the shield, do not draw any scenery. Soften only antialiasing at the ink edge. Solid opaque enclosed shield, genuine clean alpha outside the silhouette, with no mist, glow, shadow, light outline, fake checkerboard, text, multiple views or cropping. Use a tall output composition with the whole narrow shield visible.
+
+On this Wooden Shield preserve its straight plank board, dark rim, two iron bands, four existing round rivets, rightward subtle convexity and the warm chestnut palette. Strengthen the outside ink, the two plank seams, edges of both metal bands and the ink around the rivets. Keep the existing simple grain marks with slightly stronger silhouette, no new wood grain.
+
+On this Iron Buckler preserve the thin long steel oval in right-facing silhouette, the existing two round rivets, the left rim band, the same silver-grey raised boss jutting out to the right, and the blue-grey matte face. Thicken the outer perimeter, the dark outline between the rim and the face, the boss ring and edge, and the rivet outlines.
+```
+
+### Simplified shield details
+
+The built-in ImageGen edit used the heavier-ink sprites as targets and the
+courtyard as the style reference. The sprites retain their thick side-view
+silhouettes and original file dimensions.
+
+```text
+Use case: precise-object-edit. The first image is the exact existing transparent shield sprite to edit. The second is only a reference for the flat warm matte fills and simple ink hierarchy of The Wandering Path's courtyard. Output a single transparent PNG of the altered shield. Keep image 1's tall, narrow, right-facing side profile exactly, including its distinctive outer silhouette, near edge-on foreshortening (width roughly 30% of height), upright orientation, proportions and bold, thick, dark outer outline. Edit the interior art only to make it bolder by using fewer and broader flat shapes. Let the dark outer outline remain the strongest mark. Interior seams and divisions should be soft in contrast, with much less detail than in image 1, closer to the softly drawn floor and timber seams of the courtyard. Keep ordinary humble 2D wuxia game art, clean at 60–95 game pixels tall. Use uniform matte fills, transparent alpha all the way around the shield, and an isolated upright composition. No scene, character, external stroke, sheen, gradients, texture, cast shadow, text, or additional items.
+
+Subject: the same clipped-corner Wooden Shield. Use one dark warm charcoal-brown rim as a single uninterrupted flat shape with one plain chestnut plank face. Remove the redundant interior edging lines and all the little wood-grain slashes. On the face, draw only two low-contrast, relatively thin straight brown plank seams and two plain dark umber iron bands. Do not outline the bands separately. Use the four existing rivet positions but depict each rivet as one small flat muted gray-tan dot, without a ring or shine. Keep all the colors dusty and warm, and use one predominant wood tone. No faceted lighting or extra materials.
+
+Subject: the same Iron Buckler with its oval side-on silhouette and low round boss projecting right. Shift the face from cool blue-gray to a warm slate gray, slightly brown-neutral like old matte iron. Keep one plain dark rim and a single broad, low-contrast flat slate face. Remove the diagonal light plane from the main face, the multiple concentric boss rings, and the double/beveled rim lines. Draw the boss as one simple solid shallow dome with only ONE broad, muted warm-gray highlight shape, plainly separated from its mid-tone fill. If keeping the two little original rivet positions, use only small quiet flat dots. No fine engraved details or shiny spots.
+```
+
+### Remaining equipment shields
+
+Built-in ImageGen used each shield's inventory icon for its material and motif.
+The simplified Wooden Shield and Iron Buckler set the combat style. The eight
+cutouts were trimmed and exported with transparent alpha at 256 pixels high.
+
+The following shared prompt was followed by a subject description for each
+shield.
+
+```text
+Use case: stylized-concept. Make one isolated transparent 2D Wuxia game combat equipment sprite for The Wandering Path. Image 1 is the existing inventory icon, used only to identify its material, color and motif. Image 2 shows the game's two approved combat shields. Match their thick warm near-black silhouettes, very simple flat details and near-edge-on orientation. Design exactly one upright shield held by a right-facing fighter. Show the same strongly foreshortened sideways view as the examples, with the convex face turned toward SCREEN RIGHT, narrow width and only a sliver of the front visible, not a head-on icon. Broader at mid-height if the piece is curved. Lines and fills are flat and matte. Use one thick dark outer ink stroke, two to four large contiguous color shapes, and just one simple defining feature. Secondary marks have quiet contrast. Readable as a small 2D game sprite, with no glossy render, bevels, extra decoration, tiny linework, animation, halo, cast shadow, scenery, text, character, hand, or fake alpha. Place the full shield upright in a portrait composition with genuinely transparent room on every side.
+```
+
+`public/images/combat/shields/composite-shield-side.png`
+
+```text
+Subject: Composite Shield. Medium-height laminated board with clipped shoulders and a short angular tapered end. Face is one flat muted storm blue-gray panel, with one simple warm copper-brown binding that is visible mainly along the left back edge. Two plain copper rivet dots only if needed. Keep the width about one third of height including the ink.
+```
+
+`public/images/combat/shields/spirit-ward-side.png`
+
+```text
+Subject: Spirit Ward. Medium-height hexagonal shield with shallow simple clipped corners; the rightward convex face is one muted indigo plane, edged with a single subdued warm gray band. One small muted pale blue diamond in the middle as a simple flat stencil; foreshorten the diamond along with the face. No runes. Total width roughly one third of the height.
+```
+
+`public/images/combat/shields/tower-shield-side.png`
+
+```text
+Subject: Tower Shield. A visibly long, nearly rectangular straight plank mantlet with shallow clipped upper and lower corners. Narrower even than the examples relative to its height, 25 to 27 percent width, tall and substantial. Use flat medium walnut planks, one quiet vertical seam, two unoutlined dark iron reinforcing bands, and one subdued brass stud around the middle. Sturdy thick silhouette, no grain or metal glints.
+```
+
+`public/images/combat/shields/bronze-mirror-side.png`
+
+```text
+Subject: Bronze Mirror. A round bronze disk that becomes a clean narrow vertical oval in this sideways view, with gentle convexity toward the right. Flat warm aged bronze outer body, one lighter amber-bronze central inset, and only one broad diagonal reflection painted in a near-neighbor amber color as a single simple matte plane. No raised boss or rivets. Width about one third its height.
+```
+
+`public/images/combat/shields/mirror-silk-veil-side.png`
+
+```text
+Subject: Mirror-silk Veil. A slender rigid-looking fabric ward on a simple curved oval frame, with a slight soft taper toward the lower end. Main broad fill is a dusty subdued lavender, one smaller pale lilac compressed crescent or folded silk band, and a single pale gray-lilac dot at the upper-middle derived from the icon. Draw the full perimeter with the same thick dark outline as the examples. No loose tassels, shine, magical glow or extra arcs. Width around 30 to 32 percent of its height.
+```
+
+`public/images/combat/shields/iron-shield-side.png`
+
+```text
+Subject: Iron Shield. A sturdy iron heater shield, flat shoulder at top, angled bottom ending in one clear tapered point. Right-facing narrow profile, subtly convex. The face is one matte warm slate gray plane with a simple second darker edge; one low muted circular gray boss foreshortened toward the right, slightly projecting, and two subdued rivet dots maximum. Total width about one third of the height.
+```
+
+`public/images/combat/shields/rift-glass-aegis-side.png`
+
+```text
+Subject: Rift-glass Aegis. An angular narrow kite shield with a slight peak at the top and a long tapered pointed bottom. Use a blackened warm charcoal edge and matte deep dusk-purple glass. One broad muted lavender plane on the narrow face gives a suggestion of an opaque cut facet. Keep its strong pointed outline. No translucent effects, gleam, inner bevel lines or highlights besides that one lavender plane. Width about one third of its height.
+```
+
+`public/images/combat/shields/jade-shield-side.png`
+
+```text
+Subject: Jade Shield. An old round jade disk with a small raised bronze center knob, seen at the same sideways angle as the Iron Buckler. A tall slender oval silhouette, one broad muted jade green face, and one simple restrained ochre-bronze rim. The convex jade and low round ochre boss project slightly to the right. Use at most one plain subdued green shadow shape. No facets, radial shine, carving, or ring around the boss. Total width around one third of height.
+```
+
 ## Moonlit Lotus Causeway Prompt
 
 Generated with built-in ImageGen and exported as 1600×900 WebP.

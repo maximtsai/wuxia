@@ -116,6 +116,7 @@ export function intentDetail(
     rest: 'Takes no action this turn.',
     aim: 'Takes aim. Does nothing else this turn.',
     focus: 'Its next attack is a sure critical hit.',
+    stance: 'Takes a stance. Does nothing else this turn.',
   }[intent.kind];
   // How long a status it applies lasts, as its move sets it.
   const forTurns = (n = STATUS_TURNS) => `for ${n} turn${n === 1 ? '' : 's'}`,
@@ -128,6 +129,7 @@ export function intentDetail(
       weaken: `Applies Weaken ${lasts}: ${Math.round((1 - WEAKEN_FACTOR) * 100)}% less damage dealt.`,
       vulnerable: `Applies Vulnerable ${lasts}: ${Math.round((VULNERABLE_FACTOR - 1) * 100)}% more damage taken.`,
       veiled: `Veils it ${lasts}: attacks against it miss.`,
+      parry: '',
     }[intent.status];
   const extra = [
     kind,
@@ -141,7 +143,11 @@ export function intentDetail(
         ? 'Then fades out of reach: your attacks miss it until its next turn.'
         : `Then fades out of reach ${forTurns(intent.selfStatusTurns)}: your attacks miss it.`
       : '',
+    intent.selfStatus === 'parry'
+      ? `Parries until its next turn: your next physical blow is turned aside and answered with a riposte for ${intent.riposte ?? 0}. Qi attacks get through.`
+      : '',
     intent.throughShield ? 'Slips past your shield, straight to Life.' : '',
+    move?.spendsAnger ? 'Spends all its Anger.' : '',
     intent.finisher
       ? `Deals ${Math.round((intent.finisher - 1) * 100)}% more to a target below half Life.`
       : '',

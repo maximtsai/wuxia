@@ -3,7 +3,7 @@ import { enemyTypes, type EnemyType } from '../../content/enemies';
 import { log } from '../log';
 import type { Session } from '../types';
 import { WEAKEN_FACTOR } from './actions';
-import { applyBuff, hit, status } from './effects';
+import { applyBuff, hit, spendBuff, status } from './effects';
 import { recordCombatEvent } from './events';
 import { chooseIntent, motionForKind } from './intents';
 import {
@@ -79,6 +79,7 @@ export function enemyAct(s: Session, random: () => number = Math.random) {
         actionId: intent.name,
         targetIds: [intent.target],
         motion: move?.motion ?? motionForKind[intent.kind],
+        intent,
         ...(intent.shieldBreak &&
           intent.target === 'player' &&
           b.playerShield > 0 && { shieldBreak: true }),
@@ -117,6 +118,8 @@ export function enemyAct(s: Session, random: () => number = Math.random) {
       log(s, `${e.name} catches its breath.`);
     } else if (intent.kind === 'aim') {
       log(s, `${e.name} takes aim.`);
+    } else if (intent.kind === 'stance') {
+      log(s, `${e.name} settles into its stance.`);
     } else if (intent.kind === 'focus') {
       e.focused = true;
       log(s, `${e.name} steadies: its next attack is a sure critical hit.`);
@@ -161,10 +164,19 @@ export function enemyAct(s: Session, random: () => number = Math.random) {
       }
       if (intent.status && alive(s, intent.target))
         status(s, intent.target, intent.status, 0, intent.statusTurns);
+      // The smash vents its anger: it starts riling up from nothing again.
+      if (move?.spendsAnger && spendBuff(e, 'Anger'))
+        log(s, `${e.name} spends its anger.`);
     }
     // Taking aim leaves the marksman open until he fires.
     if (intent.selfStatus && e.life > 0)
-      status(s, e.id, intent.selfStatus, 0, intent.selfStatusTurns);
+      status(
+        s,
+        e.id,
+        intent.selfStatus,
+        intent.riposte ?? 0,
+        intent.selfStatusTurns,
+      );
     if (move?.selfShield && e.maxShield > 0) {
       e.shield = Math.min(
         e.maxShield,

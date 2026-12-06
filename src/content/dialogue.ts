@@ -1,8 +1,10 @@
 import {
   betReady,
+  CAPTAIN_SEAL,
   ERRAND_FROM_SEALS,
   guardOffDuty,
   portals,
+  sealRecordReady,
   teaPrice,
   type WorldState,
 } from './world';
@@ -31,9 +33,8 @@ export interface Talk {
 export interface TalkChoice {
   label: string;
   /**
-   * A scene command to run on choosing this. One that opens a screen
-   * (`progression`) closes the talk; `errand` and `tea` leave the answer
-   * showing. `gift` ends a talk: the Resting Swordsman hands over his sword.
+   * A scene command to run on choosing this. `errand` and `tea` leave the
+   * answer showing. `gift` ends a talk and hands over the Swordsman's sword.
    */
   effect?: TalkEffect;
   /** What the speaker says in answer; the talk ends here when omitted. */
@@ -47,7 +48,7 @@ export interface TalkChoice {
  */
 /** Scene commands a choice may run. Add one here as quests need it. */
 export type TalkEffect =
-  'progression' | 'delivery' | 'errand' | 'tea' | 'gift' | 'watch';
+  'delivery' | 'errand' | 'tea' | 'gift' | 'watch' | 'accept-seal-record';
 
 /** What a speaker may take into account about the player. */
 export interface TalkContext {
@@ -83,7 +84,7 @@ export const gateGuardLines: readonly Talk[] = [
     'Don’t get comfortable, though. The gates only get tougher from here on.',
   ),
   say(
-    'An Iron Disciple is next. Slow, but blows glance off him, and he hardens further as the fight goes on.',
+    'An Iron Disciple is next. He’s slow but blows glance off him. He hardens as the fight goes on.',
     'Armour that turns a blade rarely stops Qi. And a fight that gets harder is best ended early.',
   ),
   say(
@@ -107,8 +108,8 @@ export const gateGuardLines: readonly Talk[] = [
     'Walk in hurt and you hand the fight to whoever was waiting for it. Keep your Life up.',
   ),
   say(
-    'An Assassin. First a light touch to mark you, then the cut that counts.',
-    'A hit that barely hurts is often setting up one that does. Be ready for what follows.',
+    'A Fencer. Every few moves he waits on guard, and whatever you swing into it comes back at you.',
+    'When he’s waiting to parry, hit him with Qi.',
   ),
   say(
     'The Dancer guards the halfway seal. Every dance makes her flurries hit harder.',
@@ -116,7 +117,6 @@ export const gateGuardLines: readonly Talk[] = [
   ),
   say(
     'A Guardsman who raises his shield over the Marksman behind him. While that one takes aim, he’s open.',
-    'Whoever needs time to get ready is weakest while getting ready. Don’t wait for them to finish.',
   ),
   say(
     'An Iron Disciple with a Herbalist behind him. Hard to dent and quick to mend.',
@@ -132,7 +132,7 @@ export const gateGuardLines: readonly Talk[] = [
   ),
   say(
     'The Iron Abbot. Blades barely mark him, so you’ll want Qi.',
-    'But his temple bell seals your techniques for a while. He rings it, strikes three times, then rings it again.',
+    'But his temple bell seals your techniques for a while. He rings it and strikes three times. Then he rings it again.',
   ),
   say(
     'The Duelist. One cut, then two, then three. Then he has to breathe.',
@@ -169,7 +169,7 @@ export const gateGuardLines: readonly Talk[] = [
  * first return; the third leads to "I'll be telling that one for years".
  */
 export const gateGuardReactions: Readonly<Record<number, string>> = {
-  5: 'You beat the Captain. He trained me, and I never once got past that shield.',
+  [CAPTAIN_SEAL]: 'You got past his shield. I’ll put that in the record.',
   10: 'Half the seals. I stopped working out what to tell the Keeper some time ago.',
   15: 'The Iron Abbot as well. I’ve started telling the other guards about you.',
 };
@@ -185,6 +185,16 @@ const guardVisit = say(
   guardVisitAgain = say(
     'Have a cup with us. After twenty seals, you’ve earned the rest more than I have.',
   );
+
+const sealRecordOffer = (usual: Talk): Talk => ({
+  lines: [
+    'I’ve written up the bouts since the Captain fell. Can you take this roll to the Library?',
+  ],
+  choices: [
+    { label: 'Take the seal record', effect: 'accept-seal-record' },
+    { label: 'Something else', then: usual },
+  ],
+});
 /**
  * The guard's errand (core/world.ts `errand`): once half the seals are
  * broken he asks the player to carry a letter to the Tea Lady. Declining
@@ -215,7 +225,7 @@ const errandAnswer: Talk = {
 };
 const errandLetter: Talk = {
   lines: [
-    'From the gate? Nine years at that post and he’s never once come up for tea.',
+    'A letter from the gate. Nine years at that post and he’s never once come up for tea.',
     'Tell him the answer is yes. And that he might have asked in person.',
   ],
   effect: 'errand',
@@ -312,8 +322,7 @@ function teaLady(w: WorldState, gold: number): Talk {
  * the game: potions are drunk in battle and a second slot can be filled;
  * a skill point with each new level, spent from the menu; 10 Energy for each
  * gate fight, restored by food or the Keeper; the intent plaque over each
- * enemy; a second skill point every fifth level, and the Mentor's refund,
- * which costs gold.
+ * enemy and a second skill point every fifth level.
  */
 export const swordsmanLines: readonly Talk[] = [
   say(
@@ -334,7 +343,7 @@ export const swordsmanLines: readonly Talk[] = [
   ),
   say(
     'Level five. I did not expect that. You get a second skill point at every fifth level.',
-    'If you regret a choice, the Mentor above the Armoury can redo your training for gold.',
+    'Pick a technique you’ll use in the next fight.',
   ),
   say(
     'You are still alive. Most novices are not by now.',
@@ -380,11 +389,9 @@ const swordsmanTen = say(
  * At level 1, asked again, he looks at what the player carries: one potion
  * slot filled, or both.
  */
-const swordsmanOnePotion = say(
-    'If you’re intent on staying alive, I would suggest bringing a second potion.',
-  ),
+const swordsmanOnePotion = say('Bring a second draught. You’ll want it.'),
   swordsmanStocked = say(
-    'Your potions get refilled by the alchemists each time you finish a fight.',
+    'Bottles refill when you leave a gate fight.',
     'No point hoarding them.',
   );
 
@@ -622,7 +629,7 @@ const betAnswers: Readonly<Record<string, readonly [who: string, Talk]>> = {
     'tea-lady',
     {
       ...say(
-        'The Mentor? Six cups a day. He just never sits down to drink them.',
+        'The Mentor has six cups a day. He just never sits down to drink them.',
         'Tell those two the pot is always on, if they ever get an hour off.',
       ),
       effect: 'watch',
@@ -632,7 +639,7 @@ const betAnswers: Readonly<Record<string, readonly [who: string, Talk]>> = {
     'mentor',
     {
       ...say(
-        'Whether I ever lost? I lost my first forty bouts. Every one.',
+        'I lost my first forty bouts. Every one.',
         'That is how I learned what to teach. Tell the guards to practise more and bet less.',
       ),
       effect: 'watch',
@@ -662,31 +669,20 @@ export const talks: Record<
               'The Gate Guard keeps telling me you won’t be back. He’s been wrong so far.',
             )
           : say('Rest here whenever you need to. The map shows every room.'),
-  mentor: () => ({
-    lines: [
-      'Second thoughts about your training? For a fee I can undo it, and you start over.',
-    ],
-    choices: [
-      { label: 'Rethink my training', effect: 'progression' },
-      {
-        label: 'Not now',
-        then: say('Come back whenever you change your mind.'),
-      },
-    ],
-  }),
+  mentor: () => say('If you’re looking for the Tea Lady, she’s by the table.'),
   guards: (w) => templeGuards(w),
   'gate-guard': (w) => {
     const usual =
         gateGuardLines[Math.min(w.cleared.human, gateGuardLines.length - 1)],
       reaction = gateGuardReactions[w.cleared.human],
       hint = reaction ? say(reaction, ...usual.lines) : usual;
-    return w.errand === 'answered'
-      ? errandAnswer
-      : w.errand === 'flask'
-        ? errandFlask(w)
-        : w.errand === 'none' && w.cleared.human >= ERRAND_FROM_SEALS
-          ? errandOffer(hint)
-          : hint;
+    if (w.errand === 'answered') return errandAnswer;
+    if (w.errand === 'flask') return errandFlask(w);
+    const talk =
+      w.errand === 'none' && w.cleared.human >= ERRAND_FROM_SEALS
+        ? errandOffer(hint)
+        : hint;
+    return sealRecordReady(w) ? sealRecordOffer(talk) : talk;
   },
   // Left before the end, he says it all again: the sword changes hands on
   // the last line.
@@ -711,8 +707,10 @@ export const talks: Record<
             ],
   'tea-lady': (w, { gold = 0 } = {}) => teaLady(w, gold),
   // Off duty in the Mentor's Loft, once every seal is broken (`guardOffDuty`).
-  'guard-visit': (_w, { heard = 0 } = {}) =>
-    heard > 0 ? guardVisitAgain : guardVisit,
+  'guard-visit': (w, { heard = 0 } = {}) => {
+    const usual = heard > 0 ? guardVisitAgain : guardVisit;
+    return sealRecordReady(w) ? sealRecordOffer(usual) : usual;
+  },
 };
 
 // Asked to settle a bet, the one who knows answers that first, once.

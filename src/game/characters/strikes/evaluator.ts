@@ -2,6 +2,7 @@ import { angleDelta, clamp01, rise, smooth } from '../kinematics';
 import {
   blow,
   fractionKeys,
+  loadKeys,
   type Blow,
   type Channels,
   type Delta,
@@ -12,9 +13,11 @@ import {
   contactTimes,
   fixedDuration,
   isStrike,
+  loadTiming,
   strikeTiming,
   type GestureMotion,
   type KeyedMotion,
+  type MotionData,
   type StrikeMotion,
   type TravelMotion,
 } from './timing';
@@ -48,8 +51,9 @@ function strikeKeys(motion: StrikeMotion, hits: number): readonly Key[] {
   const keys: Key[] = [[0, {}]];
   const gathers =
       motion === 'bolt' || motion === 'burst' || motion === 'shatter',
-    tell: Delta = motion === 'chop' || motion === 'fire' ? { glint: 1 } : {},
-    hold = motion === 'shatter' ? 0.35 : motion === 'chop' ? 0.3 : 0.18;
+    heavy = motion === 'chop' || motion === 'uppercut',
+    tell: Delta = heavy || motion === 'fire' ? { glint: 1 } : {},
+    hold = motion === 'shatter' ? 0.35 : heavy ? 0.3 : 0.18;
   let previous: Blow | undefined;
   contacts.forEach((c, k) => {
     const b = blow(motion, k, previous);
@@ -84,29 +88,35 @@ function strikeKeys(motion: StrikeMotion, hits: number): readonly Key[] {
   return keys;
 }
 
-const scaledFractionKeys: Record<TravelMotion | GestureMotion, readonly Key[]> =
-  {
-    dash: fractionKeys.dash.map(([t, d, e]): Key => [
-      t * fixedDuration.dash,
+/** Travel and gesture keys in seconds. */
+const scaledFractionKeys = {} as Record<
+  TravelMotion | GestureMotion,
+  readonly Key[]
+>;
+
+/**
+ * Rebuilds every keyed motion from `data` without a reload: the motion
+ * editor calls it with its edits, and figures pick them up on their next tick.
+ */
+export function loadMotions(data: MotionData) {
+  loadTiming(data);
+  loadKeys(data);
+  strikeKeyCache.clear();
+  scaleKeys();
+}
+
+function scaleKeys() {
+  for (const [motion, list] of Object.entries(fractionKeys) as [
+    TravelMotion | GestureMotion,
+    Key[],
+  ][])
+    scaledFractionKeys[motion] = list.map(([t, d, e]): Key => [
+      t * fixedDuration[motion],
       d,
       e,
-    ]),
-    retreat: fractionKeys.retreat.map(([t, d, e]): Key => [
-      t * fixedDuration.retreat,
-      d,
-      e,
-    ]),
-    salute: fractionKeys.salute.map(([t, d, e]): Key => [
-      t * fixedDuration.salute,
-      d,
-      e,
-    ]),
-    purchase: fractionKeys.purchase.map(([t, d, e]): Key => [
-      t * fixedDuration.purchase,
-      d,
-      e,
-    ]),
-  };
+    ]);
+}
+scaleKeys();
 
 export type PoseLike = {
   x: number;

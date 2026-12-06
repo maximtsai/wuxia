@@ -24,9 +24,9 @@ workshop, editor) is listed in [docs/tools.md](docs/tools.md).
 Choose a class and travel up to Provision Hall, then left to Human Gateway.
 Open **Encounters / Training** at a portal or in the Training Yard. You earn your
 first Skill Point at level 2. Open **Skill Tree** from the glowing HUD portrait or the ☰ menu
-to unlock connected nodes and techniques. Stats grow automatically as you level
-up. **Character** shows your stats and offers a respec preview at the upstairs
-Mentor. Choose a target and use a learned action. Basic Attack restores 10
+to unlock connected nodes and techniques. Skill Point spending is permanent.
+Stats grow automatically as you level up. **Character** shows your stats.
+Choose a target and use a learned action. Basic Attack restores 10
 Qi after resolving. Tab/Enter activates controls, keys 1–9 select skills, and
 Escape closes menus or pauses. E interacts with a nearby object; otherwise it
 enters a nearby doorway when its approach hint appears, if unlocked.
@@ -56,8 +56,8 @@ Entry and the optional Dark Rift; Monster has 10 optional stages and Rift has 5.
 Journey tracks clears and deliveries. Clicking a room service approaches it.
 
 The Keeper at Entry fully restores Life and Qi for 5 gold, with the fee
-waived if you have less. The meditating monk only saves progress. The upstairs Mentor handles
-respecs. Weapon shops occupy the merchant, advanced, and Rift rooms. Take merchant
+waived if you have less. The meditating monk only saves progress.
+Weapon shops occupy the merchant, advanced, and Rift rooms. Take merchant
 parcels to the Library for 35 gold each. Saves include room, campaign, delivery
 and shared-tree progress.
 

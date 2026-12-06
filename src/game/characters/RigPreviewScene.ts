@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { HumanoidRig, IN_PLACE_CADENCE, TURN_TIME } from './HumanoidRig';
 import { characterSkins, durationOf, type Motion } from './poses/stances';
+import { preloadShieldSprites } from './rig/shieldSprites';
 import { isStrike, melee } from './strikes/timing';
 import { MIN_FRAME_RATE } from '../../core/time';
 import {
@@ -16,7 +17,11 @@ const motions: Motion[] = [
   'run',
   'attack',
   'thrust',
+  'jab',
+  'smack',
+  'slice',
   'chop',
+  'uppercut',
   'throw',
   'bolt',
   'burst',
@@ -39,12 +44,18 @@ import { classes, type ClassId } from '../../content/phase2';
 /** Art/animation review page: /?rigPreview=1. No game progress is loaded or saved. */
 export class RigPreviewScene extends Phaser.Scene {
   private rigs: HumanoidRig[] = [];
+  /** Set by the contact sheets, whose figures must not go on moving. */
+  private frozen = false;
   private motion: Motion = 'idle';
   private back = false;
   private hits = 1;
   private dash = false;
   constructor() {
     super('RigPreview');
+  }
+
+  preload() {
+    preloadShieldSprites(this);
   }
 
   create() {
@@ -113,9 +124,10 @@ export class RigPreviewScene extends Phaser.Scene {
   }
   /**
    * Contact sheet: `?rigPreview=1&sheet=chop&hits=2&dash=1` lays one motion out
-   * at twelve evenly spaced moments, frozen, for reviewing every key pose.
+   * at eight evenly spaced moments, frozen, for reviewing every key pose.
    */
   private sheet(motion: Motion) {
+    this.frozen = true;
     const params = new URLSearchParams(location.search);
     const hits = Number(params.get('hits') ?? 1) || 1,
       dash = params.has('dash');
@@ -131,6 +143,12 @@ export class RigPreviewScene extends Phaser.Scene {
     const from = Number(params.get('from')) || 0,
       span = Number(params.get('span')) || length - from,
       skin = (params.get('skin') ?? 'warrior') as ClassId;
+    // `&look=<enemy type id>` dresses the figure as that enemy and lets it
+    // settle into its own stance first, so the sheet shows the blow as it
+    // is made in a fight.
+    const type = (enemyTypes as Record<string, EnemyType>)[
+      params.get('look') ?? ''
+    ];
     for (let i = 0; i < frames; i++) {
       const x = 200 + (i % 4) * 400,
         y = i < 4 ? 420 : 870;
@@ -139,6 +157,10 @@ export class RigPreviewScene extends Phaser.Scene {
       const rig = new HumanoidRig(this);
       rig.setSkin(skin in characterSkins ? skin : 'warrior');
       rig.place(x - 70, y, 1.2, 1);
+      if (type?.look) {
+        rig.setLook(type.look);
+        for (let k = 0; k < 40; k++) rig.tick(16, false);
+      }
       if (isStrike(motion))
         rig.perform(motion, {
           hits,
@@ -179,6 +201,7 @@ export class RigPreviewScene extends Phaser.Scene {
    * motion) to turn mid-stride and `&skin=` for a class.
    */
   private turnSheet() {
+    this.frozen = true;
     const params = new URLSearchParams(location.search);
     const during = params.get('while') as Motion | null,
       skin = (params.get('skin') ?? 'warrior') as ClassId,
@@ -262,6 +285,8 @@ export class RigPreviewScene extends Phaser.Scene {
     });
   }
   update(_time: number, delta: number) {
+    // A contact sheet's figures stay at the moments they were stepped to.
+    if (this.frozen) return;
     this.rigs.forEach((r) => r.tick(delta));
   }
 }

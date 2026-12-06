@@ -4,8 +4,10 @@ import {
   newWorld,
   errandSteps,
   watchSteps,
+  trackedErrands,
   type Watch,
   ERRAND_FROM_SEALS,
+  SEAL_RECORD_FROM,
   type WorldState,
 } from '../content/world';
 import {
@@ -248,6 +250,13 @@ export function decodeSave(raw: string): Session {
     ? (w.watch as Watch)
     : 'none';
   world.endingSeen = w.endingSeen;
+  if (
+    world.cleared.human >= SEAL_RECORD_FROM &&
+    (w.sealRecord === 'carrying' || w.sealRecord === 'filed')
+  )
+    world.sealRecord = w.sealRecord;
+  const trackedErrand = trackedErrands.find((id) => id === w.trackedErrand);
+  if (trackedErrand) world.trackedErrand = trackedErrand;
   return {
     ...newSession(),
     world,

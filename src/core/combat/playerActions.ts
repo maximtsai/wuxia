@@ -73,7 +73,7 @@ export function actionInfo(s: Session, id: CombatAction): ActionInfo {
     name: d.name,
     detail:
       `${d.description}${d.percent !== undefined ? ` Deals ${d.percent}% of ${d.effect === 'avenger' ? 'your missing Life' : "the target's current Life"}.` : ''}${d.noCrit ? ' Cannot critically strike.' : ''}${d.hits ? ` Power ${Math.floor(power)} per hit before defense and critical.` : ''}${d.effect === 'heal' ? ` Restores ${healAmount(s.player, d)} Life.` : ''}${d.effect === 'charge' ? ` Restores ${d.power} Qi.` : ''}`.trim(),
-    cost: d.cost,
+    cost: d.effect === 'manaBomb' ? s.player.mana : d.cost,
     target: d.target,
     uses:
       d.uses === undefined

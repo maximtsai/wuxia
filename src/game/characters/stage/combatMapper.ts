@@ -1,8 +1,9 @@
-import { potions } from '../../../content/catalog';
+import { potions, type ShieldId } from '../../../content/catalog';
 import { skills, type SkillId } from '../../../content/phase2';
 import type { CombatEvent } from '../../../core/combat/events';
 import { slottedBottle } from '../../../core/session';
-import type { Battle, Player } from '../../../core/types';
+import type { Battle, Intent, Player } from '../../../core/types';
+import type { MaterialBlockSound } from '../../sfx';
 import type { Aura, BurstKind } from '../BuffEffects';
 import type { Motion } from '../poses/stances';
 
@@ -10,6 +11,11 @@ export type Impact = Extract<
   CombatEvent,
   { type: 'damage' | 'attack-avoided' }
 >;
+
+export interface LiveIntent {
+  intent: Intent;
+  remaining: number;
+}
 
 /** Combat moments that make a sound; see src/game/sfx.ts for the files. */
 export type CombatCue =
@@ -19,6 +25,7 @@ export type CombatCue =
   | 'hit-heavy'
   | 'qi-hit'
   | 'block'
+  | MaterialBlockSound
   | 'dodge'
   | 'status'
   | 'heal'
@@ -78,11 +85,27 @@ export function motionFor(actionId: string): Motion {
   return actionId.toLowerCase().includes('guard') ? 'guard' : 'attack';
 }
 
-/** A blow the shield took whole is a block; qi lands as qi; big hits land heavy. */
+const guardSounds: Partial<
+  Record<ShieldId | 'tower' | 'round', MaterialBlockSound>
+> = {
+  woodenShield: 'block-wood',
+  towerShield: 'block-wood',
+  tower: 'block-wood',
+  buckler: 'block-iron',
+  compositeShield: 'block-iron',
+  ironShield: 'block-iron',
+  bronzeMirror: 'block-iron',
+  jadeShield: 'block-stone',
+  riftAegis: 'block-stone',
+};
+
+/** A blow the shield took whole sounds like the shield it struck. */
 export function impactCue(
   event: Extract<Impact, { type: 'damage' }>,
+  shield?: ShieldId | 'tower' | 'round' | null,
 ): CombatCue {
-  if (event.amount <= 0 && event.shieldAbsorbed > 0) return 'block';
+  if (event.amount <= 0 && event.shieldAbsorbed > 0)
+    return (shield && guardSounds[shield]) || 'block';
   if (event.channel === 'qi') return 'qi-hit';
   return event.amount >= HEAVY_HIT ? 'hit-heavy' : 'hit';
 }
@@ -98,7 +121,8 @@ const ENEMY_ACTION_BURSTS: Record<string, BurstKind> = {
   'Iron shirt': 'ironShirt',
   'Quickening dance': 'dance',
   'Void blessing': 'blessing',
-  Enrage: 'enrage',
+  // The smash vents the Ogre's anger in a burst of steam at impact.
+  'Ground smash': 'enrage',
   'Second wind': 'secondWind',
   'Steady breath': 'steady',
   'Still water': 'stillWater',
@@ -165,7 +189,8 @@ export function collectAuras(
           kind: 'blessing',
           strength: Math.max(0.2, (e.buffs?.['Void blessing']?.left ?? 2) / 2),
         });
-      if (stacks['Enrage']) list.push({ kind: 'enrage' });
+      if (stacks['Anger'])
+        list.push({ kind: 'enrage', stacks: stacks['Anger'] });
       if (stacks['Second wind'])
         list.push({
           kind: 'secondWind',

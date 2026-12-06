@@ -8,7 +8,12 @@ import type { ItemId } from '../../content/catalog';
 import { encounters, type CombatAction } from '../../content/phase2';
 import { dispatchCombatCommand } from '../../core/combat/commands';
 import { bossOf } from '../../core/preview';
-import { beginBattle, returnToRoom, type Session } from '../../core/session';
+import {
+  beginBattle,
+  nextSeal,
+  returnToRoom,
+  type Session,
+} from '../../core/session';
 import { frameSeconds } from '../../core/time';
 import { save, type StoragePort } from '../../platform/save';
 import { t } from '../../text';
@@ -76,10 +81,12 @@ export class CombatController {
     characters: CharacterStage,
     render: () => void,
   ) {
+    const entering = this.bossBeat > 0;
+    if (entering)
+      this.bossBeat = session.battle ? Math.max(0, this.bossBeat - delta) : 0;
     if (session.battle) {
       const before = this.titleAlpha();
       this.fightAge += delta;
-      if (this.bossBeat > 0) this.bossBeat -= delta;
       const after = this.titleAlpha();
       if (after !== before) {
         for (const obj of titleObjects)
@@ -98,11 +105,18 @@ export class CombatController {
       step = delta / 3;
     }
     // Fast Combat only accelerates combat and draws each rig once per frame.
-    characters.tick(step, session.battle ? combatSpeed : 1);
+    const readoutChanged = characters.tick(
+      step,
+      session.battle ? combatSpeed : 1,
+    );
 
     // Readouts follow the animation, so a landing blow refreshes the panel.
     const settling = !!session.battle && characters.settling();
-    if (settling !== this.settling) {
+    if (
+      settling !== this.settling ||
+      readoutChanged ||
+      (entering && !this.bossBeat)
+    ) {
       this.settling = settling;
       render();
     }
@@ -146,6 +160,7 @@ export class CombatController {
       clearMenus(): void;
       setNotice(text: string): void;
       pushGifts(items: ItemId[]): void;
+      continueAfterRewards(encounter: string): void;
     },
   ): 'handled' | 'blocked' | 'none' {
     const s = ctx.session;
@@ -160,6 +175,10 @@ export class CombatController {
     if (command === 'fight') {
       if (beginBattle(s, value || 'practice')) {
         ctx.clearMenus();
+        window.clearTimeout(this.returnTimer);
+        this.stageBox?.classList.remove('returning-to-room');
+        this.fightAge = 0;
+        this.slowMotion = 0;
         this.enemyWait = 800;
         ctx.setNotice('');
         const boss = bossOf(encounters[s.battle!.encounterId]);
@@ -224,8 +243,14 @@ export class CombatController {
       return 'handled';
     }
 
-    if (command === 'return') {
+    if (command === 'return' || command === 'next-seal') {
       if (ctx.characters.settling()) return 'blocked';
+      const next = command === 'next-seal' ? nextSeal(s) : null;
+      if (
+        command === 'next-seal' &&
+        (!next || s.battle?.token !== Number(value))
+      )
+        return 'blocked';
       const won =
         s.battle?.turn === 'victory' &&
         !encounters[s.battle.encounterId].training;
@@ -253,6 +278,8 @@ export class CombatController {
           ctx.setNotice(t('save.auto'));
         if (won && s.encounterResult?.items.length)
           ctx.pushGifts(s.encounterResult.items);
+        if (next && s.encounterResult?.nextStage === next)
+          ctx.continueAfterRewards(next);
       }
       return 'handled';
     }

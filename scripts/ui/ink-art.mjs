@@ -150,6 +150,7 @@ const glyphs = {
   // A figure dissolving into mist: out of reach.
   veiled: `<g opacity=".9"><circle cx="12" cy="6" r="3.5" fill="#b9c8e6"/><path d="M6 22v-7c0-6 12-6 12 0v7" fill="none" stroke="#b9c8e6" stroke-width="2.2" stroke-dasharray="2.5 2.5" stroke-linecap="round"/></g>${stroke('<path d="M2 18h5M17 14h5M3 11h3"/>', '#e6ecf5')}`,
   // A guard split open: hits get through it.
+  parry: `${stroke('<path d="M3 21 19 5M21 21 5 5M2 16l5 5M17 21l5-5"/>', '#cfe0f2')}<path d="m12 7 1.6 3.4 3.4 1.6-3.4 1.6L12 17l-1.6-3.4L7 12l3.4-1.6Z" fill="#f3d27a"/>`,
   vulnerable: `${stroke('<path d="m12 2 9 4v7l-9 9-9-9V6Z"/>', '#e58a62')}${stroke('<path d="m13 2-3 6 4 3-4 5 2 5"/>', '#f4ead2')}`,
   shield: `<path d="m12 2 9 4-1 9-8 7-8-7-1-9Z" fill="#8dbcc9" stroke="${ink}" stroke-width="1.2"/><path d="M12 5v13M6 8h12" fill="none" stroke="${paper}" stroke-width="1.5"/>`,
   guard: `${stroke('<path d="m12 2 9 4v7l-9 9-9-9V6Z"/><path d="m7 13 4-4 6 6M7 17l4-4 6 6"/>', '#e5c16c')}`,

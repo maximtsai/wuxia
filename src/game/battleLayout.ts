@@ -29,6 +29,7 @@ export function enemyX(index: number, count: number) {
  * ground that clear their heads (intent badges, the target mark) grow with it.
  */
 export const FIGHTER_SCALE = 1.15;
+export const PLAYER_QI_BAR = { x: 306, width: 262 };
 export const FIGHTER_Y = 560,
   /** Intent badges above the enemies, and below them the mark over the
    * head of the one being targeted. */

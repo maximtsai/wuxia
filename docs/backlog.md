@@ -4,7 +4,7 @@ Phases 0–3 are implemented. The connected temple, 35-stage campaign, ending,
 deliveries, shops, and room-specific services are playable with placeholder visuals.
 
 Phase 3.5 includes fixed opening order, typed combat commands and events, shared
-combat calculations, a playable skill tree with Mentor refunds, automatic stat
+combat calculations, a playable skill tree, automatic stat
 growth, limited-use techniques, Quick Draught, and Retry prepared.
 
 - Finalize the remaining placeholder tree nodes, including central Life and Qi
@@ -33,7 +33,7 @@ growth, limited-use techniques, Quick Draught, and Retry prepared.
 - Optional content expansion: armor and more shield items, richer NPC stories,
   more individually authored enemy patterns, and additional item milestones.
 - Autosave fires after returning from won encounters or collecting training EXP. Decide whether purchases,
-  deliveries and respecs should trigger it too.
+  and deliveries should trigger it too.
 
 ## Found by the dev tools (2026-11-19)
 

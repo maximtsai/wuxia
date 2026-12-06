@@ -171,9 +171,11 @@ export function mountPanels(
     <h3>Controls</h3>
     <ul class="hints">
       <li><kbd>Drag</kbd> a node to move it; drag empty space to pan; scroll to zoom</li>
-      <li><kbd>Shift</kbd>+click another node to connect or disconnect it from the selection</li>
+      <li><kbd>Shift</kbd>+drag from a node to another to link or unlink them (or pick the <kbd>Link</kbd> tool, <kbd>L</kbd>; <kbd>V</kbd> goes back to Move)</li>
+      <li><kbd>Shift</kbd>+click another node to link or unlink it from the selection</li>
       <li><kbd>Double-click</kbd> empty space to add a node linked to the selection</li>
-      <li><kbd>Delete</kbd> removes the selected node · <kbd>F</kbd> fits the view</li>
+      <li>Click a link to select it</li>
+      <li><kbd>Delete</kbd> removes the selected node or link · <kbd>F</kbd> fits the view</li>
       <li><kbd>Ctrl+Z</kbd> undo · <kbd>Ctrl+Shift+Z</kbd> redo · <kbd>Ctrl+S</kbd> save</li>
     </ul>
     <p class="hint">Nodes shaped by kind: circle passive, ring origin, square technique, hexagon mastery, pentagon discipline, diamond vow. Numbers show effect counts; dashed outlines are placeholders.</p>`;

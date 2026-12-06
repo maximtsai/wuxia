@@ -1,0 +1,939 @@
+{
+  "about": [
+    "Keyed motions of the fighters: read by src/game/characters/strikes/keyData.ts and timing.ts.",
+    "Strikes: each blow is three key poses (wind, hit, follow) written as they look on screen.",
+    "Body channels are offsets from the ready stance: x, y, lean, spine, head, twist, the feet (fNX, fNY, fFX, fFY, toeN, toeF), slash, glow, cloth, charge, glint, stretch and squash.",
+    "near is [upper arm, forearm, weapon] and far [upper arm, forearm], as directions measured from straight down: -90 points at the target, 90 behind, 180 up.",
+    "second gives the hit and follow of every second blow, wound up from where the blow before finished; laterWind adjusts the wind-up of every blow after the first.",
+    "timing is in seconds: wind (start to contact, ending with the snap), snap, stop (the freeze on contact), follow, interval (between repeated blows) and recover.",
+    "projectileSpeed is in screen pixels per second: projectiles are fast and violent, the time goes on the wind-up and the aftermath instead.",
+    "Travel and gesture keys are raw offsets from the ready stance (arms as aNU, aNL, aFU, aFL), at fractions of the motion (at), with an optional ease."
+  ],
+  "strikes": {
+    "attack": {
+      "note": "Slash: the blade drawn back over the rear shoulder, over the top and down ahead. Every second blow is a backhand rising from where the forehand finished and ending high behind the head.",
+      "timing": {
+        "wind": 0.46,
+        "snap": 0.06,
+        "stop": 0.04,
+        "follow": 0.07,
+        "interval": 0.32,
+        "recover": 0.62
+      },
+      "wind": {
+        "x": -12,
+        "y": 3,
+        "lean": -14,
+        "spine": -8,
+        "head": 8,
+        "twist": -10,
+        "fNX": -5,
+        "fFX": -3,
+        "near": [140, 95, 120],
+        "far": [-70, -92],
+        "stretch": -0.06,
+        "squash": -0.05
+      },
+      "hit": {
+        "x": 18,
+        "y": 6,
+        "lean": 16,
+        "spine": 7,
+        "head": -6,
+        "twist": 10,
+        "fNX": 14,
+        "fFX": -5,
+        "slash": 1,
+        "near": [-75, -72, -78],
+        "far": [40, -45],
+        "stretch": 0.2,
+        "squash": 0.06
+      },
+      "follow": {
+        "x": 23,
+        "y": 12,
+        "lean": 27,
+        "spine": 11,
+        "head": -16,
+        "twist": 14,
+        "fNX": 16,
+        "fFX": -6,
+        "slash": 0.5,
+        "near": [-20, -12, 12],
+        "far": [65, 30],
+        "stretch": 0.06,
+        "squash": -0.08
+      },
+      "second": {
+        "hit": {
+          "x": 21,
+          "y": 4,
+          "lean": 2,
+          "spine": -2,
+          "twist": -4,
+          "fNX": 14,
+          "fFX": -5,
+          "slash": 1,
+          "near": [-135, -140, -120],
+          "far": [30, -50],
+          "stretch": 0.2,
+          "squash": 0.08
+        },
+        "follow": {
+          "x": 16,
+          "y": 2,
+          "lean": -8,
+          "spine": -6,
+          "head": 6,
+          "twist": -10,
+          "fNX": 12,
+          "fFX": -5,
+          "slash": 0.5,
+          "near": [165, 150, 135],
+          "far": [-60, -85],
+          "stretch": 0.05,
+          "squash": 0.05
+        }
+      }
+    },
+    "thrust": {
+      "note": "Later thrusts draw back without giving up the ground already taken (laterWind).",
+      "timing": {
+        "wind": 0.46,
+        "snap": 0.05,
+        "stop": 0.05,
+        "follow": 0.06,
+        "interval": 0.32,
+        "recover": 0.6
+      },
+      "wind": {
+        "x": -14,
+        "y": 8,
+        "lean": -10,
+        "spine": -5,
+        "head": 6,
+        "twist": -12,
+        "fNX": -6,
+        "fFX": -4,
+        "near": [55, -80, -88],
+        "far": [-80, -88],
+        "stretch": -0.08,
+        "squash": -0.06
+      },
+      "hit": {
+        "x": 34,
+        "y": 10,
+        "lean": 18,
+        "spine": 6,
+        "head": -8,
+        "twist": 12,
+        "fNX": 22,
+        "fFX": -4,
+        "slash": 1,
+        "near": [-82, -84, -88],
+        "far": [50, 20],
+        "stretch": 0.24,
+        "squash": 0.08
+      },
+      "follow": {
+        "x": 38,
+        "y": 13,
+        "lean": 22,
+        "spine": 7,
+        "head": -10,
+        "twist": 14,
+        "fNX": 24,
+        "fFX": -2,
+        "slash": 0.4,
+        "near": [-86, -88, -90],
+        "far": [60, 28],
+        "stretch": 0.12,
+        "squash": 0.04
+      },
+      "laterWind": {
+        "x": 8,
+        "fNX": 12
+      }
+    },
+    "jab": {
+      "note": "The Guardsman's thrust, made from his guard and never leaving it: knees bent, the shield held out in front throughout, the spear kept level. The spear hand draws back to the hip, drives straight out with one short step, and that is all: no lunge, no stretch, hardly any lean. A drilled thrust with no flourish: set early and held, driven straight out, a firm stop on contact, and straight back to guard.",
+      "timing": {
+        "wind": 0.44,
+        "snap": 0.05,
+        "stop": 0.08,
+        "follow": 0.04,
+        "interval": 0.36,
+        "recover": 0.46
+      },
+      "wind": {
+        "x": -3,
+        "y": 12,
+        "lean": 6,
+        "spine": 2,
+        "head": -6,
+        "twist": -6,
+        "fNX": 6,
+        "fFX": -4,
+        "near": [42, -58, -94],
+        "far": [-51, -95]
+      },
+      "hit": {
+        "x": 12,
+        "y": 12,
+        "lean": 13,
+        "spine": 4,
+        "head": -9,
+        "twist": 7,
+        "fNX": 17,
+        "fFX": -4,
+        "slash": 0.6,
+        "near": [-70, -86, -90],
+        "far": [-51, -95],
+        "stretch": 0.05,
+        "squash": 0
+      },
+      "follow": {
+        "x": 13,
+        "y": 13,
+        "lean": 14,
+        "spine": 4,
+        "head": -9,
+        "twist": 7,
+        "fNX": 17,
+        "fFX": -4,
+        "slash": 0.2,
+        "near": [-72, -88, -90],
+        "far": [-51, -95],
+        "stretch": 0.02,
+        "squash": 0
+      }
+    },
+    "smack": {
+      "note": "The Diviner's smack with his staff, made from his hunch with his feet close: both hands on the shaft (the rig puts the back hand there), he lifts it up by his face, tipped back over his shoulder, and swings it down in front with both arms. Short and stiff, with almost no body in it: a weak blow from the forearm, slower into contact than a fighter's and with next to no freeze or overshoot.",
+      "timing": {
+        "wind": 0.4,
+        "snap": 0.08,
+        "stop": 0.03,
+        "follow": 0.05,
+        "interval": 0.32,
+        "recover": 0.48
+      },
+      "wind": {
+        "x": -4,
+        "y": 3,
+        "lean": 7,
+        "spine": 10,
+        "head": 6,
+        "fNX": -13,
+        "fFX": 12,
+        "near": [-22, -150, 146],
+        "far": [1, -105]
+      },
+      "hit": {
+        "x": 4,
+        "y": 5,
+        "lean": 13,
+        "spine": 13,
+        "head": 4,
+        "fNX": -9,
+        "fFX": 12,
+        "slash": 0.4,
+        "near": [-74, -100, -124],
+        "far": [1, -105]
+      },
+      "follow": {
+        "x": 5,
+        "y": 6,
+        "lean": 14,
+        "spine": 13,
+        "head": 3,
+        "fNX": -9,
+        "fFX": 12,
+        "slash": 0.15,
+        "near": [-72, -94, -114],
+        "far": [1, -105]
+      }
+    },
+    "slice": {
+      "note": "The Cutpurse's cuts, made from his crouch and never rising out of it: pitched forward, knees bent, head up to watch. He coils lower with the knife hand drawn back by his hip, darts in on his front foot and cuts upward past the target's belly; every second cut comes back down from there. The other knife stays held back out of sight. A long, still coil, then a dart in and a cut quicker than a sword's, close together when repeated.",
+      "timing": {
+        "wind": 0.5,
+        "snap": 0.04,
+        "stop": 0.03,
+        "follow": 0.07,
+        "interval": 0.26,
+        "recover": 0.56
+      },
+      "wind": {
+        "spine": 9,
+        "head": -37,
+        "x": -7,
+        "y": 37,
+        "lean": 35,
+        "twist": -10,
+        "fNX": 10,
+        "fFX": -10,
+        "near": [42, -22, 28],
+        "far": [48, 72],
+        "stretch": -0.04,
+        "squash": -0.06
+      },
+      "hit": {
+        "spine": 9,
+        "head": -37,
+        "x": 24,
+        "y": 31,
+        "lean": 40,
+        "twist": 12,
+        "fNX": 27,
+        "fFX": -8,
+        "slash": 1,
+        "near": [-100, -118, -128],
+        "far": [48, 72],
+        "stretch": 0.14,
+        "squash": 0.06
+      },
+      "follow": {
+        "spine": 9,
+        "head": -37,
+        "x": 27,
+        "y": 32,
+        "lean": 41,
+        "twist": 13,
+        "fNX": 28,
+        "fFX": -8,
+        "slash": 0.4,
+        "near": [-122, -146, -158],
+        "far": [48, 72],
+        "stretch": 0.05,
+        "squash": -0.04
+      },
+      "second": {
+        "hit": {
+          "spine": 9,
+          "head": -37,
+          "x": 29,
+          "y": 33,
+          "lean": 42,
+          "twist": 6,
+          "fNX": 29,
+          "fFX": -8,
+          "slash": 1,
+          "near": [-74, -46, -62],
+          "far": [48, 72],
+          "stretch": 0.14,
+          "squash": 0.06
+        },
+        "follow": {
+          "spine": 9,
+          "head": -37,
+          "x": 30,
+          "y": 34,
+          "lean": 42,
+          "twist": 4,
+          "fNX": 29,
+          "fFX": -8,
+          "slash": 0.4,
+          "near": [-44, -14, -24],
+          "far": [48, 72],
+          "stretch": 0.04,
+          "squash": -0.04
+        }
+      }
+    },
+    "chop": {
+      "note": "The heavy overhead blow (the Execution cut, Ground smash, Falling mountain): a long, deep wind-up up on the toes, a snap faster than any other, a long freeze on contact and a slow recovery.",
+      "timing": {
+        "wind": 1.05,
+        "snap": 0.06,
+        "stop": 0.1,
+        "follow": 0.14,
+        "interval": 0.5,
+        "recover": 1.05
+      },
+      "wind": {
+        "x": -4,
+        "y": -6,
+        "lean": -12,
+        "spine": -9,
+        "head": 2,
+        "fNX": 2,
+        "toeN": 35,
+        "fNY": -6.3,
+        "toeF": 23,
+        "fFY": -4,
+        "near": [165, 120, 100],
+        "far": [150, 110],
+        "stretch": 0.05,
+        "squash": 0.1
+      },
+      "hit": {
+        "x": 20,
+        "y": 14,
+        "lean": 28,
+        "spine": 10,
+        "head": -12,
+        "fNX": 14,
+        "fFX": -6,
+        "slash": 1,
+        "near": [-62, -58, -62],
+        "far": [-50, -48],
+        "stretch": 0.2,
+        "squash": 0
+      },
+      "follow": {
+        "x": 24,
+        "y": 26,
+        "lean": 40,
+        "spine": 12,
+        "head": -22,
+        "fNX": 16,
+        "fFX": -6,
+        "slash": 0.5,
+        "near": [-25, -20, -42],
+        "far": [-15, -12],
+        "stretch": 0.05,
+        "squash": -0.14
+      }
+    },
+    "uppercut": {
+      "note": "The Brigand's Uppercut: he sinks low and turns away, the sword hand hanging by his back hip and the free hand reaching out ahead; then he rises and drives the hand up in front, the blade sweeping up through the target, and carries on over his head up on his toes. In every pose the short sword sits across his fist as in his stance, within 25 degrees of square to the forearm, so it never points at the ground. The same weight as the chop, from below.",
+      "timing": {
+        "wind": 1.05,
+        "snap": 0.06,
+        "stop": 0.1,
+        "follow": 0.16,
+        "interval": 0.5,
+        "recover": 1.05
+      },
+      "wind": {
+        "x": -10,
+        "y": 22,
+        "lean": 14,
+        "spine": 6,
+        "head": -10,
+        "twist": -16,
+        "fNX": 6,
+        "fFX": -6,
+        "near": [32, 2, -100],
+        "far": [-72, -100],
+        "stretch": -0.04,
+        "squash": -0.12
+      },
+      "hit": {
+        "x": 22,
+        "y": 0,
+        "lean": 4,
+        "spine": -4,
+        "head": -10,
+        "twist": 12,
+        "fNX": 16,
+        "fFX": -6,
+        "slash": 1,
+        "near": [-96, -96, -176],
+        "far": [40, 20],
+        "stretch": 0.2,
+        "squash": 0.12
+      },
+      "follow": {
+        "x": 24,
+        "y": -4,
+        "lean": -6,
+        "spine": -8,
+        "head": -4,
+        "twist": 14,
+        "fNX": 17,
+        "fFX": -6,
+        "slash": 0.5,
+        "toeN": 35,
+        "fNY": -6.3,
+        "toeF": 23,
+        "fFY": -4,
+        "near": [-150, -164, 126],
+        "far": [55, 40],
+        "stretch": 0.08,
+        "squash": 0.1
+      }
+    },
+    "throw": {
+      "timing": {
+        "wind": 0.44,
+        "snap": 0.06,
+        "stop": 0,
+        "follow": 0.08,
+        "interval": 0.34,
+        "recover": 0.56
+      },
+      "projectileSpeed": 3200,
+      "wind": {
+        "x": -12,
+        "y": 4,
+        "lean": -16,
+        "spine": -8,
+        "head": 8,
+        "twist": -12,
+        "fNX": -6,
+        "fFX": -3,
+        "near": [130, 60],
+        "far": [-78, -92],
+        "stretch": -0.05,
+        "squash": -0.04
+      },
+      "hit": {
+        "x": 14,
+        "y": 5,
+        "lean": 18,
+        "spine": 8,
+        "head": -8,
+        "twist": 12,
+        "fNX": 12,
+        "fFX": -5,
+        "near": [-80, -86],
+        "far": [45, -30],
+        "stretch": 0.22,
+        "squash": 0.06
+      },
+      "follow": {
+        "x": 18,
+        "y": 10,
+        "lean": 30,
+        "spine": 10,
+        "head": -18,
+        "twist": 16,
+        "fNX": 14,
+        "fFX": -5,
+        "near": [-20, -10],
+        "far": [70, 40],
+        "stretch": 0.05,
+        "squash": -0.06
+      }
+    },
+    "bolt": {
+      "timing": {
+        "wind": 0.52,
+        "snap": 0.06,
+        "stop": 0.03,
+        "follow": 0.08,
+        "interval": 0.38,
+        "recover": 0.62
+      },
+      "projectileSpeed": 2800,
+      "wind": {
+        "x": -10,
+        "y": 9,
+        "lean": -8,
+        "spine": -4,
+        "head": 4,
+        "twist": -10,
+        "fFX": -4,
+        "glow": 0.8,
+        "near": [28, -70],
+        "far": [18, -88],
+        "stretch": -0.1,
+        "squash": -0.08
+      },
+      "hit": {
+        "x": 14,
+        "y": 6,
+        "lean": 10,
+        "spine": 4,
+        "head": -6,
+        "twist": 8,
+        "fNX": 12,
+        "fFX": -6,
+        "glow": 1,
+        "near": [-90, -87],
+        "far": [-84, -80],
+        "stretch": 0.2,
+        "squash": 0.05
+      },
+      "follow": {
+        "x": 18,
+        "y": 8,
+        "lean": 14,
+        "spine": 5,
+        "head": -8,
+        "twist": 10,
+        "fNX": 13,
+        "fFX": -6,
+        "glow": 0.7,
+        "near": [-96, -104],
+        "far": [-88, -94],
+        "stretch": 0.08,
+        "squash": 0
+      }
+    },
+    "burst": {
+      "timing": {
+        "wind": 0.66,
+        "snap": 0.07,
+        "stop": 0.05,
+        "follow": 0.09,
+        "interval": 0.52,
+        "recover": 0.8
+      },
+      "projectileSpeed": 2000,
+      "wind": {
+        "y": -6,
+        "lean": -10,
+        "spine": -10,
+        "head": -8,
+        "glow": 1,
+        "toeN": 35,
+        "fNY": -6.3,
+        "toeF": 23,
+        "fFY": -4,
+        "near": [178, 160],
+        "far": [165, 150],
+        "stretch": 0.08,
+        "squash": 0.12
+      },
+      "hit": {
+        "x": 6,
+        "y": 52,
+        "lean": 40,
+        "spine": 12,
+        "head": -16,
+        "fNX": 12,
+        "fFX": -10,
+        "glow": 0.9,
+        "near": [-15, -8],
+        "far": [-8, -2],
+        "stretch": 0.15,
+        "squash": -0.15
+      },
+      "follow": {
+        "x": 8,
+        "y": 56,
+        "lean": 44,
+        "spine": 13,
+        "head": -20,
+        "fNX": 12,
+        "fFX": -10,
+        "glow": 0.5,
+        "near": [-12, -5],
+        "far": [-5, 0],
+        "stretch": 0,
+        "squash": -0.18
+      }
+    },
+    "shatter": {
+      "note": "The Monk's shield-breaking palm: the longest wind-up of any blow, so the player sees it coming, and the longest freeze on contact.",
+      "timing": {
+        "wind": 1.2,
+        "snap": 0.05,
+        "stop": 0.14,
+        "follow": 0.1,
+        "interval": 0.6,
+        "recover": 1
+      },
+      "wind": {
+        "x": -26,
+        "y": 22,
+        "lean": -14,
+        "spine": -8,
+        "head": 8,
+        "twist": -20,
+        "fNX": -10,
+        "fFX": -8,
+        "near": [80, 10],
+        "far": [-92, -90],
+        "stretch": -0.1,
+        "squash": -0.14
+      },
+      "hit": {
+        "x": 46,
+        "y": 14,
+        "lean": 24,
+        "spine": 8,
+        "head": -10,
+        "twist": 18,
+        "fNX": 30,
+        "fFX": -6,
+        "slash": 1,
+        "near": [-90, -90],
+        "far": [70, 40],
+        "stretch": 0.32,
+        "squash": 0.1
+      },
+      "follow": {
+        "x": 50,
+        "y": 18,
+        "lean": 28,
+        "spine": 9,
+        "head": -12,
+        "twist": 20,
+        "fNX": 32,
+        "fFX": -4,
+        "slash": 0.4,
+        "near": [-92, -94],
+        "far": [76, 46],
+        "stretch": 0.14,
+        "squash": 0.04
+      }
+    },
+    "fire": {
+      "note": "A matchlock shot: already aimed, a long held breath while the match cord flares, then the bang, a hard kick back and a slow settle. The shot itself is near instant.",
+      "timing": {
+        "wind": 1,
+        "snap": 0.03,
+        "stop": 0.12,
+        "follow": 0.2,
+        "interval": 0.5,
+        "recover": 1
+      },
+      "projectileSpeed": 7000,
+      "wind": {
+        "x": -2,
+        "y": 4,
+        "lean": 1,
+        "spine": -2,
+        "head": 7,
+        "near": [-45, -135, -90],
+        "far": [-78, -100]
+      },
+      "hit": {
+        "x": -20,
+        "y": 2,
+        "lean": -16,
+        "spine": -7,
+        "head": -2,
+        "fNX": -4,
+        "near": [-34, -162, -114],
+        "far": [-66, -128],
+        "stretch": 0,
+        "squash": -0.08
+      },
+      "follow": {
+        "x": -16,
+        "y": 4,
+        "lean": -10,
+        "spine": -5,
+        "head": 2,
+        "near": [-40, -150, -104],
+        "far": [-72, -116]
+      }
+    }
+  },
+  "travel": {
+    "dash": {
+      "note": "The leap in to a melee target.",
+      "duration": 0.48,
+      "window": {
+        "start": 0.26,
+        "end": 0.88,
+        "arc": 55
+      },
+      "keys": [
+        {
+          "at": 0
+        },
+        {
+          "at": 0.24,
+          "ease": "out",
+          "y": 18,
+          "lean": 16,
+          "spine": 5,
+          "head": -8,
+          "aNU": 66,
+          "aNL": 48,
+          "aFU": 60,
+          "aFL": 70,
+          "fNX": 4,
+          "squash": -0.14
+        },
+        {
+          "at": 0.56,
+          "y": -4,
+          "lean": 26,
+          "spine": 6,
+          "head": -12,
+          "aNU": 96,
+          "aNL": 68,
+          "aFU": 70,
+          "aFL": 90,
+          "fNY": -42,
+          "fFX": 5,
+          "fFY": -32,
+          "toeN": 30,
+          "toeF": 30,
+          "cloth": -6,
+          "squash": 0.12,
+          "stretch": 0.05
+        },
+        {
+          "at": 0.88,
+          "ease": "in",
+          "y": 16,
+          "lean": 12,
+          "spine": 3,
+          "fNX": 12,
+          "fFX": -7,
+          "aNU": 16,
+          "squash": -0.12
+        },
+        {
+          "at": 1,
+          "ease": "out",
+          "y": 10,
+          "lean": 8,
+          "fNX": 10,
+          "fFX": -6,
+          "squash": -0.05
+        }
+      ]
+    },
+    "retreat": {
+      "note": "The hop back home.",
+      "duration": 0.38,
+      "window": {
+        "start": 0.15,
+        "end": 0.85,
+        "arc": 35
+      },
+      "keys": [
+        {
+          "at": 0
+        },
+        {
+          "at": 0.15,
+          "y": 10,
+          "lean": -3,
+          "aNU": 26,
+          "squash": -0.1
+        },
+        {
+          "at": 0.5,
+          "y": -4,
+          "lean": -10,
+          "spine": -4,
+          "aNU": 46,
+          "aNL": 3,
+          "aFU": 50,
+          "aFL": 30,
+          "fNX": -10,
+          "fNY": -36,
+          "fFX": -3,
+          "fFY": -28,
+          "toeN": 25,
+          "toeF": 25,
+          "cloth": 5,
+          "squash": 0.08
+        },
+        {
+          "at": 0.85,
+          "y": 8,
+          "squash": -0.08
+        },
+        {
+          "at": 1
+        }
+      ]
+    },
+    "approach": {
+      "note": "The hurried walk in of a fighter too timid to leap: a shuffle of short steps.",
+      "duration": 0.9,
+      "window": {
+        "start": 0.04,
+        "end": 0.96,
+        "arc": 0
+      },
+      "shuffle": {
+        "steps": 8
+      }
+    },
+    "withdraw": {
+      "note": "The hurried walk back home, backing off.",
+      "duration": 0.8,
+      "window": {
+        "start": 0.04,
+        "end": 0.96,
+        "arc": 0
+      },
+      "shuffle": {
+        "steps": 7,
+        "backward": true
+      }
+    }
+  },
+  "gestures": {
+    "salute": {
+      "note": "Baoquan: the right fist pressed into the left palm before the chest.",
+      "duration": 1.1,
+      "keys": [
+        {
+          "at": 0
+        },
+        {
+          "at": 0.2,
+          "aNU": -52,
+          "aNL": -152,
+          "aFU": -20,
+          "aFL": -106,
+          "head": 2
+        },
+        {
+          "at": 0.35,
+          "aNU": -52,
+          "aNL": -152,
+          "aFU": -20,
+          "aFL": -106,
+          "lean": 14,
+          "head": 10
+        },
+        {
+          "at": 0.72,
+          "aNU": -52,
+          "aNL": -152,
+          "aFU": -20,
+          "aFL": -106,
+          "lean": 14,
+          "head": 10
+        },
+        {
+          "at": 0.88,
+          "aNU": -52,
+          "aNL": -152,
+          "aFU": -20,
+          "aFL": -106,
+          "head": 2
+        },
+        {
+          "at": 1
+        }
+      ]
+    },
+    "purchase": {
+      "note": "Hand out level to pay or take, a nod, hand back.",
+      "duration": 0.9,
+      "keys": [
+        {
+          "at": 0
+        },
+        {
+          "at": 0.3,
+          "aNU": -78,
+          "aNL": -10,
+          "lean": 4,
+          "head": 4
+        },
+        {
+          "at": 0.55,
+          "aNU": -78,
+          "aNL": -10,
+          "lean": 4,
+          "head": 8
+        },
+        {
+          "at": 0.8,
+          "aNU": -28,
+          "aNL": -15,
+          "head": 2
+        },
+        {
+          "at": 1
+        }
+      ]
+    }
+  }
+}

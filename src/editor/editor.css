@@ -155,6 +155,16 @@ code {
   margin-left: -1px;
 }
 
+.tool-icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
 .segmented button[aria-pressed='true'] {
   background: #343b4d;
   border-color: #4a5268;
@@ -186,6 +196,7 @@ code {
 }
 
 #editor[data-tab='skills'] .canvas,
+#editor[data-mode='preview'] .edit-only,
 #editor[data-tab='skills'] .tree-only,
 #editor[data-tab='skills'] #inspector,
 #editor[data-tab='tree'] .skills-tab {
@@ -458,6 +469,39 @@ code {
   cursor: grabbing;
 }
 
+.tree-svg.link-tool .node,
+#editor[data-mode='edit'] .tree-svg.shift-link .node,
+.tree-svg.linking,
+.tree-svg.linking .node,
+.tree-svg.linking .edge-group {
+  cursor: crosshair;
+}
+
+.link-preview {
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-dasharray: 8 6;
+  stroke-linecap: round;
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+.link-preview.snapped {
+  stroke-dasharray: none;
+  opacity: 1;
+}
+
+.link-preview.removing {
+  stroke: var(--danger);
+  stroke-dasharray: 4 6;
+}
+
+.node.link-target .shape {
+  stroke: #fff;
+  stroke-width: 4;
+  filter: drop-shadow(0 0 8px var(--accent));
+}
+
 .grid-minor,
 .grid-major {
   fill: none;
@@ -480,6 +524,26 @@ code {
   stroke: #4d5566;
   stroke-width: 3;
   stroke-linecap: round;
+}
+
+.edge-hit {
+  stroke: transparent;
+  stroke-width: 16;
+  stroke-linecap: round;
+}
+
+#editor[data-mode='edit'] .edge-group {
+  cursor: pointer;
+}
+
+#editor[data-mode='edit'] .edge-group:hover .edge {
+  stroke: #7a8398;
+}
+
+#editor[data-mode='edit'] .edge.selected {
+  stroke: #fff;
+  stroke-width: 5;
+  filter: drop-shadow(0 0 6px var(--accent));
 }
 
 .edge.one-way {

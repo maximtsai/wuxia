@@ -7,7 +7,7 @@ import {
 } from '../poses/stances';
 import { HIP_HEIGHT } from '../poses/gaits';
 import { contactTimes, isStrike, projectileSpeed } from '../strikes/timing';
-import { end, pair, PAPER, type InkPen } from './pen';
+import { end, INK, pair, PAPER, type InkPen } from './pen';
 import type { ReachSnapshot } from './skeleton';
 
 /** Smear sampling window and thresholds. */
@@ -72,7 +72,7 @@ export function drawArmMultiples(
     g.lineStyle(14, black, alpha * fast)
       .lineBetween(q.origin.x, q.origin.y, q.elbow.x, q.elbow.y)
       .lineBetween(q.elbow.x, q.elbow.y, q.hand.x, q.hand.y);
-    g.fillStyle(black, alpha * fast).fillCircle(q.hand.x, q.hand.y, 9);
+    g.fillStyle(black, alpha * fast).fillCircle(q.hand.x, q.hand.y, 8.2);
   }
 }
 
@@ -132,6 +132,32 @@ export function drawWeaponSmear(
   }
 }
 
+/** The bright core of a weapon glint. */
+const GLINT = 0xfff8dc;
+
+/**
+ * A four-point star at `at`: points `size` long, `thin` of that wide at the
+ * middle, the first pointing along `angle`.
+ */
+function sparkle(
+  g: InkPen,
+  at: Point,
+  size: number,
+  thin: number,
+  angle: number,
+  color: number,
+  alpha: number,
+) {
+  g.fillStyle(color, alpha);
+  for (let k = 0; k < 4; k++) {
+    const a = angle + k * 90,
+      point = end(at, a, size),
+      left = end(at, a + 90, size * thin),
+      right = end(at, a - 90, size * thin);
+    g.fillTriangle(point.x, point.y, left.x, left.y, right.x, right.y);
+  }
+}
+
 /** Four-point wind-up glint star, qi gathering motes, impact marks and qi glow. */
 export function drawPostRimEffects(
   g: InkPen,
@@ -147,43 +173,19 @@ export function drawPostRimEffects(
   still: boolean,
 ) {
   if (p.glint > 0.02) {
+    // Bold enough to read against paper and sky alike: a big four-point star
+    // in bright white over a faint ink shadow, with shorter rays between its
+    // points, turning slowly and pulsing while it lasts.
     const at = tip ?? hand,
-      size = 22 * p.glint ** 2,
-      alpha = Math.min(1, p.glint * 1.6);
-    g.fillStyle(PAPER, alpha)
-      .fillTriangle(
-        at.x - size,
-        at.y,
-        at.x + size,
-        at.y,
-        at.x,
-        at.y - size * 0.16,
-      )
-      .fillTriangle(
-        at.x - size,
-        at.y,
-        at.x + size,
-        at.y,
-        at.x,
-        at.y + size * 0.16,
-      )
-      .fillTriangle(
-        at.x,
-        at.y - size,
-        at.x,
-        at.y + size,
-        at.x - size * 0.16,
-        at.y,
-      )
-      .fillTriangle(
-        at.x,
-        at.y - size,
-        at.x,
-        at.y + size,
-        at.x + size * 0.16,
-        at.y,
-      )
-      .fillCircle(at.x, at.y, size * 0.22);
+      pulse = still ? 1 : 1 + 0.12 * Math.sin(age * 24),
+      size = 46 * p.glint * pulse,
+      turn = still ? 0 : age * 60,
+      alpha = Math.min(1, p.glint * 2);
+    sparkle(g, at, size * 1.07, 0.2, turn, INK, alpha * 0.2);
+    sparkle(g, at, size * 0.56, 0.2, turn + 45, INK, alpha * 0.2);
+    sparkle(g, at, size, 0.15, turn, GLINT, alpha);
+    sparkle(g, at, size * 0.52, 0.15, turn + 45, GLINT, alpha);
+    g.fillStyle(0xffffff, alpha).fillCircle(at.x, at.y, size * 0.13);
   }
   if (p.charge > 0.02) {
     const strength = Math.min(1, p.charge * 1.5),

@@ -21,8 +21,6 @@ import {
   pathTo,
   hasSkill,
   techniqueNode,
-  respec,
-  respecPreview,
   effectiveSpeed,
   xpToNext,
 } from '../../src/core/progression';
@@ -139,25 +137,6 @@ describe('content and progression', () => {
     const points = freeSkillPoints(s.player);
     expect(allocateNode(s.player, techniqueNode('doubleStrike')!)).toBe(true);
     expect(freeSkillPoints(s.player)).toBe(points - 1);
-  });
-  it('respec preview is read-only and confirmation refunds only earned allocations', () => {
-    const s = ready();
-    addExperience(s.player, 500);
-    const points = freeSkillPoints(s.player);
-    unlock(s.player, 'doubleStrike');
-    s.player.gold = respecPreview(s.player).price * 2;
-    const before = JSON.stringify(s.player),
-      v = respecPreview(s.player);
-    expect(JSON.stringify(s.player)).toBe(before);
-    const gold = s.player.gold;
-    expect(respec(s.player)).toBe(true);
-    expect(s.player.gold).toBe(gold - v.price);
-    expect(s.player.tree.allocated).toEqual([]);
-    expect(freeSkillPoints(s.player)).toBe(points);
-    expect(s.player.classId).toBe('warrior');
-    const after = copyPlayer(s.player);
-    expect(respec(s.player)).toBe(false);
-    expect(s.player).toEqual(after);
   });
 });
 describe('combat and Energy', () => {

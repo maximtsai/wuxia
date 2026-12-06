@@ -6,11 +6,8 @@ import {
 import { enemyTypes, type EnemyMove, type EnemyType } from '../content/enemies';
 
 /**
- * A deliberately vague gate preview: how dangerous a stage is for you, who
- * you will face (by fighting style only), and up to two warnings for anything
- * that stands out. Exact stats, moves and turn order stay hidden.
+ * The fighters' roles and up to two warnings about their mechanics.
  */
-export type Danger = 'easy' | 'fair' | 'hard' | 'deadly';
 export type FoeStyle = EnemyDefinition['behavior'];
 export type Warning =
   | 'Rises again'
@@ -22,27 +19,8 @@ export type Warning =
   | 'Tough';
 
 export interface GatePreview {
-  danger: Danger;
   foes: FoeStyle[];
   warnings: Warning[];
-}
-
-/** Each opponent beyond the first counts as this many extra levels of danger. */
-export const LEVELS_PER_EXTRA_OPPONENT = 2;
-/**
- * How the stage will feel to fight: its level against the player's, with
- * every opponent beyond the first counted as extra levels.
- */
-export function danger(
-  stageLevel: number,
-  playerLevel: number,
-  opponents = 1,
-): Danger {
-  const gap =
-    stageLevel +
-    LEVELS_PER_EXTRA_OPPONENT * Math.max(0, opponents - 1) -
-    playerLevel;
-  return gap <= -3 ? 'easy' : gap <= 0 ? 'fair' : gap <= 2 ? 'hard' : 'deadly';
 }
 
 /**
@@ -73,10 +51,9 @@ export function bossOf(stage: EncounterDefinition | undefined) {
   );
 }
 
-export function gatePreview(id: string, playerLevel: number): GatePreview {
+export function gatePreview(id: string): GatePreview {
   const stage = encounters[id];
   return {
-    danger: danger(stage.level, playerLevel, stage.enemies.length),
     foes: stage.enemies.map((e) => e.behavior),
     warnings: stage.training ? [] : warnings(stage),
   };

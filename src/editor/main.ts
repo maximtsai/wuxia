@@ -19,7 +19,7 @@ import {
   pruneTreeProgress,
   type TreeProgress,
 } from '../core/tree/allocation';
-import { deleteNode } from './model';
+import { deleteNode, disconnect, findNode } from './model';
 import { mountPanels } from './panels';
 import { mountTreeView } from './treeView';
 import './editor.css';
@@ -29,7 +29,11 @@ export interface EditorState {
   skills: Record<string, Skill>;
   tab: 'tree' | 'skills';
   mode: 'edit' | 'preview';
+  /** Edit-mode canvas tool: drag nodes, or drag between nodes to link them. */
+  tool?: 'move' | 'link';
   selectedNode: string | null;
+  /** The link picked on the canvas, as its two node ids; never set with selectedNode. */
+  selectedEdge?: [string, string] | null;
   selectedSkill: string;
   view: { x: number; y: number; scale: number };
   snap: boolean;
@@ -91,6 +95,7 @@ const state: EditorState = persisted
       skills: structuredClone(diskSkills),
       tab: 'tree',
       mode: 'edit',
+      tool: 'move',
       selectedNode: null,
       selectedSkill: diskSkillIds[0],
       view: { x: 0, y: 0, scale: 1 },
@@ -115,6 +120,9 @@ root.innerHTML = `<header class="topbar">
   </nav>
   <nav class="segmented tree-only" aria-label="Mode">
     <button data-mode="edit">Edit</button><button data-mode="preview">Preview build</button>
+  </nav>
+  <nav class="segmented tree-only edit-only" aria-label="Tool">
+    <button data-tool="move" title="Move nodes (V)" aria-label="Move tool"><svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg></button><button data-tool="link" title="Draw links between nodes (L, or hold Shift)" aria-label="Link tool"><svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="5" r="2.5"/><path d="M7 17L17 7"/></svg></button>
   </nav>
   <span class="spacer"></span>
   <span id="status" role="status"></span>
@@ -218,6 +226,17 @@ function refresh() {
     !state.tree.nodes.some((node) => node.id === state.selectedNode)
   )
     state.selectedNode = null;
+  const edge = state.selectedEdge;
+  if (
+    edge &&
+    (state.selectedNode ||
+      state.mode !== 'edit' ||
+      !(
+        findNode(state.tree, edge[0])?.connections.includes(edge[1]) ||
+        findNode(state.tree, edge[1])?.connections.includes(edge[0])
+      ))
+  )
+    state.selectedEdge = null;
 }
 
 function renderNow() {
@@ -232,6 +251,11 @@ function renderNow() {
     button.setAttribute(
       'aria-pressed',
       String(button.dataset.tab === state.tab),
+    );
+  for (const button of root.querySelectorAll<HTMLButtonElement>('[data-tool]'))
+    button.setAttribute(
+      'aria-pressed',
+      String(button.dataset.tool === (state.tool ?? 'move')),
     );
   for (const button of root.querySelectorAll<HTMLButtonElement>('[data-mode]'))
     button.setAttribute(
@@ -336,8 +360,9 @@ $('.topbar').addEventListener(
       'button',
     );
     if (!button) return;
-    const { tab, mode, action } = button.dataset;
+    const { tab, mode, tool, action } = button.dataset;
     if (tab) state.tab = tab as EditorState['tab'];
+    if (tool) state.tool = tool as EditorState['tool'];
     if (mode === 'preview' && !editor.index)
       editor.notify('Fix the tree issues before previewing builds', 'error');
     else if (mode) state.mode = mode as EditorState['mode'];
@@ -370,12 +395,23 @@ window.addEventListener(
     }
     if (mod || state.tab !== 'tree') return;
     if ((key === 'delete' || key === 'backspace') && state.mode === 'edit') {
-      const id = state.selectedNode;
+      const id = state.selectedNode,
+        edge = state.selectedEdge;
       if (id) editor.commit(() => deleteNode(state, id));
+      else if (edge)
+        editor.commit(() => {
+          disconnect(state, edge[0], edge[1]);
+          state.selectedEdge = null;
+        });
     } else if (key === 'escape') {
       state.selectedNode = null;
+      state.selectedEdge = null;
       editor.render();
     } else if (key === 'f') editor.fitView();
+    else if ((key === 'l' || key === 'v') && state.mode === 'edit') {
+      state.tool = key === 'l' ? 'link' : 'move';
+      editor.render();
+    }
   },
   { signal },
 );

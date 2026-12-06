@@ -119,10 +119,12 @@ describe('enemy types', () => {
       ),
     ).toBe(true);
   });
-  it('apply Vulnerable to the player and drain Qi', () => {
-    const s = duel(['silentBlade']);
+  it('leave themselves Vulnerable while aiming, and drain Qi', () => {
+    const s = duel(['marksman']);
     rounds(s, 2);
-    expect(s.battle!.statuses.some((v) => v.kind === 'vulnerable')).toBe(true);
+    expect(
+      s.battle!.enemies[0].statuses.some((v) => v.kind === 'vulnerable'),
+    ).toBe(true);
     const h = duel(['hexer']);
     expect(allocateNode(h.player, 'technique-stab')).toBe(true);
     const before = h.player.mana;

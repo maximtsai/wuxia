@@ -82,14 +82,6 @@ export function allocateTreeNode(
   return true;
 }
 
-/** Clears purchased nodes while preserving the class-specific starting point. */
-export function resetTreeProgress(progress: TreeProgress) {
-  const refunded = progress.allocated.length;
-  progress.allocated = [];
-  progress.masteries = {};
-  return refunded;
-}
-
 function assertShape(progress: TreeProgress) {
   if (
     !progress ||

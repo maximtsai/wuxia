@@ -62,7 +62,7 @@ This document does not claim that approved rules are already implemented; check
 - Gate previews show the next encounter before any cost is paid.
 - Same-encounter **Retry prepared** without a recovery trip.
 - Refillable potions instead of stockpiled consumables.
-- One shared tree with cheap respecs instead of permanent rank investments.
+- One shared skill tree with class-specific starting points.
 - Organic mini-quests instead of repetitive delivery grinding.
 - Deterministic rewards; no randomized loot.
 
@@ -162,7 +162,7 @@ ending). Research notes on the original map are in the reference document.
 | Provision Hall | Potion seller and food; leads to Human Gateway                    |
 | Human Gateway  | Main campaign portal                                              |
 | Armoury        | Basic weapons; merchant quest-giver                               |
-| Mentor's Loft  | Lounge, NPCs, secrets; Mentor respecs                             |
+| Mentor's Loft  | Lounge, NPCs, secrets                                             |
 | Master Forge   | Mid-tier equipment                                                |
 | Library        | Lore, hints, information; quest destination                       |
 | Sentinel Hall  | Statue and two guards                                             |
@@ -195,19 +195,15 @@ approved. Classes appear left to right in this order:
 Wanderer flavor: “You were born with no specialty, but your potential is yours to
 shape.” No hidden late-game specialty is implied.
 
-**A class is defined by:**
+A class sets three things. Its starting stats differ modestly from the other
+classes; current prototype values come from the original game (see reference
+document) and are wider than intended, and the exact successor values are balance
+data. It sets the starting equipment. Its origin position on the shared tree is the
+main source of long-term identity: nearby stat nodes and techniques let each class's
+stats grow in its own direction.
 
-- **Slightly different starting stats.** Differences should be modest. Current
-  prototype values come from the original game (see reference document) and are wider
-  than intended; the exact successor values are balance data.
-- **Starting equipment.**
-- **Its origin position on the shared tree.** This is the main source of long-term
-  identity: nearby stat nodes and techniques let each class's stats grow in its own
-  direction organically.
-
-**Classes do not have different growth rates.** All classes receive identical
-automatic per-level growth (§3.2). Class-specific level-up modifiers from the original
-game are superseded.
+All classes receive identical automatic per-level growth (§3.2). Class-specific
+level-up modifiers from the original game are superseded.
 
 Opening screen presentation: four compact vertical portrait columns, grayscale until
 hover/focus, class-colored glow, description tooltips, and explicit choice buttons.
@@ -320,21 +316,9 @@ Unchosen candidate ideas are listed in `abilities.md`.
 **Candidate:** Node counts, named techniques, effects, coefficients, Disciplines,
 Vows, evolutions, and masteries described in `abilities.md`.
 
-### 3.4 Respec — Approved
+### 3.4 Skill Point spending
 
-- A temple NPC (the upstairs Mentor) offers **very cheap** respecs. Price is balance
-  data but should never make experimentation feel costly.
-- Tree respec is a **full reset**: every purchased node and mastery is refunded,
-  without duplicating any points. The free origin
-  anchor, unspent points, class, level, EXP, and automatic growth are preserved. Because
-  stats come only from starting values, automatic growth, equipment, and tree nodes,
-  a tree respec is the only stat respec.
-- Preview exact before/after stats, nodes, masteries, equipment eligibility, required
-  unequips, and gold cost before confirmation. Preview and cancel change nothing and
-  cost nothing. Negative gold is impossible.
-- Confirmation revalidates connectivity, mastery exclusivity, and equipment
-  requirements atomically.
-- Respec does not change class.
+Skill Point spending and mastery choices are permanent.
 
 ## 4. Combat
 
@@ -604,7 +588,7 @@ around free non-damaging actions.
 
 ### 5.5 Recovery — Approved
 
-A struggling player always retains dependable recovery, potion refills, cheap respecs,
+A struggling player always retains dependable recovery, potion refills,
 equipment changes, and repeatable activities. Defeat and low Energy must never trap
 the player in an unwinnable economic or combat loop.
 
@@ -672,7 +656,7 @@ decisions.
 ### 6.3 Gold — Approved
 
 Portal victories are the primary gold source, supplemented by mini-quests and fallback
-deliveries. Gold buys equipment, potions, and cheap respecs.
+deliveries. Gold buys equipment and potions.
 
 ## 7. Save system — Approved
 
@@ -818,7 +802,7 @@ automated balance or build-viability simulations while mechanics are in flux.**
 - Passives modify intended calculations without spending Qi.
 - Scaling abilities use identical math against bosses and non-bosses.
 - All classes receive identical per-level growth, and level-ups offer no stat choice.
-- Tree allocation enforces connectivity; full reset refunds correctly.
+- Tree allocation enforces connectivity and mastery exclusivity.
 - Training Ward awards 3/5/20 EXP before shield depletion and doubles afterward without
   changing Energy cost; non-damaging actions cost no Energy.
 - Starting Energy is 50/50; non-paid activities cost none; entry spends 10 once;
@@ -826,7 +810,7 @@ automated balance or build-viability simulations while mechanics are in flux.**
 - Rewards cannot be claimed twice; deterministic item rewards settle at most once and
   persist; no reward path rolls drop rates.
 - Cleared Human Gateway stages cannot be entered again.
-- Purchases and respecs cannot produce negative gold.
+- Purchases cannot produce negative gold.
 - Save migrations preserve class, progression, resources, inventory, and equipment.
 - The ending unlocks after Human stage 20.
 
@@ -875,7 +859,6 @@ automated balance or build-viability simulations while mechanics are in flux.**
 - Enemy intent is visible before action selection, never secretly rerolled, and the log
   explains results. Persistent self-buffs change declared stats, appear in UI and logs,
   and reset on reconstruction.
-- Respec preview/cancel changes nothing; confirmation applies atomically.
 
 ## 11. Roadmap
 
@@ -899,8 +882,8 @@ Acceptance records for completed phases are in [docs/history.md](docs/history.md
 - Each class earns its first Skill Point at level 2. The overworld **Skills**
   screen allocates connected nodes from the class origin. Techniques unlock
   through the tree and masteries modify specific effects.
-- All classes share automatic stat growth. The Mentor respec refunds every
-  purchased node (§3.4).
+- All classes share automatic stat growth. Skill Point spending is permanent
+  (§3.4).
 - Quick Draught is on the inner Windstep path. Retry prepared restores the
   post-entry snapshot and resets encounter effects, including Quick Draught
   and limited technique uses (§4.8).
@@ -924,7 +907,6 @@ Acceptance records for completed phases are in [docs/history.md](docs/history.md
   preview.
 - Non-replayable Human Gateway stages.
 - Removal of boss-specific damage caps.
-- Very cheap respec pricing.
 - Mini-quests with delivery fallback.
 - Gate encounter previews and the preparation return flow.
 - Pattern-driven enemy rosters with stacking and one-and-done self-buffs.
@@ -939,7 +921,6 @@ Acceptance records for completed phases are in [docs/history.md](docs/history.md
 | Starting stats      | Exact successor starting stats per class.                                                                                               |
 | Catch-up path       | Are Training Ward and mini-quests enough repeatable EXP/gold with Human stages locked?                                                  |
 | Mini-quests         | Content, rewards, gating, and count per campaign section.                                                                               |
-| Respec price        | Exact "very cheap" price.                                                                                                               |
 | Potions             | Names, prices, capacities, buffs, duplicates, starting bottles, stacking.                                                               |
 | Energy              | Capacity growth and food/restoration amounts.                                                                                           |
 | Training Ward       | Shield-breaking-hit boundary and non-damaging-action exploit resistance.                                                                |

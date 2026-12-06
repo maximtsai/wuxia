@@ -25,11 +25,7 @@ import {
   type ItemKind,
   type StatBonus,
 } from '../content/catalog';
-import {
-  allocateTreeNode,
-  resetTreeProgress,
-  treeAllocationReason,
-} from './tree/allocation';
+import { allocateTreeNode, treeAllocationReason } from './tree/allocation';
 import { applyTreeStat, treeModifiers } from './tree/effects';
 import { leveling, STATUS_TURNS } from '../content/balance';
 import { t } from '../text';
@@ -259,39 +255,6 @@ export function addExperience(p: Player, amount: number) {
   }
   return levels;
 }
-export function respecPreview(p: Player) {
-  const preview: Player = {
-    ...p,
-    bag: [...p.bag],
-    tree: { origin: p.tree.origin, allocated: [], masteries: {} },
-  };
-  syncStats(preview);
-  dropTooHeavy(preview);
-  return {
-    price: p.level,
-    strength: preview.strength,
-    speed: preview.speed,
-    maxLife: preview.maxLife,
-    maxMana: preview.maxMana,
-    skillPoints: earnedSkillPoints(p),
-    treeNodes: p.tree.allocated.length,
-    /** Worn items the lower Strength would take off. */
-    unequip: preview.bag.slice(p.bag.length),
-  };
-}
-export function respec(p: Player) {
-  const v = respecPreview(p);
-  if (!p.classId || !p.tree.allocated.length || p.gold < v.price) return false;
-  p.gold -= v.price;
-  resetTreeProgress(p.tree);
-  syncStats(p);
-  p.life = Math.min(p.life, p.maxLife);
-  p.mana = Math.min(p.mana, p.maxMana);
-  p.energy = Math.min(p.energy, p.maxEnergy);
-  dropTooHeavy(p);
-  return true;
-}
-
 /** Bag slots a shop fills before it stops selling to you. */
 export const BAG_SIZE = 8;
 /** The item in one equipment slot, if any. */

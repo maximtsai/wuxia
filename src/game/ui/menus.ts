@@ -2,25 +2,20 @@ import { icon, itemIcon, type IconKind } from '../icons';
 import { bottleDock } from '../bottleDock';
 import { gearPanel } from './gear';
 import { t } from '../../text';
-import { goldAmount } from './currency';
 import { equipmentShop, foodShop, potionShop, type ShopPrompt } from './shops';
-import {
-  bossOf,
-  gatePreview,
-  type Danger,
-  type FoeStyle,
-} from '../../core/preview';
+import { bossOf, gatePreview, type FoeStyle } from '../../core/preview';
 import type { EncounterDefinition } from '../../content/phase2';
 
 import {
   rooms,
   portals,
+  SEAL_RECORD_REWARD,
   type RoomId,
   type PortalId,
   carried,
-  type Watch,
 } from '../../content/world';
 import { travelReason } from '../../core/world';
+import { errandObjectives } from '../../core/errands';
 import {
   itemName,
   itemSummary,
@@ -32,7 +27,6 @@ import { ENTRY_ENERGY, criticalChance, entryReason } from '../../core/session';
 import {
   effectiveSpeed,
   playerDefense,
-  respecPreview,
   LEVEL_CAP,
   worn,
   xpToNext,
@@ -43,19 +37,6 @@ import { treeScreen } from '../treeScreen';
 import { button } from './controls';
 import { fieldNotes } from './fieldNotes';
 import type { Session } from '../../core/session';
-/** The journal's line for the Temple Guards' quest, while something is owed. */
-const watchNotes: Partial<Record<Watch, string>> = {
-  hungry:
-    'The Temple Guards want supper. The Food Seller is in the Provision Hall.',
-  supper: 'You are carrying supper for the Temple Guards in the Sentinel Hall.',
-  bet1: 'The Temple Guards have a bet. Ask the Keeper at the Entry.',
-  known1: 'The Keeper has answered. Tell the Temple Guards.',
-  bet2: 'The Temple Guards have a bet. Ask the Tea Lady in the Mentor’s Loft.',
-  known2: 'The Tea Lady has answered. Tell the Temple Guards.',
-  bet3: 'The Temple Guards have a bet. Ask the Mentor in his loft.',
-  known3: 'The Mentor has answered. Tell the Temple Guards.',
-};
-
 export type Menu =
   | 'equipment'
   | 'skills'
@@ -73,7 +54,6 @@ export type Menu =
 export interface MenuView {
   session: Session;
   menu: Menu;
-  respecOpen: boolean;
   treeSelected: string | null;
   foodSelected?: FoodId;
   shopPrompt?: ShopPrompt | null;
@@ -100,12 +80,6 @@ const mapCells: Record<RoomId, [number, number]> = {
   ending: [2, 6],
 };
 /** The contents of whichever menu panel is open. */
-const dangerWord: Record<Danger, string> = {
-  easy: 'Easy',
-  fair: 'Fair',
-  hard: 'Hard',
-  deadly: 'Deadly',
-};
 /** One token per opponent, marked with its fighting style. */
 const foeStyle: Record<FoeStyle, [IconKind, string]> = {
   striker: ['blade', 'Brawler'],
@@ -114,11 +88,10 @@ const foeStyle: Record<FoeStyle, [IconKind, string]> = {
   ward: ['ward', 'Guardian'],
 };
 /**
- * A stage in the encounter list: a vague read of what to expect (danger for
- * your level, who you will face, anything that stands out) and the reward.
+ * A stage in the encounter list: opponents, warnings, entry cost and rewards.
  */
 function gateOffer(view: MenuView, id: string, d: EncounterDefinition) {
-  const look = gatePreview(id, view.session.player.level),
+  const look = gatePreview(id),
     why = entryReason(view.session, id);
   const foes = look.foes
     .map((style) => {
@@ -130,7 +103,7 @@ function gateOffer(view: MenuView, id: string, d: EncounterDefinition) {
     ? `${icon('energy', 'Energy ')}${d.training.cost} per hit · ${d.training.xp} EXP per hit, double once its shield breaks`
     : `${icon('energy', 'Energy ')}${ENTRY_ENERGY} to enter · ${d.xp} EXP · ${icon('gold', 'Gold ')}${d.gold}${d.reward ? ` · <span class="gate-item">${itemIcon(d.reward)}${itemName(d.reward)}</span>` : ''}`;
   const boss = bossOf(d);
-  return `<div class="potion-offer gate-offer${boss ? ' is-boss' : ''}"><div class="gate-head"><strong>${d.name}</strong>${boss ? `<span class="gate-boss">${t('boss.label')}</span>` : ''}${d.training ? '' : `<span class="danger danger-${look.danger}">${dangerWord[look.danger]}</span>`}</div><div class="gate-foes" aria-label="Opponents">${foes}${look.warnings.map((w) => `<span class="gate-warn">${w === 'Escalates' ? 'Gets stronger the longer the fight lasts' : w}</span>`).join('')}</div><p class="gate-reward">${reward}</p>${button('Enter ' + d.name, 'fight', id, !!why)}${why ? `<small>${why}</small>` : ''}</div>`;
+  return `<div class="potion-offer gate-offer${boss ? ' is-boss' : ''}"><div class="gate-head"><strong>${d.name}</strong>${boss ? `<span class="gate-boss">${t('boss.label')}</span>` : ''}</div><div class="gate-foes" aria-label="Opponents">${foes}${look.warnings.map((w) => `<span class="gate-warn">${w === 'Escalates' ? 'Gets stronger the longer the fight lasts' : w}</span>`).join('')}</div><p class="gate-reward">${reward}</p>${button('Enter ' + d.name, 'fight', id, !!why)}${why ? `<small>${why}</small>` : ''}</div>`;
 }
 export function menuMarkup(view: MenuView): string {
   const p = view.session.player,
@@ -144,11 +117,22 @@ export function menuMarkup(view: MenuView): string {
     );
   if (view.menu === 'food') return foodShop(view.session, view.foodSelected);
   if (view.menu === 'field-notes') return fieldNotes(w);
-  if (view.menu === 'library')
-    return `<h2>Library</h2><p>${w.delivery ? '“You have a parcel for me. I’ll take it here.”' : '“Bring me a parcel from the Merchant and I’ll pay you for the delivery.”'}</p>${w.delivery ? button(`Deliver parcel for ${DELIVERY_PAY} gold`, 'delivery') : ''}${button('Close library', 'library')}`;
+  if (view.menu === 'library') {
+    const record =
+      w.sealRecord === 'carrying'
+        ? `<p>“The Guard sent his seal record? I’ll put it with the Captain’s drill books.”</p>${button(`File the seal record for ${SEAL_RECORD_REWARD} gold`, 'file-seal-record')}`
+        : '';
+    return `<h2>Library</h2>${record}${w.delivery || !record ? `<p>${w.delivery ? '“You have a parcel for me. I’ll take it here.”' : '“Bring me a parcel from the Merchant and I’ll pay you for the delivery.”'}</p>` : ''}${w.delivery ? button(`Deliver parcel for ${DELIVERY_PAY} gold`, 'delivery') : ''}${button('Close library', 'library')}`;
+  }
   // Conversations have their own box (dialogueBox.ts), not a menu panel.
   if (view.menu === 'dialogue') return '';
-  if (view.menu === 'journal')
+  if (view.menu === 'journal') {
+    const errands = errandObjectives(w)
+      .map(({ id, name, detail, destination }) => {
+        const tracked = w.trackedErrand === id;
+        return `<div class="journal-errand"><p>${detail} <small>${rooms[destination].name}</small></p><button type="button" data-command="track-errand" data-value="${id}" aria-label="Track ${name}" aria-pressed="${tracked}">${tracked ? 'Tracking' : 'Track'}</button></div>`;
+      })
+      .join('');
     return `<h2>Journey</h2>${Object.entries(portals)
       .map(
         ([id, d]) =>
@@ -160,7 +144,8 @@ export function menuMarkup(view: MenuView): string {
         : w.cleared.human === 0
           ? 'Twenty seals bar the way out. Begin at the Human Gateway.'
           : `${w.cleared.human} seal${w.cleared.human === 1 ? '' : 's'} broken. ${portals.human.count - w.cleared.human} remain${portals.human.count - w.cleared.human === 1 ? 's' : ''}.`
-    }</p>${w.delivery ? '<p>You are carrying a parcel for the Library.</p>' : ''}${w.errand === 'carrying' ? '<p>You are carrying the Gate Guard’s letter for the Tea Lady in the Mentor’s Loft.</p>' : w.errand === 'answered' ? '<p>You are carrying the Tea Lady’s answer for the Gate Guard.</p>' : w.errand === 'flask' ? '<p>You are carrying a flask of tea for the Gate Guard.</p>' : ''}${w.tea ? '<p>You have had a cup of tea: more Life and Qi at the start of your next fight.</p>' : ''}${w.deliveries ? `<p>Parcels delivered: ${w.deliveries}</p>` : ''}${watchNotes[w.watch] ? `<p>${watchNotes[w.watch]}</p>` : ''}${w.endingSeen ? '<p>The Monster Portal and the Rift still stand.</p>' : ''}${button('Close journal', 'journal')}`;
+    }</p>${errands}${w.tea ? `<p>${t('journal.tea')}</p>` : ''}${w.deliveries ? `<p>Parcels delivered: ${w.deliveries}</p>` : ''}${w.endingSeen ? '<p>The Monster Portal and the Rift still stand.</p>' : ''}${button('Close journal', 'journal')}`;
+  }
   if (view.menu === 'map') {
     const here = w.room,
       exits = Object.values(rooms[here].exits) as RoomId[],
@@ -201,14 +186,12 @@ export function menuMarkup(view: MenuView): string {
     return `<h2>Equipment</h2>${gearPanel(p, { carried: carried(w) })}<section class="gear-draughts"><h3>Equipped potions</h3>${bottleDock(p)}</section>${button('Close equipment', 'equipment')}`;
   if (view.menu === 'skills') return treeScreen(p, view.treeSelected);
   if (view.menu === 'progression') {
-    const v = respecPreview(p),
-      stats = [
-        ['Strength', p.strength],
-        ['Speed', p.speed],
-        ['Life', p.maxLife],
-        ['Qi', p.maxMana],
-      ] as const;
-    const upstairs = view.session.world.room === 'upstairs';
+    const stats = [
+      ['Strength', p.strength],
+      ['Speed', p.speed],
+      ['Life', p.maxLife],
+      ['Qi', p.maxMana],
+    ] as const;
     // What the numbers buy: each line is a figure the player meets in a
     // fight, with the fewest words that say what moves it.
     const crit = Math.round(criticalChance(effectiveSpeed(p)) * 100),
@@ -241,11 +224,7 @@ export function menuMarkup(view: MenuView): string {
     ]
       .map(([term, detail]) => `<div><dt>${term}</dt><dd>${detail}</dd></div>`)
       .join('')}</dl>`;
-    return `<h2>Character</h2><p class="stat-list">${stats.map(([name, current]) => `<span>${name} ${current}</span>`).join('')}</p>${sheet}${upstairs ? `<hr><h3>Training refund</h3>${view.respecOpen ? '' : button('Preview refund', 'respec-preview')}` : ''}${
-      upstairs && view.respecOpen
-        ? `<p>Pay ${goldAmount(v.price)} to reset ${v.treeNodes} skill tree node${v.treeNodes === 1 ? '' : 's'}. You’ll have ${v.skillPoints} Skill Point${v.skillPoints === 1 ? '' : 's'} to spend.</p><p>Strength ${p.strength} → ${v.strength}<br>Speed ${p.speed} → ${v.speed}<br>Max Life ${p.maxLife} → ${v.maxLife}<br>Max Qi ${p.maxMana} → ${v.maxMana}</p><p>If a resource limit falls below what you have, that resource drops to the new limit.${v.unequip.length ? ` ${v.unequip.map(itemName).join(', ')} will go back to your bag.` : ''}</p><p>You have ${goldAmount(p.gold)}.</p>${button('Refund training', 'respec-confirm', '', p.gold < v.price || !v.treeNodes)}${button('Cancel', 'respec-preview')}`
-        : ''
-    }${button('Close character', 'progression')}`;
+    return `<h2>Character</h2><p class="stat-list">${stats.map(([name, current]) => `<span>${name} ${current}</span>`).join('')}</p>${sheet}${button('Close character', 'progression')}`;
   }
   if (view.menu === 'encounters') {
     const training = w.room === 'training',

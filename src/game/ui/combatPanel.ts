@@ -27,12 +27,12 @@ import { potions } from '../../content/catalog';
 import {
   activeSkills,
   encounters,
-  skills,
   type SkillId,
   type CombatAction,
 } from '../../content/phase2';
 import {
   actionInfo,
+  nextSeal,
   quickDraughtReady,
   slottedBottle,
   unavailable,
@@ -40,6 +40,8 @@ import {
 import { hasSkill } from '../../core/progression';
 import { button, optionsMenu } from './controls';
 import type { Session } from '../../core/session';
+import type { LiveIntent } from '../characters/stage/combatMapper';
+import { turnStrip } from './turnStrip';
 import { t } from '../../text';
 import {
   statusBadges,
@@ -63,6 +65,8 @@ export interface CombatView {
   notice: string;
   /** Life a blow has already taken but not yet shown, per fighter. */
   pendingLife(id: string): number;
+  liveIntent?(id: string): LiveIntent | undefined;
+  activeAction?: { actorId: string; sequence: number } | null;
   touchHint?: boolean;
 }
 /** Reasons a button is disabled only while waiting; never written on it. */
@@ -75,6 +79,7 @@ export function combatPanel(view: CombatView): string {
     b = s.battle!;
   const done = ['victory', 'defeat', 'finished'].includes(b.turn),
     training = encounters[b.encounterId].training;
+  const next = nextSeal(s);
   const learned = activeSkills.filter((id) => hasSkill(p, id));
   const quick = quickDraughtReady(s);
   // Keys 1–9 use learned skills in this order; the badge shows which key.
@@ -101,10 +106,7 @@ export function combatPanel(view: CombatView): string {
     // detail line on hover, focus or long-press.
     const pips = (left: number, max: number) =>
       `<span class="pips${bottle ? ` potion-pips potion-${bottle.type}` : ''}" aria-hidden="true">${'<i class="on"></i>'.repeat(left)}${'<i></i>'.repeat(Math.max(0, max - left))}</span>`;
-    const cost =
-      !potionSlot && id !== 'attack' && skills[id].effect === 'manaBomb'
-        ? p.mana
-        : a.cost;
+    const cost = a.cost;
     // The Qi cost sits as a tag on the button's top-right corner.
     const costTag =
       quick && potionSlot
@@ -190,7 +192,11 @@ export function combatPanel(view: CombatView): string {
             position = `--enemy-x:${enemyX(i, b.enemies.length) / 16}%`,
             life = shownLife(e.id, e.life, e.maxLife),
             detail = e.life
-              ? intentDetail(s, e, b.intents[e.id])
+              ? intentDetail(
+                  s,
+                  e,
+                  view.liveIntent?.(e.id)?.intent ?? b.intents[e.id],
+                )
               : { name: e.name, effect: 'Defeated.' },
             marks =
               shieldBadge(e.shield) + statusBadges(e.statuses) + buffBadges(e);
@@ -228,18 +234,24 @@ export function combatPanel(view: CombatView): string {
     : '';
   // The same for each enemy's next-move plaque: pointed at or held, it says
   // what the move does, as pointing at the enemy itself already does.
-  const intentLayer = !done
-    ? `<div class="intent-spots">${b.enemies
-        .map((e, i) => {
-          const intent = b.intents[e.id];
-          if (e.life <= 0 || !intent) return '';
-          const size = INTENT_BADGE_SIZE[intentBadge(intent, e).weight],
-            x = enemyX(i, b.enemies.length),
-            detail = intentDetail(s, e, intent);
-          return `<span class="mark-spot" role="img" tabindex="0" aria-label="${escapeText(`${e.name}: ${detail.name}. ${detail.effect}`)}" style="left:${(x - size / 2) / 16}%;width:${size / 16}%;top:${(INTENT_Y - size / 2) / 9}%;height:${size / 9}%" ${detailAttributes(detail)}></span>`;
-        })
-        .join('')}</div>`
-    : '';
+  const intentLayer =
+    !done || view.settling
+      ? `<div class="intent-spots">${b.enemies
+          .map((e, i) => {
+            const live = view.liveIntent?.(e.id);
+            const intent = live?.intent ?? (done ? undefined : b.intents[e.id]);
+            if (e.life <= 0 || !intent) return '';
+            const size = INTENT_BADGE_SIZE[intentBadge(intent, e).weight],
+              x = enemyX(i, b.enemies.length),
+              detail = intentDetail(s, e, intent);
+            const remaining =
+              live && (intent.hits ?? 1) > 1
+                ? ` ${live.remaining} ${live.remaining === 1 ? 'hit' : 'hits'} remaining.`
+                : '';
+            return `<span class="mark-spot" data-actor="${e.id}" ${live ? `data-hits-remaining="${live.remaining}"` : ''} role="img" tabindex="0" aria-label="${escapeText(`${e.name}: ${detail.name}. ${detail.effect}${remaining}`)}" style="left:${(x - size / 2) / 16}%;width:${size / 16}%;top:${(INTENT_Y - size / 2) / 9}%;height:${size / 9}%" ${detailAttributes(detail)}></span>`;
+          })
+          .join('')}</div>`
+      : '';
   const pendingXP =
     !done && training && e.xp > 0
       ? `<p class="training-exp">${e.xp} EXP earned. Collect it when you leave.</p>`
@@ -276,11 +288,11 @@ export function combatPanel(view: CombatView): string {
           ],
           false,
         )
-  }</div>${fighting ? `<div class="combat-turn${turn === 'Your turn' ? ' turn-ready' : ''}" role="status" aria-live="polite">${turn}</div>` : ''}<div class="stats combat-stats">${strip}</div>${effects}${markLayer}${intentLayer}${pendingXP}${
+  }</div>${fighting ? turnStrip(s, view.activeAction) : ''}${fighting ? `<div class="combat-turn${turn === 'Your turn' ? ' turn-ready' : ''}" role="status" aria-live="polite">${turn}</div>` : ''}<div class="stats combat-stats">${strip}</div>${effects}${markLayer}${intentLayer}${pendingXP}${
     view.paused
       ? button(t('menu.resume'), 'resume')
       : done
-        ? `${summary ? `<p class="fight-summary">${summary}</p>` : ''}<div class="controls">${retry ? button('Retry prepared', 'retry', String(b.token), view.settling) : ''}${button(retry ? 'Return to temple' : training ? 'Return' : 'Return to room', 'return', '', view.settling)}</div>`
+        ? `${summary ? `<p class="fight-summary">${summary}</p>` : ''}<div class="controls">${next ? button(next.startsWith('human-') ? 'Next Seal' : 'Next Stage', 'next-seal', String(b.token), view.settling) : ''}${retry ? button('Retry prepared', 'retry', String(b.token), view.settling) : ''}${button(retry ? 'Return to temple' : training ? 'Return' : 'Return to room', 'return', '', view.settling)}</div>`
         : `${targets}<div class="last-log" id="combat-inspection" role="tooltip" data-log="${escapeText(s.log.at(-1) ?? '')}"></div><div class="combat-dock" role="group" aria-label="Combat actions"><div class="offensive-actions" role="group" aria-label="Attacks and techniques"><div class="basic-actions">${actionButton('attack')}</div>${learned.length ? `<div class="skill-grid" style="--skill-columns:${Math.min(8, learned.length)}" aria-label="Learned skills">${learned.map(actionButton).join('')}</div>` : ''}</div><div class="potion-actions" role="group" aria-label="Potions">${actionButton('potion0')}${actionButton('potion1')}</div></div>${view.touchHint ? '<p class="combat-touch-hint">Hold an action or enemy for details.<button data-command="dismiss-combat-help" aria-label="Dismiss combat tip">×</button></p>' : ''}`
   }<details><summary aria-label="Combat log" title="Combat log">${icon('journal')}</summary><ol class="combat-log" aria-label="Combat log">${s.log.map((l) => `<li>${currencyText(l)}</li>`).join('')}</ol></details><p id="notice" role="status">${currencyText(view.notice)}</p>`;
 }

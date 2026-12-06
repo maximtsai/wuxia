@@ -193,14 +193,16 @@ export class ParticleSystem {
   }
 
   /** Red steam venting from the shoulders now and then. */
-  steam(id: string, at: Anchors, dt: number) {
+  /** Red steam off the shoulders; more of it, and bigger, the angrier it is. */
+  steam(id: string, at: Anchors, dt: number, stacks = 1) {
     const key = `${id}:steam`,
       left = (this.shed.get(key) ?? 0) - dt;
     if (left > 0) {
       this.shed.set(key, left);
       return;
     }
-    this.shed.set(key, rand(0.25, 0.5));
+    const heat = Math.min(1, stacks / 6);
+    this.shed.set(key, rand(0.25, 0.5) * (1 - 0.7 * heat));
     const side = Math.random() < 0.5 ? -1 : 1;
     this.add({
       x: at.shoulder.x + side * 14 * at.scale,
@@ -209,9 +211,9 @@ export class ParticleSystem {
       vy: -rand(40, 70) * at.scale,
       color: 0xd8472f,
       shape: 'puff',
-      size: rand(6, 9) * at.scale,
+      size: rand(6, 9) * (1 + heat * 0.6) * at.scale,
       grow: 2,
-      alpha: 0.35,
+      alpha: 0.3 + heat * 0.25,
       life: rand(0.7, 1.0),
     });
   }

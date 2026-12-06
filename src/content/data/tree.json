@@ -24,8 +24,8 @@
       "kind": "passive",
       "region": "warrior",
       "position": {
-        "x": -1,
-        "y": 1
+        "x": -1.5,
+        "y": 1.5
       },
       "connections": ["origin-wanderer", "origin-warrior"],
       "placeholder": true,
@@ -38,7 +38,7 @@
       "region": "qi",
       "position": {
         "x": 0,
-        "y": -1
+        "y": -1.5
       },
       "connections": ["origin-wanderer", "origin-qi"],
       "placeholder": true,
@@ -50,8 +50,8 @@
       "kind": "passive",
       "region": "swiftblade",
       "position": {
-        "x": 1,
-        "y": 1
+        "x": 1.5,
+        "y": 1.5
       },
       "connections": ["origin-wanderer", "origin-swiftblade"],
       "effects": [
@@ -68,8 +68,8 @@
       "kind": "origin",
       "region": "warrior",
       "position": {
-        "x": -2,
-        "y": 2
+        "x": -3,
+        "y": 3
       },
       "connections": [
         "inner-warrior",
@@ -90,7 +90,7 @@
       "region": "qi",
       "position": {
         "x": 0,
-        "y": -2
+        "y": -3
       },
       "connections": [
         "inner-qi",
@@ -110,8 +110,8 @@
       "kind": "origin",
       "region": "swiftblade",
       "position": {
-        "x": 2,
-        "y": 2
+        "x": 3,
+        "y": 3
       },
       "connections": [
         "inner-swiftblade",
@@ -130,8 +130,8 @@
       "kind": "passive",
       "region": "warrior",
       "position": {
-        "x": -3,
-        "y": 3
+        "x": -4.5,
+        "y": 4.5
       },
       "connections": [
         "origin-warrior",
@@ -150,7 +150,7 @@
       "region": "qi",
       "position": {
         "x": 0,
-        "y": -3
+        "y": -4.5
       },
       "connections": [
         "origin-qi",
@@ -167,8 +167,8 @@
       "kind": "passive",
       "region": "swiftblade",
       "position": {
-        "x": 3,
-        "y": 3
+        "x": 4.5,
+        "y": 4.5
       },
       "connections": [
         "origin-swiftblade",
@@ -186,8 +186,8 @@
       "kind": "vow",
       "region": "warrior",
       "position": {
-        "x": -4,
-        "y": 4
+        "x": -6,
+        "y": 6
       },
       "connections": ["outer-warrior"],
       "placeholder": true,
@@ -200,7 +200,7 @@
       "region": "qi",
       "position": {
         "x": 0,
-        "y": -4
+        "y": -6
       },
       "connections": ["outer-qi", "technique-annihilate"],
       "placeholder": true,
@@ -212,8 +212,8 @@
       "kind": "vow",
       "region": "swiftblade",
       "position": {
-        "x": 4,
-        "y": 4
+        "x": 6,
+        "y": 6
       },
       "connections": ["outer-swiftblade"],
       "placeholder": true,
@@ -225,7 +225,7 @@
       "kind": "passive",
       "region": "iron-body",
       "position": {
-        "x": -2,
+        "x": -3,
         "y": 0
       },
       "connections": ["origin-warrior", "origin-qi"],
@@ -238,7 +238,7 @@
       "kind": "passive",
       "region": "shadow-arts",
       "position": {
-        "x": 2,
+        "x": 3,
         "y": 0
       },
       "connections": ["origin-qi", "origin-swiftblade"],
@@ -252,7 +252,7 @@
       "region": "weapon-tempo",
       "position": {
         "x": 0,
-        "y": 3
+        "y": 4.5
       },
       "connections": ["origin-swiftblade", "origin-warrior"],
       "placeholder": true,
@@ -265,8 +265,8 @@
       "kind": "technique",
       "region": "warrior",
       "position": {
-        "x": -4,
-        "y": 2.5
+        "x": -6,
+        "y": 4
       },
       "connections": ["outer-warrior", "avenger-third-use"],
       "effects": [
@@ -283,8 +283,8 @@
       "kind": "mastery",
       "region": "warrior",
       "position": {
-        "x": -5,
-        "y": 2
+        "x": -7.5,
+        "y": 3
       },
       "connections": ["technique-avenger"],
       "effects": [
@@ -303,8 +303,8 @@
       "kind": "technique",
       "region": "warrior",
       "position": {
-        "x": -2,
-        "y": 4
+        "x": -3,
+        "y": 6
       },
       "connections": [
         "outer-warrior",
@@ -325,8 +325,8 @@
       "kind": "mastery",
       "region": "warrior",
       "position": {
-        "x": -1.5,
-        "y": 5
+        "x": -2,
+        "y": 7.5
       },
       "connections": ["technique-cut-down"],
       "effects": [
@@ -344,8 +344,8 @@
       "kind": "technique",
       "region": "center",
       "position": {
-        "x": 0.95,
-        "y": -0.45
+        "x": 1.5,
+        "y": -0.5
       },
       "effects": [
         {
@@ -361,8 +361,8 @@
       "kind": "technique",
       "region": "warrior",
       "position": {
-        "x": -3.5,
-        "y": 0.55
+        "x": -5,
+        "y": 1
       },
       "effects": [
         {
@@ -378,8 +378,8 @@
       "kind": "technique",
       "region": "qi",
       "position": {
-        "x": 1.1,
-        "y": -1.5
+        "x": 1.5,
+        "y": -2
       },
       "effects": [
         {
@@ -395,8 +395,8 @@
       "kind": "technique",
       "region": "swiftblade",
       "position": {
-        "x": 2.7,
-        "y": 0.8
+        "x": 4,
+        "y": 1
       },
       "effects": [
         {
@@ -413,8 +413,8 @@
       "kind": "technique",
       "region": "warrior",
       "position": {
-        "x": -3.3,
-        "y": 1.7
+        "x": -5,
+        "y": 2.5
       },
       "effects": [
         {
@@ -430,8 +430,8 @@
       "kind": "mastery",
       "region": "warrior",
       "position": {
-        "x": -4.4,
-        "y": 1.1
+        "x": -6.5,
+        "y": 1.5
       },
       "effects": [
         {
@@ -446,12 +446,12 @@
     {
       "id": "technique-verticalStrike",
       "name": "Vertical Strike",
-      "description": "Unlocks Vertical Strike. Extra damage against shields.",
+      "description": "Unlocks Vertical Strike. Strike one enemy. Its shield takes 12 extra damage.",
       "kind": "technique",
       "region": "warrior",
       "position": {
-        "x": -0.9,
-        "y": 2.5
+        "x": -1.5,
+        "y": 4
       },
       "effects": [
         {
@@ -467,8 +467,8 @@
       "kind": "mastery",
       "region": "warrior",
       "position": {
-        "x": -0.6,
-        "y": 3.7
+        "x": -1,
+        "y": 5.5
       },
       "effects": [
         {
@@ -487,8 +487,8 @@
       "kind": "technique",
       "region": "warrior",
       "position": {
-        "x": -5.1,
-        "y": 3.5
+        "x": -7.5,
+        "y": 5.5
       },
       "effects": [
         {
@@ -505,8 +505,8 @@
       "kind": "technique",
       "region": "warrior",
       "position": {
-        "x": -3,
-        "y": 5.2
+        "x": -4.5,
+        "y": 8
       },
       "effects": [
         {
@@ -523,8 +523,8 @@
       "kind": "technique",
       "region": "qi",
       "position": {
-        "x": -1.2,
-        "y": -2.5
+        "x": -2,
+        "y": -3.5
       },
       "effects": [
         {
@@ -540,8 +540,8 @@
       "kind": "mastery",
       "region": "qi",
       "position": {
-        "x": -2.3,
-        "y": -2.9
+        "x": -3.5,
+        "y": -4.5
       },
       "effects": [
         {
@@ -560,8 +560,8 @@
       "kind": "technique",
       "region": "qi",
       "position": {
-        "x": 1.2,
-        "y": -2.6
+        "x": 2,
+        "y": -4
       },
       "effects": [
         {
@@ -578,8 +578,8 @@
       "kind": "technique",
       "region": "qi",
       "position": {
-        "x": 2.4,
-        "y": -3.1
+        "x": 3.5,
+        "y": -4.5
       },
       "effects": [
         {
@@ -596,8 +596,8 @@
       "kind": "technique",
       "region": "qi",
       "position": {
-        "x": -1.2,
-        "y": -3.7
+        "x": -2,
+        "y": -5.5
       },
       "effects": [
         {
@@ -613,8 +613,8 @@
       "kind": "mastery",
       "region": "qi",
       "position": {
-        "x": -2.3,
-        "y": -4.1
+        "x": -3.5,
+        "y": -6
       },
       "effects": [
         {
@@ -629,12 +629,12 @@
     {
       "id": "technique-heal",
       "name": "Heal",
-      "description": "Unlocks Heal to restore a portion of your maximum Life.",
+      "description": "Unlocks Heal. Restores 25% of your maximum Life.",
       "kind": "technique",
       "region": "qi",
       "position": {
-        "x": 1.2,
-        "y": -3.8
+        "x": 2,
+        "y": -5.5
       },
       "effects": [
         {
@@ -650,8 +650,8 @@
       "kind": "mastery",
       "region": "qi",
       "position": {
-        "x": 2.2,
-        "y": -4.5
+        "x": 3.5,
+        "y": -6.5
       },
       "effects": [
         {
@@ -670,8 +670,8 @@
       "kind": "technique",
       "region": "qi",
       "position": {
-        "x": -0.8,
-        "y": -5
+        "x": -1,
+        "y": -7.5
       },
       "effects": [
         {
@@ -688,8 +688,8 @@
       "kind": "technique",
       "region": "swiftblade",
       "position": {
-        "x": 3.3,
-        "y": 1.6
+        "x": 5,
+        "y": 2.5
       },
       "effects": [
         {
@@ -705,8 +705,8 @@
       "kind": "mastery",
       "region": "swiftblade",
       "position": {
-        "x": 4.4,
-        "y": 1.1
+        "x": 6.5,
+        "y": 1.5
       },
       "effects": [
         {
@@ -725,8 +725,8 @@
       "kind": "technique",
       "region": "swiftblade",
       "position": {
-        "x": 4.3,
-        "y": 2.8
+        "x": 6.5,
+        "y": 4
       },
       "effects": [
         {
@@ -742,8 +742,8 @@
       "kind": "mastery",
       "region": "swiftblade",
       "position": {
-        "x": 5.4,
-        "y": 2.4
+        "x": 8,
+        "y": 3.5
       },
       "effects": [
         {
@@ -762,8 +762,8 @@
       "kind": "technique",
       "region": "swiftblade",
       "position": {
-        "x": 3,
-        "y": 4.7
+        "x": 4.5,
+        "y": 7
       },
       "effects": [
         {
@@ -780,8 +780,8 @@
       "kind": "technique",
       "region": "swiftblade",
       "position": {
-        "x": 1.9,
-        "y": 3.9
+        "x": 3,
+        "y": 6
       },
       "effects": [
         {

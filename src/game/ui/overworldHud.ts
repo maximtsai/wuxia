@@ -99,7 +99,6 @@ export function overworldHud(view: OverworldView): string {
     vendor: t('action.vendor'),
     library: t('action.library'),
     'field-notes': t('action.fieldNotes'),
-    progression: t('action.progression'),
     save: t('action.save'),
     delivery: w.delivery
       ? t('action.delivery.held')

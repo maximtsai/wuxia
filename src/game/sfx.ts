@@ -31,6 +31,7 @@ export type SoundName =
   | 'hit-heavy'
   | 'qi-hit'
   | 'block'
+  | MaterialBlockSound
   | 'dodge'
   | 'status'
   | 'heal'
@@ -38,10 +39,21 @@ export type SoundName =
   | 'victory'
   | 'defeat';
 
+export type MaterialBlockSound = 'block-wood' | 'block-iron' | 'block-stone';
+
+const MATERIAL_BLOCKS: Partial<Record<SoundName, string[]>> = {
+  'block-wood': ['block-wood.wav'],
+  'block-iron': ['block-iron.wav'],
+  'block-stone': ['block-stone.wav'],
+};
+
 /** Played instead when a sound has no files of its own (yet). */
 const FALLBACK: Partial<Record<SoundName, SoundName>> = {
   hit: 'hit-heavy',
   'hit-heavy': 'hit',
+  'block-wood': 'block',
+  'block-iron': 'block',
+  'block-stone': 'block',
 };
 
 const MANIFEST = 'sfx-manifest';
@@ -53,7 +65,10 @@ export function preloadSfx(scene: Phaser.Scene) {
   scene.load.once(
     `filecomplete-json-${MANIFEST}`,
     (_key: string, _type: string, data: Record<string, string[]>) => {
-      for (const file of Object.values(data).flat())
+      for (const file of [
+        ...Object.values(data),
+        ...Object.values(MATERIAL_BLOCKS),
+      ].flat())
         scene.load.audio(`sfx-${file}`, `${base()}${file}`);
     },
   );
@@ -83,9 +98,14 @@ export class Sfx {
     const manifest = this.scene.cache.json.get(MANIFEST) as
       Record<string, string[]> | undefined;
     const fallback = FALLBACK[name];
-    const files = manifest?.[name]?.length
-      ? manifest[name]
-      : fallback && manifest?.[fallback];
+    const material = MATERIAL_BLOCKS[name];
+    const files = material?.some((file) =>
+      this.scene.cache.audio.exists(`sfx-${file}`),
+    )
+      ? material
+      : manifest?.[name]?.length
+        ? manifest[name]
+        : fallback && manifest?.[fallback];
     if (!files?.length) return;
     const key = `sfx-${files[Math.floor(Math.random() * files.length)]}`;
     if (!this.scene.cache.audio.exists(key)) return;

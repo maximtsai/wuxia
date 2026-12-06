@@ -15,6 +15,7 @@ export const motionForKind: Record<Intent['kind'], string> = {
   rest: 'idle',
   aim: 'aim',
   focus: 'qi',
+  stance: 'parry',
 };
 
 /** Picks the living fighter with the lowest Life share (ties keep roster order). */
@@ -123,7 +124,8 @@ export function chooseIntent(s: Session, e: Fighter): Intent {
             m.kind === 'buff' ||
             m.kind === 'rest' ||
             m.kind === 'aim' ||
-            m.kind === 'focus'
+            m.kind === 'focus' ||
+            m.kind === 'stance'
           ? e.id
           : m.kind === 'strike' && power >= 1.6 && b.shadow && b.shadow.life > 0
             ? 'shadow'
@@ -140,7 +142,8 @@ export function chooseIntent(s: Session, e: Fighter): Intent {
           : m.kind === 'buff' ||
               m.kind === 'rest' ||
               m.kind === 'aim' ||
-              m.kind === 'focus'
+              m.kind === 'focus' ||
+              m.kind === 'stance'
             ? 0
             : Math.round(e.damage * power),
     cost: m.cost ?? 0,
@@ -150,12 +153,25 @@ export function chooseIntent(s: Session, e: Fighter): Intent {
     statusTurns: m.statusTurns,
     selfStatus: m.selfStatus,
     selfStatusTurns: m.selfStatusTurns,
+    riposte: m.riposte ? Math.round(e.damage * m.riposte) : undefined,
     throughShield: m.throughShield,
     finisher: m.finisher,
     shieldBreak: m.shieldBreak
       ? Math.round(e.damage * m.shieldBreak)
       : undefined,
   };
+}
+
+/**
+ * Updates a chosen attack's damage after its damage changed (an Ogre's
+ * anger), so its plaque shows what it will really do.
+ */
+export function repriceIntent(s: Session, e: Fighter) {
+  const intent = s.battle!.intents[e.id],
+    t: EnemyType | undefined = e.type ? enemyTypes[e.type] : undefined,
+    m = intent?.move ? t?.moves[intent.move] : undefined;
+  if (!m || (m.kind !== 'strike' && m.kind !== 'qi')) return;
+  intent.power = Math.round(e.damage * (m.power ?? 1));
 }
 
 /** Chooses a next move for every living enemy that has none yet. */

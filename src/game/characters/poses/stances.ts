@@ -35,6 +35,7 @@ type PosedMotion =
   | 'sentry'
   | 'attend'
   | 'aim'
+  | 'parry'
   | 'brace'
   | 'roar'
   | 'spin'
@@ -63,6 +64,8 @@ const motionDuration: Record<PosedMotion, number> = {
   attend: Infinity,
   // Held until the shot: the gun stays at the shoulder.
   aim: Infinity,
+  // Held on guard until the parry is spent or its next turn comes.
+  parry: Infinity,
   // Self-buffs: each a pose of its own, long enough to read.
   brace: 1.1,
   roar: 1.2,
@@ -115,6 +118,8 @@ export function groundCues(motion: Motion, hits = 1): readonly GroundCue[] {
         return { at: c + stop + follow * 0.6, where: 105, size: 1.2 };
       if (motion === 'burst') return { at: c, where: 78, size: 1.6 };
       if (motion === 'shatter') return { at: c, where: 'near', size: 1.6 };
+      // The front foot driven down as he rises into the cut.
+      if (motion === 'uppercut') return { at: c, where: 'near', size: 1.3 };
       return { at: c, where: 'near', size: motion === 'thrust' ? 1 : 0.7 };
     });
   } else if (motion === 'dash' || motion === 'retreat') {
@@ -125,6 +130,14 @@ export function groundCues(motion: Motion, hits = 1): readonly GroundCue[] {
       { at: start * length, where: 'both', size: size * 0.9 },
       { at: end * length, where: 'both', size: size * 1.1 },
     ];
+  } else if (motion === 'approach' || motion === 'withdraw') {
+    // A little dust under the pattering feet, at a few of the steps.
+    const length = fixedDuration[motion];
+    cues = [0.28, 0.5, 0.72, 0.94].map((at, i): GroundCue => ({
+      at: at * length,
+      where: i % 2 ? 'far' : 'near',
+      size: 0.4,
+    }));
   } else if (motion === 'hit') {
     cues = [{ at: HIT_STOP, where: 'far', size: 0.7 }];
   } else if (motion === 'defeat') {
@@ -332,6 +345,25 @@ export function samplePose(
     p.lean = 4 * up;
     p.spine -= up * 2;
     p.y += breathe * 0.4;
+  } else if (motion === 'parry') {
+    // En garde: side-on and low, the blade held out level and the free arm
+    // curled up behind, weight sitting back ready to answer.
+    const up = smooth(time / 0.3),
+      sway = Math.sin(time * 2.2);
+    reachLimbs(
+      p.arms,
+      { upper: -62 + sway * 2, lower: -30 },
+      { upper: 105, lower: -95 },
+      up,
+    );
+    p.wrist += (-20 - p.wrist) * up;
+    p.y += up * (11 + breathe * 0.4);
+    p.lean -= up * 5;
+    p.spine -= up * 3;
+    p.head -= up * 2;
+    p.feet.near.x += up * 16;
+    p.feet.far.x -= up * 15;
+    p.feet.far.toe += up * 12;
   } else if (motion === 'brace') {
     reachLimbs(
       p.arms,
@@ -521,3 +553,155 @@ export function samplePose(
 }
 
 export type RigPose = ReturnType<typeof samplePose>;
+
+/** The wrist of the `basic` stance: the blade upright, across the forearm. */
+const SWORD_WRIST = -90;
+/**
+ * What to add to a blow's wrist angle for a fighter who waits in the `basic`
+ * stance, `toContact` being how far the blow is from its start (0) to its
+ * first contact (1). A blow's own poses carry the blade in line with the
+ * forearm; started from an upright blade, that would swing the sword forward
+ * in the hand while the arm is still drawing back. So the wrist stays cocked
+ * as in the stance through the wind-up, the blade trailing behind the arm,
+ * and is let go only over the last of the way, while the arm itself comes
+ * down: the arm leads and the blade follows it over.
+ */
+export const swordCock = (toContact: number) =>
+  (SWORD_WRIST - READY_ARMS.wrist) *
+  (1 - smooth(clamp01((toContact - 0.86) / 0.14)));
+/**
+ * How much of a fighter's own stance shows, 0 to 1, `elapsed` seconds into
+ * a `motion` that lasts `length`. Every blow, flinch and leap is posed on
+ * the plain ready stance and would start and end in it: the fighter would
+ * stand up out of a crouch, or raise the weapon for a moment, before going
+ * on. So a blow or leap starts in the stance and leaves it on the way into
+ * its wind-up, and everything goes back to it at the end: a blow over its
+ * whole recovery, anything else over its last two fifths.
+ */
+export function stanceShare(
+  motion: Motion,
+  elapsed: number,
+  length: number,
+  hits = 1,
+) {
+  if (!Number.isFinite(length)) return 0;
+  let from = length * 0.6,
+    leave = 0;
+  if (isStrike(motion)) {
+    const { snap, stop, follow } = strikeTiming[motion],
+      contacts = contactTimes(motion, hits);
+    from = contacts[contacts.length - 1] + stop + follow;
+    // The first key of a blow is its coiled wind-up, halfway to the snap.
+    leave = (contacts[0] - snap) * 0.5;
+  } else if (motion === 'dash') leave = fixedDuration.dash * 0.24;
+  const leaving = leave ? 1 - smooth(clamp01(elapsed / leave)) : 0;
+  return Math.max(
+    leaving,
+    smooth(clamp01((elapsed - from) / Math.max(1e-6, length - from))),
+  );
+}
+/** How an enemy type stands while it waits (`EnemyLook.stance`). */
+export type Stance =
+  'basic' | 'crouch' | 'upright' | 'guard' | 'nervous' | 'swordsman';
+/**
+ * Lays a waiting stance over the resting pose, so fighters differ in outline
+ * before anyone moves. Arm angles are absolute, as in a key pose; `time`
+ * gives each a little life of its own. Blows are still posed on the usual
+ * ready stance: `stanceShare` says how much of the stance shows over them.
+ * `shielded` is false once a shield the stance holds out has broken.
+ */
+export function applyStance(
+  p: RigPose,
+  stance: Stance,
+  time: number,
+  shielded = true,
+) {
+  const sway = Math.sin(time * 1.8),
+    flat = (foot: Foot, x: number) => {
+      foot.x = x;
+      foot.y = GROUND;
+      foot.toe = 0;
+    };
+  if (stance === 'swordsman') {
+    // The player's guard: feet set wide with the knees a little bent, the
+    // sword held low and close in front of the body, tipped about 10 degrees
+    // toward the enemy, and the back arm out in front too, ready to carry a
+    // shield. Balanced, and ready to go any way.
+    p.y += 5 + sway * 0.5;
+    p.lean = 4;
+    p.spine = 2;
+    p.head = -4;
+    flat(p.feet.near, 29);
+    flat(p.feet.far, -27);
+    p.arms.near = { upper: 10 + sway * 1.2, lower: -90 - sway };
+    p.arms.far = { upper: 4 + sway, lower: -92 - sway };
+    p.wrist = -86;
+  } else if (stance === 'basic') {
+    // The plain ready stance with the sword arm lowered: the forearm about
+    // level and the blade held upright in front of him.
+    p.arms.near = { upper: -18 + sway * 1.5, lower: -58 - sway };
+    p.wrist = SWORD_WRIST;
+  } else if (stance === 'crouch') {
+    // Coiled low and pitched forward, head up to watch: one knife low in
+    // front, the other held back out of sight.
+    p.y += 31 + sway * 1.5;
+    p.lean = 31;
+    p.spine = 8;
+    p.head = -36;
+    p.feet.near.x = 37;
+    p.feet.far.x = -31;
+    p.arms.near = { upper: -72 + sway * 2, lower: -38 };
+    p.arms.far = { upper: 14, lower: 26 - sway * 3 };
+    p.wrist = 14;
+  } else if (stance === 'upright') {
+    // A deep horse stance, chest pushed out and chin up: one open palm held
+    // out in front, its bracer clear of the body, and the other fist drawn
+    // back to the ribs. Side-on, that reads where fists on hips would not.
+    p.y += 14 + sway * 0.6;
+    p.lean = -7;
+    p.spine = -8;
+    p.head = -6;
+    flat(p.feet.near, 30);
+    flat(p.feet.far, -29);
+    p.arms.near = { upper: -38 + sway, lower: -62 };
+    p.arms.far = { upper: 62, lower: -150 + sway };
+    p.breath += 3;
+  } else if (stance === 'guard') {
+    // Knees bent behind a shield held out in front, the spear levelled
+    // past it from the hip. With the shield broken, that hand draws back
+    // to the ribs.
+    p.y += 12;
+    p.lean = 9;
+    p.spine = 3;
+    p.head = -8;
+    p.feet.near.x = 31;
+    p.feet.far.x = -27;
+    p.arms.far = shielded
+      ? { upper: -60, lower: -44 + sway }
+      : { upper: 40, lower: -140 + sway };
+    p.arms.near = { upper: 18, lower: -78 + sway * 1.5 };
+    p.wrist = -38;
+  } else {
+    // Nervous and awkward, no fighter: standing tall but hunched at the
+    // shoulders with the chin poked out, knees knocked together and one heel
+    // up, the staff hugged upright to his chest in both hands. He jitters,
+    // shifts his weight from foot to foot and now and then glances back.
+    const jitter = Math.sin(time * 11) * 0.6 + Math.sin(time * 17) * 0.4,
+      shift = Math.sin(time * 2.6),
+      glance = smooth(clamp01((Math.sin(time * 0.9) - 0.75) * 5)),
+      heel = 9 + shift * 4;
+    p.x -= 4 + shift * 1.5;
+    p.y += 1 + Math.abs(shift) * 0.6;
+    p.lean = 1 + jitter * 0.6;
+    p.spine = 24;
+    p.head = -26 + glance * 16;
+    p.breath += Math.sin(time * 5) * 0.8;
+    flat(p.feet.near, 6);
+    p.feet.far.x = -8;
+    p.feet.far.toe = heel;
+    p.feet.far.y = GROUND - heelLift(heel);
+    p.arms.near = { upper: -14 + jitter, lower: -128 + jitter * 2 };
+    p.arms.far = { upper: -6, lower: -134 + jitter };
+    p.wrist = -38 - jitter * 2;
+  }
+}

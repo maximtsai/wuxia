@@ -24,7 +24,7 @@ export type Aura =
   | { kind: 'ironShirt'; stacks: number }
   | { kind: 'dance'; stacks: number }
   | { kind: 'blessing'; strength: number }
-  | { kind: 'enrage' }
+  | { kind: 'enrage'; stacks: number }
   | { kind: 'secondWind'; strength: number }
   | { kind: 'reticle' }
   | { kind: 'aimLine'; at: string }

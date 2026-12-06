@@ -12,10 +12,16 @@ import type Phaser from 'phaser';
  * gives the frame's window): measure again if the art is regenerated.
  */
 
-/** How long the pale chunk a blow took stays before it fades. */
-export const LOST_MS = 700;
+/** The Life trail holds briefly, then drains into the current Life. */
+const LOSS_HOLD_MS = 180;
+const LOSS_DRAIN_MS = 260;
+const LOST_MS = LOSS_HOLD_MS + LOSS_DRAIN_MS;
 const BROWN = 0x48220d,
   LOST = 0xf7d9aa;
+
+export function lifeTrailRemainder(age: number) {
+  return 1 - Math.min(1, Math.max(0, (age - LOSS_HOLD_MS) / LOSS_DRAIN_MS));
+}
 
 interface BarArt {
   frame: string;
@@ -78,8 +84,8 @@ export interface InkBar {
   width: number;
   value: number;
   max: number;
-  /** How much was just lost, and how long ago in ms: shown as a pale chunk. */
-  lost?: { amount: number; age: number };
+  /** Lost Life, milliseconds since impact, and whether more blows are due. */
+  lost?: { amount: number; age: number; held: boolean };
   /** Size of the digits. */
   text: number;
 }
@@ -130,20 +136,30 @@ export function drawInkBar(
   spent.fillStyle(BROWN, 1);
   quad(spent, share, 1.02);
   parts.push(spent);
-  // What the last blow took, pale for a moment before it fades.
+  // Keep the loss visible through a combo, then drain toward the active fill.
   const lost = bar.lost;
-  if (lost && lost.amount > 0 && lost.age < LOST_MS) {
+  if (lost && lost.amount > 0 && (lost.held || lost.age < LOST_MS)) {
     const chunk = scene.add.graphics().setPosition(left, top);
-    chunk.fillStyle(LOST, 1);
-    quad(chunk, share, Math.min(1, share + lost.amount / Math.max(1, bar.max)));
+    const time = lost.held ? 0 : Math.max(0, lost.age - LOSS_HOLD_MS);
+    const remainder = lost.held ? 1 : lifeTrailRemainder(lost.age);
+    const extent = Math.min(1, share + lost.amount / Math.max(1, bar.max));
+    const paintLoss = (end: number) => {
+      chunk.clear().fillStyle(LOST, 0.86);
+      quad(chunk, share, end);
+    };
+    const end = share + (extent - share) * remainder;
+    paintLoss(end);
     parts.push(chunk);
-    const fade = scene.tweens.add({
-      targets: chunk,
-      alpha: 0,
-      delay: Math.max(0, LOST_MS - 250 - lost.age),
-      duration: Math.min(250, LOST_MS - lost.age),
-    });
-    chunk.once('destroy', () => fade.remove());
+    if (!lost.held) {
+      const drain = scene.tweens.addCounter({
+        from: end,
+        to: share,
+        delay: Math.max(0, LOSS_HOLD_MS - lost.age),
+        duration: LOSS_DRAIN_MS - time,
+        onUpdate: (tween) => paintLoss(tween.getValue() ?? share),
+      });
+      chunk.once('destroy', () => drain.remove());
+    }
   }
   parts.push(
     scene.add

@@ -24,7 +24,7 @@ function profile() {
   return p;
 }
 
-// Browser-only concerns. Game rules (deliveries, shops, respec, retries,
+// Browser-only concerns. Game rules (deliveries, shops, retries,
 // potions, portal gating) are covered by the unit tests.
 test('doorway plaques explain locks and both parts work on touch', async ({
   page,

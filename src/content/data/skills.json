@@ -8,7 +8,7 @@
     "target": "single",
     "hits": 1,
     "power": 21,
-    "description": "A strong Strength-scaled strike."
+    "description": "Strike one enemy. Damage scales with Strength."
   },
   "shuriken": {
     "name": "Flying Blades",
@@ -76,7 +76,7 @@
     "hits": 1,
     "power": 21,
     "effect": "shield",
-    "description": "Extra damage against shields."
+    "description": "Strike one enemy. Its shield takes 12 extra damage."
   },
   "manaBomb": {
     "name": "Qi Burst",
@@ -175,7 +175,7 @@
     "hits": 0,
     "power": 25,
     "effect": "heal",
-    "description": "Restores a portion of your maximum Life."
+    "description": "Restores 25% of your maximum Life."
   },
   "shadowReplicate": {
     "name": "Shadow Replicate",

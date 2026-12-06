@@ -3,7 +3,7 @@ import { log } from '../log';
 import { owns } from '../progression';
 import type { Session } from '../types';
 import { BURN_SHARE } from './actions';
-import { hit, tickBuffs } from './effects';
+import { answerParries, hit, tickBuffs } from './effects';
 import { recordCombatEvent } from './events';
 import { setIntents } from './intents';
 import { alive, bankExperience, definition, fighter, nameOf } from './state';
@@ -66,6 +66,7 @@ export function settlement(s: Session) {
 
 export function finishTurn(s: Session) {
   const b = s.battle!;
+  answerParries(s);
   // Acceleration: the player goes again, with nothing ticking in between.
   if (b.actor === 'player' && b.extraTurns > 0) {
     b.extraTurns--;

@@ -1,0 +1,231 @@
+/* The motion editor (/?motionEditor=1): canvas on the left, controls on the right. */
+body.motion-editor main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  align-items: start;
+  max-width: none;
+  height: 100svh;
+  margin: 0;
+  padding: 0;
+}
+body.motion-editor #game {
+  max-height: 100svh;
+}
+body.motion-editor #interface {
+  height: 100svh;
+  overflow-y: auto;
+  padding: 0;
+  background: var(--ink-1);
+  border-left: 1px solid var(--info-line);
+}
+.me {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  font-size: 12px;
+}
+.me button,
+.me select,
+.me input[type='number'] {
+  font: inherit;
+  color: var(--text);
+  background: var(--ink-0);
+  border: 1px solid var(--info-line);
+  border-radius: 4px;
+  padding: 3px 6px;
+}
+/* The game's framed buttons are too big for a tool panel. */
+.me button {
+  min-height: 0;
+  min-width: 0;
+  border-image: none;
+  box-shadow: none;
+  text-shadow: none;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.me button.on {
+  border-color: var(--gold);
+  color: var(--gold-bright);
+  background: #3b2b1b;
+}
+.me button:disabled,
+.me .me-off {
+  opacity: 0.35;
+  pointer-events: none;
+}
+.me-bar {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.me-bar select {
+  flex: 1;
+  min-width: 0;
+}
+.me-seg {
+  display: inline-flex;
+}
+.me-seg button {
+  border-radius: 0;
+  margin-left: -1px;
+  min-width: 30px;
+}
+.me-seg button:first-child {
+  border-radius: 4px 0 0 4px;
+}
+.me-seg button:last-child {
+  border-radius: 0 4px 4px 0;
+}
+.me-icon {
+  min-width: 30px;
+}
+.me-transport output {
+  width: 36px;
+  text-align: right;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.me-scrub {
+  position: relative;
+  flex: 1;
+}
+.me-scrub input {
+  width: 100%;
+  margin: 0;
+}
+.me-ticks {
+  position: absolute;
+  inset: auto 7px -5px;
+  height: 6px;
+  pointer-events: none;
+}
+.me-ticks i {
+  position: absolute;
+  width: 2px;
+  height: 6px;
+  margin-left: -1px;
+  background: var(--text-faint);
+}
+.me-ticks i.on {
+  background: var(--primary-top);
+  width: 3px;
+}
+.me-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-top: 4px;
+}
+/* Who plays this motion in a fight: the player's actions, then enemies. */
+.me-uses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.me .me-uses button {
+  padding: 0 5px;
+  font-size: 11px;
+  border-radius: 9px;
+  color: var(--text-muted);
+}
+.me .me-uses button.player {
+  color: var(--jade);
+}
+.me .me-uses button.on {
+  color: var(--gold-bright);
+}
+.me .me-uses .me-dim {
+  opacity: 0.45;
+  cursor: default;
+}
+.me-note {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: 11px;
+  line-height: 1.35;
+}
+.me-fields {
+  display: grid;
+  gap: 1px;
+}
+.me-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  color: var(--gold);
+  font-size: 14px;
+  border-bottom: 1px solid var(--info-line);
+}
+.me-group select {
+  font-size: 11px;
+  padding: 0 4px;
+  margin-left: auto;
+}
+.me-row {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr) 62px;
+  gap: 6px;
+  align-items: center;
+  height: 22px;
+}
+.me-name {
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: default;
+  user-select: none;
+}
+.me-row input[type='range'] {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--gold);
+}
+.me-row input[type='number'] {
+  width: 100%;
+  padding: 1px 4px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+/* A value the file leaves out: shown at what it amounts to, dimmed. */
+.me-implied .me-name,
+.me-implied input {
+  opacity: 0.4;
+}
+.me-edited .me-name {
+  color: var(--primary-edge);
+}
+.me-edited .me-name::before {
+  content: '● ';
+  color: var(--primary-top);
+}
+.me-foot {
+  position: sticky;
+  bottom: 0;
+  padding: 6px 0 2px;
+  background: var(--ink-1);
+}
+.me-status {
+  flex: 1;
+  color: var(--jade);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.me-status.bad {
+  color: var(--life);
+}
+.me-save {
+  min-width: 70px;
+}
+.me-save:not(:disabled) {
+  background: linear-gradient(var(--primary-top), var(--primary-bottom));
+  border-color: var(--primary-edge);
+}
+.me-save b {
+  font-weight: 600;
+  margin-left: 2px;
+}

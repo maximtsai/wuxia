@@ -8,7 +8,7 @@ import { selectClass } from '../../src/core/progression';
 describe('gate preview', () => {
   it('shows at most two warnings, and Shielded when an enemy starts with a shield', () => {
     for (const id of Object.keys(encounters)) {
-      const look = gatePreview(id, 1);
+      const look = gatePreview(id);
       expect(look.warnings.length).toBeLessThanOrEqual(2);
       if (
         !encounters[id].training &&

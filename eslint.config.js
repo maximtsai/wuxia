@@ -8,6 +8,8 @@ export default defineConfig([
     'node_modules/**',
     'playwright-report/**',
     'test-results/**',
+    // Local screenshots and their throwaway configs (git-ignored).
+    'shots/**',
   ]),
   eslint.configs.recommended,
   tseslint.configs.recommended,

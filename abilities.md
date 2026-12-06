@@ -324,7 +324,7 @@ combat resolution, and tooltips always read the same values.
   shield `ESD`; random `R(PD/3)`.
 - **Successor design:** Remains a separate universal basic action and restores
   **10 Qi when the action resolves**, capped at Max Qi. The recovery occurs even if
-  damage is prevented, ensuring every build always has a reliable Qi loop.
+  damage is prevented.
 
 ### Life Potion
 

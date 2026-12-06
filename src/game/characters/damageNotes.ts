@@ -11,13 +11,15 @@ export type DamageNote = {
   text: string;
   tone: 'hit' | 'crit' | 'qi' | 'block' | 'avoid' | 'heal' | 'break';
   /** A frame of the UI atlas (`icon-<name>`) drawn before the text. */
-  icon?: 'shield' | 'wind' | 'life' | 'shield-break';
+  icon?: 'shield' | 'wind' | 'life' | 'shield-break' | 'parry';
 };
 
 export function damageNote(event: CombatEvent): DamageNote | null {
   // An avoided attack is a gust past the fighter: no number, and no "miss".
   if (event.type === 'attack-avoided')
-    return { text: '', tone: 'avoid', icon: 'wind' };
+    return event.source === 'parried'
+      ? { text: '', tone: 'block', icon: 'parry' }
+      : { text: '', tone: 'avoid', icon: 'wind' };
   if (event.type === 'damage') {
     if (event.amount <= 0)
       return event.shieldAbsorbed > 0

@@ -60,6 +60,7 @@ export type IconKind =
   | 'weaken'
   | 'vulnerable'
   | 'veiled'
+  | 'parry'
   | 'focus'
   | 'shield'
   | 'guard'
@@ -138,6 +139,7 @@ export function itemIcon(id: ItemId) {
 /** Quest items the player carries (`carried` in content/world.ts). */
 export const carriedFrames: Record<Carried['id'], string> = {
   supper: 'dish-feast',
+  'seal-record': 'journal',
 };
 export const foodFrames: Record<FoodId, string> = {
   riceBall: 'dish-rice-ball',
@@ -181,6 +183,7 @@ export const intentIcons: Record<Intent['kind'], IconKind> = {
   rest: 'meditate',
   aim: 'tap',
   focus: 'focus',
+  stance: 'parry',
 };
 
 const commandIcons: Record<string, IconKind> = {
@@ -209,8 +212,6 @@ const commandIcons: Record<string, IconKind> = {
   fight: 'blade',
   buy: 'refill',
   delivery: 'equipment',
-  'respec-preview': 'return',
-  'respec-confirm': 'return',
 };
 export function commandIcon(command: string) {
   return commandIcons[command];

@@ -7,8 +7,9 @@ import {
 import { log } from '../log';
 import { heldWeapon, playerDefense } from '../progression';
 import type { Fighter, Session, Status } from '../types';
-import { STATUS_TURNS, VULNERABLE_FACTOR } from './actions';
+import { STATUS_TURNS, VULNERABLE_FACTOR, WEAKEN_FACTOR } from './actions';
 import { recordCombatEvent } from './events';
+import { repriceIntent } from './intents';
 import { fighter, nameOf } from './state';
 
 /** Applies a move's persistent self-buff and returns its new stack count. */
@@ -26,6 +27,15 @@ export function applyBuff(
   e.stacks[id] = stacks;
   refreshBuffs(e);
   return stacks;
+}
+
+/** Drops every stack of one buff at once (an Ogre's smash spends its anger). */
+export function spendBuff(e: Fighter, id: string) {
+  if (!e.stacks?.[id]) return 0;
+  const n = e.stacks[id];
+  e.stacks[id] = 0;
+  refreshBuffs(e);
+  return n;
 }
 
 /** Sets damage and defense from the base and every buff stack it holds. */
@@ -54,6 +64,39 @@ export function tickBuffs(s: Session, e: Fighter) {
     log(s, `${e.name}: ${id} wore off.`);
   }
   if (changed) refreshBuffs(e);
+}
+
+/**
+ * Each parry made during the action just finished strikes back at the player,
+ * now that the attack it caught is over.
+ */
+export function answerParries(s: Session) {
+  const b = s.battle!,
+    list = b.ripostes;
+  if (!list?.length) return;
+  b.ripostes = [];
+  for (const { id, power } of list) {
+    const e = fighter(s, id);
+    if (!e || e.life <= 0 || s.player.life <= 0) continue;
+    recordCombatEvent(b, {
+      type: 'action-used',
+      actorId: id,
+      actionId: 'Riposte',
+      targetIds: ['player'],
+      motion: 'thrust',
+      riposte: true,
+    });
+    log(s, `${e.name}: Riposte → You.`);
+    const weak = e.statuses.some((v) => v.kind === 'weaken')
+        ? WEAKEN_FACTOR
+        : 1,
+      warded = b.ward > 0;
+    hit(s, 'player', power * weak, 'physical', 0, false, warded);
+    if (warded) {
+      b.ward--;
+      log(s, `Ward: ${b.ward} attacks remain.`);
+    }
+  }
 }
 
 export function status(
@@ -114,6 +157,23 @@ export function hit(
       source: 'veiled',
     });
     log(s, `${nameOf(s, id)} is out of reach. The attack misses.`);
+    return false;
+  }
+  // A parry turns aside the first physical blow and answers it with a
+  // riposte once the whole attack is over.
+  const parry =
+    id !== 'player' && kind === 'physical' && !pierce
+      ? e?.statuses.find((v) => v.kind === 'parry')
+      : undefined;
+  if (parry) {
+    e!.statuses = e!.statuses.filter((v) => v !== parry);
+    (b.ripostes ??= []).push({ id, power: parry.power });
+    recordCombatEvent(b, {
+      type: 'attack-avoided',
+      targetId: id,
+      source: 'parried',
+    });
+    log(s, `${nameOf(s, id)} parries the blow!`);
     return false;
   }
   let amount: number,
@@ -183,6 +243,12 @@ export function hit(
       (e!.used ??= []).push('revive');
       log(s, `${e!.name} falls, then rises again!`);
     } else e!.life = Math.max(0, e!.life - amount);
+    // Every blow that lands riles an angry fighter a little more.
+    if (t?.anger && !pierce && e!.life > 0 && (amount > 0 || shieldAbsorbed)) {
+      const n = applyBuff(e!, 'Anger', { stat: 'damage', ...t.anger });
+      repriceIntent(s, e!);
+      log(s, `${e!.name} grows angrier (×${n}).`);
+    }
   }
   recordCombatEvent(b, {
     type: 'damage',

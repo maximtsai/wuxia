@@ -1,3 +1,5 @@
+import type { Intent } from '../types';
+
 export type CombatEventPayload =
   | { type: 'battle-started'; encounterId: string; openingOrder: string[] }
   | {
@@ -7,8 +9,12 @@ export type CombatEventPayload =
       targetIds: string[];
       /** Animation to play, when the action names one (enemy moves). */
       motion?: string;
+      /** The executed enemy move, before its next intent can replace it. */
+      intent?: Intent;
       /** A shield-breaking move that meets the player's shield up. */
       shieldBreak?: boolean;
+      /** A parry's answer, struck once the attack it caught is over. */
+      riposte?: boolean;
     }
   | {
       type: 'resource-changed';
@@ -29,7 +35,7 @@ export type CombatEventPayload =
   | {
       type: 'status-applied';
       targetId: string;
-      status: 'burn' | 'weaken' | 'silence' | 'vulnerable' | 'veiled';
+      status: 'burn' | 'weaken' | 'silence' | 'vulnerable' | 'veiled' | 'parry';
       turns: number;
     }
   | { type: 'attack-avoided'; targetId: string; source: string }

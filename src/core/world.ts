@@ -17,6 +17,9 @@ import {
   SUPPER_TIP,
   WATCH_POT,
   watchBets,
+  guardOffDuty,
+  sealRecordReady,
+  SEAL_RECORD_REWARD,
 } from '../content/world';
 import { itemPrice, type ItemId } from '../content/catalog';
 import { DELIVERY_PAY } from '../content/balance';
@@ -24,16 +27,43 @@ import { shops } from '../content/data/items.js';
 import { bagFull, giveItem, needsGold, owns } from './progression';
 import type { Session } from './types';
 import { t } from '../text';
+function roomLock(s: Session, to: string) {
+  return (to === 'ending' || to === 'rift') &&
+    s.world.cleared.human < portals.human.count
+    ? t('action.climb.sealed')
+    : null;
+}
+
 export function travelReason(s: Session, to: string): string | null {
   if (s.battle) return 'Return from combat first';
   if (!s.player.classId) return 'Choose a class first';
   if (!Object.values(rooms[s.world.room].exits).includes(to as never))
     return 'No connecting exit';
-  if (
-    (to === 'ending' || to === 'rift') &&
-    s.world.cleared.human < portals.human.count
-  )
-    return t('action.climb.sealed');
+  return roomLock(s, to);
+}
+
+/** The first unlocked exit along a shortest route to the tracked room. */
+export function doorwayToward(
+  s: Session,
+  destination: RoomId,
+): ExitDirection | null {
+  const from = s.world.room;
+  if (from === destination || s.battle || !s.player.classId) return null;
+  const seen = new Set<RoomId>([from]);
+  const queue: { room: RoomId; direction: ExitDirection | null }[] = [
+    { room: from, direction: null },
+  ];
+  for (const { room, direction } of queue) {
+    if (room === destination) return direction;
+    for (const [exit, next] of Object.entries(rooms[room].exits)) {
+      if (seen.has(next) || roomLock(s, next)) continue;
+      seen.add(next);
+      queue.push({
+        room: next,
+        direction: direction ?? (exit as ExitDirection),
+      });
+    }
+  }
   return null;
 }
 export function travel(s: Session, to: RoomId) {
@@ -106,11 +136,41 @@ export function delivery(s: Session) {
   }
   if (s.world.room === 'library' && s.world.delivery) {
     s.world.delivery = false;
+    if (s.world.trackedErrand === 'parcel') delete s.world.trackedErrand;
     s.world.deliveries++;
     s.player.gold += DELIVERY_PAY;
     return true;
   }
   return false;
+}
+
+export function collectSealRecord(s: Session) {
+  const { world } = s;
+  const guardRoom = guardOffDuty(world) ? 'upstairs' : 'human';
+  if (
+    s.battle ||
+    !s.player.classId ||
+    world.room !== guardRoom ||
+    !sealRecordReady(world)
+  )
+    return false;
+  world.sealRecord = 'carrying';
+  return true;
+}
+
+export function fileSealRecord(s: Session) {
+  const { world } = s;
+  if (
+    s.battle ||
+    !s.player.classId ||
+    world.room !== 'library' ||
+    world.sealRecord !== 'carrying'
+  )
+    return false;
+  world.sealRecord = 'filed';
+  if (world.trackedErrand === 'seal-record') delete world.trackedErrand;
+  s.player.gold += SEAL_RECORD_REWARD;
+  return true;
 }
 /**
  * The Gate Guard's errand, one step per call, each only in the room of the
@@ -139,6 +199,8 @@ export function errand(s: Session) {
   else if (w.room === 'upstairs' && w.errand === 'done') w.errand = 'flask';
   else if (w.room === 'human' && w.errand === 'flask') w.errand = 'served';
   else return false;
+  if (w.errand === 'served' && w.trackedErrand === 'tea')
+    delete w.trackedErrand;
   return true;
 }
 /**
@@ -192,7 +254,10 @@ export function watch(s: Session) {
     else if (bet.asked === at && w.room === bet.room) w.watch = bet.known;
     else if (bet.known === at && hall) {
       w.watch = bet.done;
-      if (bet.done === 'settled') p.gold += WATCH_POT;
+      if (bet.done === 'settled') {
+        p.gold += WATCH_POT;
+        if (w.trackedErrand === 'watch') delete w.trackedErrand;
+      }
     } else return false;
   }
   return true;

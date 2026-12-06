@@ -3,8 +3,6 @@ import {
   addExperience,
   allocateNode,
   freeSkillPoints,
-  respec,
-  respecPreview,
   selectClass,
   treeNodeReason,
   xpToNext,
@@ -42,23 +40,6 @@ describe('in-game tree allocation', () => {
       'outer-warrior',
       'capstone-warrior',
     ]);
-  });
-
-  it('Mentor respec refunds all allocated tree nodes', () => {
-    const { player } = levelThreeWarrior();
-    expect(allocateNode(player, 'outer-warrior')).toBe(true);
-    const preview = respecPreview(player);
-    expect(preview.treeNodes).toBe(1);
-    expect(player.tree.allocated).toEqual(['outer-warrior']);
-    player.gold = preview.price;
-    expect(respec(player)).toBe(true);
-    expect(player.tree).toEqual({
-      origin: 'warrior',
-      allocated: [],
-      masteries: {},
-    });
-    expect(freeSkillPoints(player)).toBe(2);
-    expect(respec(player)).toBe(false);
   });
 
   it('saves allocations and rejects trees that overspend Skill Points', () => {

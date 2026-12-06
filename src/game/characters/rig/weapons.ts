@@ -4,6 +4,9 @@ import type { Motion, RigPose } from '../poses/stances';
 import { contactTimes, isStrike } from '../strikes/timing';
 import { end, pair, polygon, WEAPON_REACH, type InkPen } from './pen';
 
+/** Dark iron for butt caps and sockets. */
+const IRON = 0x4f5860;
+
 /**
  * How much larger a held weapon draws right now: up to 30% while a blow is
  * being made, growing over its first moments and easing back as it recovers.
@@ -40,7 +43,7 @@ export function drawHeldWeapon(ctx: WeaponDrawContext): {
   tip?: Point;
   reach: number;
 } {
-  const { g, p, hand, backHand, accent, light, look, weapon, armed } = ctx;
+  const { g, p, hand, accent, light, look, weapon, armed } = ctx;
   if (p.bottle) {
     g.fillStyle(accent).fillRoundedRect(hand.x - 6, hand.y - 10, 12, 18, 3);
     g.fillStyle(0xf5e7cc).fillRect(hand.x - 3, hand.y - 14, 6, 5);
@@ -61,6 +64,30 @@ export function drawHeldWeapon(ctx: WeaponDrawContext): {
   if (kind === 'blade') {
     tip = end(hand, dir, 65 * k);
     stroke(hand, tip, 5 * w, accent);
+  } else if (kind === 'spear' && look?.shield) {
+    // A shield-bearer's spear: a thick shaft carried well behind the hand to
+    // balance it, shod with iron, and a broad head on an iron socket. Behind
+    // a tall shield the point reaches exactly as far as a light spear's; a
+    // captain's (an item shield) is a size larger all round.
+    const big = look.shield === 'tower' ? 1 : 1.25,
+      s = k * big,
+      ws = w * (look.shield === 'tower' ? 1 : 1.3);
+    tip = end(hand, dir, 103 * s);
+    const butt = end(hand, dir + 180, 56 * s),
+      point = end(hand, dir, 124 * s);
+    stroke(butt, end(hand, dir, 100 * s), 6.5 * ws, 0x6b4a2b);
+    g.fillStyle(IRON, 1).fillCircle(butt.x, butt.y, 4.5 * ws);
+    stroke(end(hand, dir, 95 * s), end(hand, dir, 103 * s), 9 * ws, IRON);
+    g.fillStyle(light, 1).fillPoints(
+      polygon([
+        point,
+        end(end(hand, dir, 109 * s), dir + 90, 8 * ws),
+        end(tip, dir + 90, 4 * ws),
+        end(tip, dir - 90, 4 * ws),
+        end(end(hand, dir, 109 * s), dir - 90, 8 * ws),
+      ]),
+      true,
+    );
   } else if (kind === 'spear') {
     tip = end(hand, dir, 105 * k);
     stroke(end(hand, dir + 180, 30 * k), tip, 4 * w, 0x7b5b38);
@@ -121,18 +148,86 @@ export function drawHeldWeapon(ctx: WeaponDrawContext): {
       ctx.onMuzzleSmoke(tip);
     }
   } else if (kind === 'club') {
-    tip = end(hand, dir, 55 * k);
-    stroke(hand, tip, 9 * w, 0x5b4029);
-    g.fillStyle(0x5b4029, 1).fillCircle(tip.x, tip.y, 10 * w);
-  } else {
-    tip = end(hand, dir, 30 * k);
-    stroke(hand, tip, 4 * w, light);
+    // A knotted club: a thick haft swelling to a studded head.
+    tip = end(hand, dir, 60 * k);
+    stroke(end(hand, dir + 180, 9 * k), tip, 9 * w, 0x5b4029);
+    const swell = end(hand, dir, 47 * k);
+    g.fillStyle(0x6b4a2f, 1)
+      .fillCircle(swell.x, swell.y, 10.5 * w)
+      .fillCircle(tip.x, tip.y, 13.5 * w);
+    g.fillStyle(light, 1);
+    for (const [out, side] of [
+      [64, 7],
+      [55, -9],
+      [69, -4],
+    ]) {
+      const stud = end(end(hand, dir, out * k), dir + 90, side * w);
+      g.fillCircle(stud.x, stud.y, 2.6 * w);
+    }
+  } else if (kind === 'shortsword') {
+    // A short, broad sword: a wrapped grip, a crossguard, and a blade that
+    // narrows to a point.
+    tip = end(hand, dir, 52 * k);
+    const guard = end(hand, dir, 9 * k),
+      shoulder = end(hand, dir, 41 * k),
+      butt = end(hand, dir + 180, 9 * k),
+      half = 4.4 * w;
+    stroke(butt, guard, 5 * w, 0x5b4029);
+    g.fillStyle(0xd9dde0, 1).fillPoints(
+      polygon([
+        end(guard, dir + 90, half),
+        end(shoulder, dir + 90, half),
+        tip,
+        end(shoulder, dir - 90, half),
+        end(guard, dir - 90, half),
+      ]),
+      true,
+    );
     stroke(
-      backHand,
-      end(backHand, p.wrist + p.arms.far.upper + p.arms.far.lower, 26 * k),
+      end(guard, dir + 90, 9 * w),
+      end(guard, dir - 90, 9 * w),
       4 * w,
       light,
     );
+    g.fillStyle(light, 1).fillCircle(butt.x, butt.y, 3.4 * w);
+  } else if (kind === 'brush') {
+    // A giant ink brush carried as a staff: a long handle, a bronze ferrule
+    // and a head of bristles coming to a point that glows with ink fire.
+    tip = end(hand, dir, 86 * k);
+    const ferrule = end(hand, dir, 58 * k);
+    stroke(end(hand, dir + 180, 116 * k), ferrule, 6 * w, 0x6b4a2b);
+    stroke(ferrule, end(hand, dir, 62 * k), 9 * w, 0xc9973f);
+    const root = end(hand, dir, 64 * k);
+    g.fillStyle(0x1b1d2f, 1)
+      .fillCircle(root.x, root.y, 8.5 * w)
+      .fillTriangle(
+        ...pair(end(root, dir + 90, 8.5 * w)),
+        ...pair(end(root, dir - 90, 8.5 * w)),
+        tip.x,
+        tip.y,
+      );
+    g.fillStyle(light, 1).fillCircle(tip.x, tip.y, 4 * w);
+  } else {
+    // Knives: this one; the other is in the back hand (drawOffHandWeapon).
+    tip = end(hand, dir, 30 * k);
+    stroke(hand, tip, 4 * w, light);
   }
   return { tip, reach };
+}
+
+/**
+ * The second of a pair of knives, in the back hand: drawn before the back
+ * arm, so it sits under that arm and, with it, behind the body.
+ */
+export function drawOffHandWeapon(ctx: WeaponDrawContext) {
+  const { g, p, backHand, look, light } = ctx;
+  if (p.bottle || p.palm || look?.weapon !== 'knives') return;
+  const k = weaponGrowth(ctx.motion, ctx.elapsed, ctx.duration),
+    w = 1 + (k - 1) * 0.6,
+    point = end(
+      backHand,
+      p.wrist + p.arms.far.upper + p.arms.far.lower,
+      26 * k,
+    );
+  g.capsule(backHand.x, backHand.y, point.x, point.y, 4 * w, light);
 }

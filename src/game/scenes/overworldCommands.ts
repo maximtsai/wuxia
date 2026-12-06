@@ -20,6 +20,7 @@ import {
   ERRAND_REWARD,
   roomObjects,
   rooms,
+  SEAL_RECORD_REWARD,
   SUPPER_PRICE,
   SUPPER_TIP,
   SWORDSMAN_GIFT,
@@ -39,7 +40,6 @@ import {
   allocateNode,
   bagFull,
   needsGold,
-  respec,
   selectClass,
   sellItem,
   sellReason,
@@ -61,8 +61,10 @@ import {
 import {
   buyItem,
   buyReason,
+  collectSealRecord,
   delivery,
   errand,
+  fileSealRecord,
   sellerHere,
   swordGift,
   tea,
@@ -70,6 +72,7 @@ import {
   travelReason,
   watch,
 } from '../../core/world';
+import { errandObjectives } from '../../core/errands';
 import {
   load,
   save,
@@ -112,7 +115,6 @@ export const SERVICE_COMMANDS = new Set<string>([
   'delivery',
   'dialogue',
   'encounters',
-  'respec-preview',
 ]);
 
 /** How often each character has been talked to, per session instance. */
@@ -122,7 +124,6 @@ export interface OverworldCommandState {
   session: Session;
   menu: Menu;
   notice: string;
-  respecOpen: boolean;
   treeSelected: string | null;
   foodSelected: FoodId;
   shopPrompt: ShopPrompt | null;
@@ -303,6 +304,15 @@ export function handleOverworldCommand(
   }
   if (s.battle) return 'render';
 
+  if (command === 'track-errand' && st.menu === 'journal') {
+    const errand = errandObjectives(s.world).find((item) => item.id === value);
+    if (errand) {
+      if (s.world.trackedErrand === errand.id) delete s.world.trackedErrand;
+      else s.world.trackedErrand = errand.id;
+    }
+    return 'render';
+  }
+
   if (command === 'travel' && travel(s, value as RoomId)) {
     s.encounterResult = null;
     st.menu = null;
@@ -317,6 +327,15 @@ export function handleOverworldCommand(
         ? `Parcel taken. The Library pays ${DELIVERY_PAY} gold for it.`
         : `Parcel delivered. +${DELIVERY_PAY} gold.`
       : 'Nothing to deliver here.';
+  }
+  if (
+    command === 'file-seal-record' &&
+    st.menu === 'library' &&
+    fileSealRecord(s)
+  ) {
+    host.characters.gesture('salute');
+    host.play('coins');
+    st.notice = `Record filed with the Captain’s drill books. +${SEAL_RECORD_REWARD} gold.`;
   }
   if (command === 'buy-item' && value && isItem(value)) {
     const seller = sellerHere(s, st.seller)?.id ?? null,
@@ -358,7 +377,6 @@ export function handleOverworldCommand(
             ?.id,
         )?.id ?? null;
     st.focusMenu = !!st.menu;
-    st.respecOpen = false;
     st.notice = '';
     if (st.menu === 'dialogue') host.characters.gesture('salute');
     if (command === 'dialogue') openDialogue(host);
@@ -389,7 +407,13 @@ export function handleOverworldCommand(
     if (effect === 'errand') runErrand(host);
     else if (effect === 'tea') runTea(host);
     else if (effect === 'watch') runWatch(host);
-    else if (effect) {
+    else if (effect === 'accept-seal-record') {
+      if (collectSealRecord(s)) {
+        host.characters.gesture('purchase');
+        st.notice =
+          'Seal record taken. Bring it to the Archivist in the Library.';
+      }
+    } else if (effect) {
       st.menu = null;
       host.command(effect);
       return 'done';
@@ -469,16 +493,6 @@ export function handleOverworldCommand(
     st.selling = null;
     st.sellMode = false;
     st.notice = '';
-  }
-  if (command === 'respec-preview' && s.world.room === 'upstairs')
-    st.respecOpen = !st.respecOpen;
-  if (
-    command === 'respec-confirm' &&
-    s.world.room === 'upstairs' &&
-    respec(p)
-  ) {
-    st.notice = 'Your points are back to spend.';
-    st.respecOpen = false;
   }
   if (command === 'save') {
     st.notice = st.sandboxed ? t('save.jumpLink') : save(host.storage, s);

@@ -155,6 +155,6 @@ export function drawArm(
   );
   g.capsule(origin.x, origin.y, elbow.x, elbow.y, width, color);
   g.capsule(elbow.x, elbow.y, hand.x, hand.y, width, color);
-  g.fillStyle(color, 1).fillCircle(hand.x, hand.y, width * 0.66);
+  g.fillStyle(color, 1).fillCircle(hand.x, hand.y, width * 0.6);
   return hand;
 }

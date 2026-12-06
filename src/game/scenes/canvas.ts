@@ -7,9 +7,10 @@ import {
 } from '../../content/world';
 import type Phaser from 'phaser';
 import { theme } from '../../content/catalog';
-import { drawInkBar, LOST_MS } from './inkBar';
+import { drawInkBar, lifeTrailRemainder } from './inkBar';
 import { encounters } from '../../content/phase2';
 import type { Session } from '../../core/session';
+import type { LiveIntent } from '../characters/stage/combatMapper';
 
 import {
   AIM_Y,
@@ -22,6 +23,7 @@ import {
   HOVER_NAME_Y,
   enemyReach,
   QI_Y,
+  PLAYER_QI_BAR,
   READOUT_TOP,
   readoutScale,
 } from '../battleLayout';
@@ -52,6 +54,7 @@ export interface CanvasView {
   titleObjects: (Phaser.GameObjects.Image | Phaser.GameObjects.Text)[];
   /** Life a blow has already taken but not yet shown, per fighter. */
   pendingLife(id: string): number;
+  liveIntent(id: string): LiveIntent | undefined;
   /** The player can act now: a ring glows under their feet. */
   yourMove: boolean;
   /** Opacity of the stage plaque, which shows as a fight opens, then fades. */
@@ -99,6 +102,7 @@ function intentBadgeArt(
   badge: IntentBadge,
   x: number,
   y: number,
+  remaining?: number,
 ) {
   const size = INTENT_BADGE_SIZE[badge.weight],
     half = size / 2,
@@ -107,9 +111,9 @@ function intentBadgeArt(
       return o;
     };
   const ink = add(view.scene.add.graphics());
-  if (badge.weight === 'heavy')
+  if (badge.weight === 'heavy' || remaining !== undefined)
     ink
-      .lineStyle(6, 0xbc4432)
+      .lineStyle(6, remaining === undefined ? 0xbc4432 : 0xf3ce7a)
       .strokeRoundedRect(x - half - 4, y - half - 4, size + 8, size + 8, 10);
   add(
     view.scene.add
@@ -141,7 +145,7 @@ function intentBadgeArt(
     const pips = add(view.scene.add.graphics());
     for (let i = 0; i < badge.hits; i++)
       pips
-        .fillStyle(0xead7ad)
+        .fillStyle(i < (remaining ?? badge.hits) ? 0xead7ad : 0x4b3825)
         .fillCircle(x + (i - (badge.hits - 1) / 2) * 16, y - half - 12, 5.5)
         .lineStyle(1.5, 0x19150f)
         .strokeCircle(x + (i - (badge.hits - 1) / 2) * 16, y - half - 12, 5.5);
@@ -176,7 +180,10 @@ function fieldMarksArt(
  * What each fighter's Life bar last showed in this fight, so a bar can show
  * for a moment what a blow took (inkBar.ts).
  */
-const lifeShown = new Map<string, { life: number; from: number; at: number }>();
+const lifeShown = new Map<
+  string,
+  { life: number; from: number; at: number; held: boolean }
+>();
 let lifeShownFight: object | null = null;
 /** Draws the room or battlefield: floor, bars and intents. */
 export function drawCanvas(view: CanvasView) {
@@ -245,10 +252,6 @@ export function drawCanvas(view: CanvasView) {
         ring.once('destroy', () => pulse.remove());
       }
     }
-    // Life as a bar with its number; values follow the blow on screen.
-    // Never above the limit, unless Life itself is (a cup of tea).
-    const shown = (id: string, life: number, max: number) =>
-      Math.min(Math.max(max, life), life + view.pendingLife(id));
     if (b !== lifeShownFight) {
       lifeShown.clear();
       lifeShownFight = b;
@@ -257,21 +260,26 @@ export function drawCanvas(view: CanvasView) {
     const bar = (
       id: string,
       x: number,
-      life: number,
+      actualLife: number,
       max: number,
       total = 300,
     ) => {
-      // A drop in Life is remembered for a moment, so the bar can show what
-      // the blow took before the chunk fades.
+      // Keep the opening edge of the trail through the last scheduled hit.
       const now = view.scene.time.now,
-        seen = lifeShown.get(id);
+        seen = lifeShown.get(id),
+        pending = view.pendingLife(id),
+        held = pending > 0,
+        life = Math.min(Math.max(max, actualLife), actualLife + pending);
       let from = life,
         at = -Infinity;
       if (seen && life < seen.life) {
-        from = now - seen.at < LOST_MS ? seen.from : seen.life;
+        from = seen.held
+          ? seen.from
+          : seen.life +
+            (seen.from - seen.life) * lifeTrailRemainder(now - seen.at);
         at = now;
       } else if (seen && life === seen.life) ({ from, at } = seen);
-      lifeShown.set(id, { life, from, at });
+      lifeShown.set(id, { life, from, at, held });
       drawInkBar(view.scene, view.labels, {
         kind: 'life',
         x,
@@ -279,7 +287,7 @@ export function drawCanvas(view: CanvasView) {
         width: total,
         value: life,
         max,
-        lost: still ? undefined : { amount: from - life, age: now - at },
+        lost: still ? undefined : { amount: from - life, age: now - at, held },
         text: total < 240 ? 22 : 25,
       });
     };
@@ -302,21 +310,16 @@ export function drawCanvas(view: CanvasView) {
       }
     };
     const mine = view.labels.length;
-    bar(
-      'player',
-      325,
-      shown('player', s.player.life, s.player.maxLife),
-      s.player.maxLife,
-    );
+    bar('player', 325, s.player.life, s.player.maxLife);
     // Where the actions float over the field, the player's Qi is a slimmer
     // bar under their Life rather than a figure in a panel.
     if (floatingUi()) {
       // Shorter and slimmer than Life, its left end under Life's.
       drawInkBar(view.scene, view.labels, {
         kind: 'qi',
-        x: 306,
+        x: PLAYER_QI_BAR.x,
         y: QI_Y,
-        width: 262,
+        width: PLAYER_QI_BAR.width,
         value: s.player.mana,
         max: Math.max(1, s.player.maxMana),
         text: 19,
@@ -333,14 +336,22 @@ export function drawCanvas(view: CanvasView) {
       bar(
         e.id,
         x,
-        shown(e.id, e.life, e.maxLife),
+        e.life,
         e.maxLife,
         (enemyReach(b.enemies.length) * 2 - 14) / k,
       );
       if (e.life) fieldMarksArt(view, enemyMarks(e), x, MARKS_Y);
       grow(theirs, x);
-      if (e.life)
-        intentBadgeArt(view, intentBadge(b.intents[e.id], e), x, INTENT_Y);
+      const live = view.liveIntent(e.id);
+      const intent = live?.intent ?? b.intents[e.id];
+      if (e.life && intent)
+        intentBadgeArt(
+          view,
+          intentBadge(intent, e),
+          x,
+          INTENT_Y,
+          live?.remaining,
+        );
       if (b.selectedTarget === e.id && e.life > 0) {
         view.labels.push(
           view.scene.add

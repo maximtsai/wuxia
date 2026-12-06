@@ -22,6 +22,7 @@ const moveEffects: Record<EnemyMove['kind'], string> = {
   rest: 'Takes a turn to rest',
   aim: 'Takes aim, open to attack',
   focus: 'Makes its next attack a critical hit',
+  stance: 'Takes a stance',
 };
 
 function moveNote(move: EnemyMove) {
@@ -45,10 +46,13 @@ function moveNote(move: EnemyMove) {
     move.selfShield ? 'restores some of its starting Shield' : '',
     move.selfStatus === 'veiled'
       ? 'then fades out of reach until its next turn'
-      : move.selfStatus
-        ? `leaves itself ${move.selfStatus}`
-        : '',
+      : move.selfStatus === 'parry'
+        ? 'parries until its next turn: a physical blow is turned aside and answered'
+        : move.selfStatus
+          ? `leaves itself ${move.selfStatus}`
+          : '',
     move.throughShield ? 'slips past your Shield' : '',
+    move.spendsAnger ? 'spends all its Anger' : '',
     move.finisher
       ? `${percent(move.finisher - 1)} more damage when you are below half Life`
       : '',
@@ -89,7 +93,7 @@ export function fieldNotes(world: WorldState): string {
         (move) => `<li><strong>${move.name}</strong><br>${moveNote(move)}</li>`,
       )
       .join('');
-    return `<details class="field-note"><summary>${enemy.name}</summary><small>Recorded at ${encounter}</small>${pattern ? `<p><strong>Usual sequence</strong><br>${pattern}</p>` : ''}${enemy.revive ? `<p>Rises once with ${Math.round(enemy.revive * 100)}% Life.</p>` : ''}<ul>${moves}</ul></details>`;
+    return `<details class="field-note"><summary>${enemy.name}</summary><small>Recorded at ${encounter}</small>${pattern ? `<p><strong>Usual sequence</strong><br>${pattern}</p>` : ''}${enemy.revive ? `<p>Rises once with ${Math.round(enemy.revive * 100)}% Life.</p>` : ''}${enemy.anger ? `<p>Each hit it takes adds Anger: +${Math.round(enemy.anger.amount * 100)}% Damage, up to ${enemy.anger.cap} stacks.</p>` : ''}<ul>${moves}</ul></details>`;
   }).join('');
   return `<h2>Field Notes</h2><p>${entries ? 'The move shown above an enemy is its next action. These notes show what it usually does and what can make it change course.' : '“Win a trial at a gateway and come back. We’ll write down what you saw.”'}</p>${button('Close notes', 'field-notes')}${entries}`;
 }

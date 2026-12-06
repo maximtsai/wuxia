@@ -44,6 +44,39 @@ item checks and writes just those numbers into `src/content/data/items.js`,
 keeping its comments and layout. Names, new items and shop stock are edited in
 the file itself.
 
+## Motion editor: `npm run motions:edit`
+
+Opens `/?motionEditor=1` on the dev server: one keyed combat motion (a strike,
+a travel or a gesture from `src/content/data/motions.json`) on a live figure,
+eight frames of it below, and a slider with a number box for every channel of
+the chosen key and every timing beat.
+
+- Pick the motion, the figure (a class or an enemy's look), the blows (×1–×4)
+  and, for melee strikes, the leap in (⇢). Travel motions play carrying an
+  attack; approach and withdraw need a nervous figure, which is picked for you.
+- Play or pause (space), scrub, or slow it to ½, ¼ or ⅒. ← and → step a
+  frame while paused; Shift with them moves to the key before or after.
+  Choosing a key pauses on the moment it is posed exactly; clicking a frame
+  jumps there.
+- A faint fighter stands where the blow lands: one blade's reach past a melee
+  strike (the game's stand-off), or where a projectile arrives.
+- The chips under the keys list who plays the motion in a fight: the player's
+  actions (green) and the enemies, with their moves on hover. An edit changes
+  all of them. Click an enemy to show its look, or a player action for a class;
+  dimmed enemies have no look of their own.
+- Edits show at once. A dimmed slider is a value the file leaves out, shown at
+  what it amounts to; a red dot marks a value changed since the file. Double
+  click a name to put that value back; ↺ reverts the whole motion. Undo and
+  redo (↶ ↷, Ctrl+Z and Ctrl+Y) take back a whole slider drag at a time and
+  show the key that changed.
+- Save writes only the changed values into `motions.json` through
+  `/__motions/save` (`vite.config.ts`), formatted as Prettier would, and the
+  page reloads on the saved file. The selection is kept in the address.
+
+The code is `src/dev/motionEditor/`. Edits reach the figures through
+`loadMotions` in `strikes/evaluator.ts`, which rebuilds the keyed tables in
+place.
+
 ## Balance simulator: `npm run sim`
 
 Fights a stage hundreds of times and prints the win rate, average rounds,
@@ -141,12 +174,12 @@ goes to loading all room art on every page (see the backlog).
 
 ## Rig workshop (dev server)
 
-| Address                         | Shows                                                                                       |
-| ------------------------------- | ------------------------------------------------------------------------------------------- |
-| `/?rigPreview=1`                | The four class figures, with buttons for every motion.                                      |
-| `/?rigPreview=1&sheet=<motion>` | One motion frozen at eight moments (`&hits=2`, `&dash=1`, `&step=66`).                      |
-| `/?rigPreview=1&sheet=turn`     | A turn from right to left frozen at eight moments (`&while=run` to turn mid-jog, `&skin=`). |
-| `/?rigPreview=1&enemies=1`      | Every enemy type in its look, with buttons that play a motion on all.                       |
+| Address                         | Shows                                                                                                                                |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `/?rigPreview=1`                | The four class figures, with buttons for every motion.                                                                               |
+| `/?rigPreview=1&sheet=<motion>` | One motion frozen at eight moments (`&hits=2`, `&dash=1`, `&step=66`, `&look=spearGuard` to see it on an enemy from its own stance). |
+| `/?rigPreview=1&sheet=turn`     | A turn from right to left frozen at eight moments (`&while=run` to turn mid-jog, `&skin=`).                                          |
+| `/?rigPreview=1&enemies=1`      | Every enemy type in its look, with buttons that play a motion on all.                                                                |
 
 Details in [character-rig.md](character-rig.md).
 

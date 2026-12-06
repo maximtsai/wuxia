@@ -37,7 +37,7 @@ export interface Player {
   head: HeadId | null;
   /**
    * Owned gear not being worn, in slot order. Shops stop selling at
-   * `BAG_SIZE`; a boss reward or a respec may still squeeze in past it.
+   * `BAG_SIZE`. Rewards can exceed that limit.
    */
   bag: ItemId[];
   bottles: Bottle[];
@@ -45,8 +45,9 @@ export interface Player {
   tree: TreeProgress;
 }
 export interface Status {
-  kind: 'burn' | 'weaken' | 'silence' | 'vulnerable' | 'veiled';
+  kind: 'burn' | 'weaken' | 'silence' | 'vulnerable' | 'veiled' | 'parry';
   turns: number;
+  /** A parry: the damage of its riposte. */
   power: number;
 }
 export interface Fighter {
@@ -101,7 +102,8 @@ export interface Intent {
     | 'drain'
     | 'rest'
     | 'aim'
-    | 'focus';
+    | 'focus'
+    | 'stance';
   target: string;
   power: number;
   cost: number;
@@ -113,7 +115,9 @@ export interface Intent {
   /** Extra shield-only damage against the player's shield. */
   shieldBreak?: number;
   /** A status the mover puts on itself (taking aim leaves it Vulnerable). */
-  selfStatus?: 'vulnerable' | 'veiled';
+  selfStatus?: 'vulnerable' | 'veiled' | 'parry';
+  /** A parry's riposte damage. */
+  riposte?: number;
   /** Turns `status` lasts; omitted uses the usual length. */
   statusTurns?: number;
   /** Turns `selfStatus` lasts; omitted uses the usual length. */
@@ -141,6 +145,11 @@ export interface Battle {
   vicious: boolean;
   /** Focus: your next attack is a sure critical hit. */
   focused: boolean;
+  /**
+   * Parries made during the current action, each answered with a riposte
+   * once the whole attack is done.
+   */
+  ripostes?: { id: string; power: number }[];
   /** Own turns left in which a Cleansing draught keeps statuses off. */
   cleansed: number;
   /** Turns the player takes back to back before the queue moves on. */

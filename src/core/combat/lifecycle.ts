@@ -135,6 +135,21 @@ export function retryPrepared(s: Session, token: number) {
   return true;
 }
 
+function nextPortalStage(id: string) {
+  const stage = portalStage(id);
+  return stage && stage.stage < portals[stage.portal].count
+    ? `${stage.portal}-${stage.stage + 1}`
+    : null;
+}
+
+/** The next unsealed stage once the current victory is collected. */
+export function nextSeal(s: Session) {
+  const battle = s.battle;
+  return battle?.turn === 'victory' && battle.earned.cleared
+    ? nextPortalStage(battle.encounterId)
+    : null;
+}
+
 export function returnToRoom(s: Session) {
   if (!s.battle || s.battle.turn === 'enemy' || s.battle.turn === 'shadow')
     return false;
@@ -162,10 +177,7 @@ export function returnToRoom(s: Session) {
     gold,
     items: [...items],
     cleared,
-    nextStage:
-      cleared && stage && stage.stage < portals[stage.portal].count
-        ? `${stage.portal}-${stage.stage + 1}`
-        : null,
+    nextStage: cleared ? nextPortalStage(b.encounterId) : null,
     templeUnlocked:
       !!cleared &&
       stage?.portal === 'human' &&

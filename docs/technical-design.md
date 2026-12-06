@@ -6,8 +6,8 @@ The canonical design is [../tdd.md](../tdd.md). The connected temple and campaig
 ## Architecture
 
 - `core/types.ts`: plain player, fighter, status, and battle state.
-- `core/progression.ts`: four classes, derived stats, level choices, prerequisites,
-  skill unlocks, and transactional respecs.
+- `core/progression.ts`: four classes, derived stats, automatic level growth,
+  prerequisites, and skill unlocks.
 - `core/session.ts`: the temporary prototype combat/session facade. Randomness is
   injectable; durable combat concerns are being extracted below it.
 - `core/combat/turnOrder.ts`: immutable opening-side and fixed-cycle rules.
@@ -37,7 +37,7 @@ The canonical design is [../tdd.md](../tdd.md). The connected temple and campaig
 - `content/schema.ts`: content types plus pure validators shared by the game, the
   editor, and the editor's save endpoint.
 - `content/tree.ts` and `core/tree/allocation.ts`: loads and validates the tree,
-  free origin junctions, connected allocation, reset/refund and pruning support,
+  free origin junctions, connected allocation, pruning support,
   and mastery-group infrastructure. Rules accept an optional tree index so the
   editor can run them against unsaved content.
 - `core/tree/effects.ts`: sums allocated nodes' effects. `syncStats`,
@@ -89,13 +89,11 @@ origin and earns its first Skill Point at level 2. Skills opens the shared tree,
 technique nodes unlock moves at the required level and masteries modify specific
 effects. Each allocated node costs one point. `techniqueNode` and `pathTo` in
 `core/progression.ts` find a skill node and the path to it. Character shows the
-current stats and previews a refund at the Mentor.
+current stats. Allocated nodes are permanent.
 
 Each level requires 50 × current level EXP and gives every class one Skill Point,
 5 maximum Life, 5 Qi, and 3 Energy. Every fifth level adds 2 Strength, 2 Speed,
 and another Skill Point. Level-ups restore resources up to a level cap of 99.
-Respec costs 1 gold per level, refunds allocations, preserves the origin and
-earned progress, clamps resources, and removes incompatible equipment.
 
 ## Combat
 
@@ -171,7 +169,7 @@ earned progress, clamps resources, and removes incompatible equipment.
   bottles after victory, defeat or retreat. Training, rest, loading, equipment
   changes and battle entry do not refill them.
 
-Damage coefficients, encounter stats, status values, and respec price are
+Damage coefficients, encounter stats, and status values are
 provisional successor balance, not verified original-game formulas. Automated introductory, level-5, and full-campaign balance simulations have been
 removed while the design is in flux. Functional tests remain.
 
@@ -204,7 +202,7 @@ one worker. `npm run test:e2e` is the standalone build-and-browser-test command;
 `npm run test:e2e:run` intentionally expects an existing build. For
 documentation-only work, use `npm run check:docs` rather than starting the build
 and browser suite. Tests cover all 16 actions,
-classes, progression, respecs, shields/statuses/summons, Energy, rewards, training,
+classes, progression, shields/statuses/summons, Energy, rewards, training,
 potions, saves, and retries. Unit tests read balance values from content
 data rather than pinning them, so tuning does not break them. The browser suite
 is kept to one flow that needs a real page (doorway plaques on a phone layout);
@@ -222,7 +220,6 @@ one-line blurb and actions only while the player stands within
 `interactRadius`; E uses the first action and clicking an object walks to its
 stand spot. Doorways carry small in-world signs and travel on contact; the map
 offers the same free transitions to neighbouring rooms.
-The upstairs Mentor hosts respecs. Stat and skill allocation remains portable.
 
 Human Gateway has 20 stages, Monster Portal 10, and Dark Rift 5. Clear each portal
 in order, once each: no portal's stages can be replayed, so every portal is a
@@ -280,9 +277,9 @@ keyed by seller id; the shop opens with the seller the player stands by
 (`sellerHere`). `progression.ts` holds the rules:
 `wear` swaps a bag item with whatever its slot held, `takeOff` needs a free bag
 slot, `sellItem` pays half the price (boss rewards, price 0, are keepsakes),
-and `dropTooHeavy` moves worn items to the bag when Strength falls (respec). A
-shop stops selling when the bag is full; a boss reward or a respec may still
-push it past eight. The first real victory gives the Balanced blade.
+and `dropTooHeavy` moves incompatible equipment into the bag if a content
+change lowers Strength on load. Shops stop selling when the bag is full.
+Rewards can push it past eight. The first real victory gives the Balanced blade.
 
 Campaign EXP is 50 × suggested level, gold is 12 + 5 × suggested level. Three
 behavior archetypes and single/duo/shield variations generate the stage roster.
@@ -337,8 +334,7 @@ remain placeholders.
 **Skills** in the overworld dock opens the tree screen. It lays out every node
 with allocated, available, needs-a-point, and locked states, and a details panel
 shows the selected node's effects and the character's total tree bonuses.
-The first Skill Point is earned at level 2. The Mentor respec
-refunds all allocated nodes.
+The first Skill Point is earned at level 2.
 Balance is measured with `npm run sim` (see [tools.md](tools.md)), not with
 tests; functional tests cover the topology, effects, content validation,
 command/event, preference, and persistence foundations.
@@ -348,7 +344,10 @@ command/event, preference, and persistence foundations.
 `npm run editor` starts the dev server and opens `editor.html`, a dev-only page
 that is not part of the production build.
 
-- **Tree tab:** drag nodes on a half-unit grid, Shift+click to link or unlink,
+- **Tree tab:** drag nodes on a half-unit grid; draw a link by dragging from one
+  node to another with the Link tool (`L`; `V` returns to Move) or with Shift held
+  (drawing over an existing link removes it), or click a link and press Delete
+  to remove it; Shift+click to link or unlink the selection,
   double-click empty space to add a linked node, and edit id, name, kind, region,
   class origin, mastery group, placeholder state, and effects in the inspector.
   Renaming a node updates every reference to it. **Preview build** picks a class
@@ -450,7 +449,7 @@ Swordsman on the mat in the same room speaks to the player's level instead:
 `talks` functions also receive a `TalkContext` (level, potion slots filled, and
 how often this speaker has been heard this session, which the scene counts).
 `swordsmanLines` covers potions at level 1, skill points at 2, Energy at 3,
-enemy intents at 4, the fifth-level bonus point and the Mentor's refund at 5,
+enemy intents at 4, the fifth-level bonus point at 5,
 and a send-off after that; at level 1, asked again, he remarks on whether one
 potion slot is filled or both. He is burned out: the advice comes as
 critique and as what the last novice got wrong, in short plain sentences, and
@@ -589,8 +588,7 @@ Escalates for an uncapped buff, Drains Qi, Hits hard at ×1.2 damage, Quick at +
 Speed, Tough at ×1.3 Life).
 Exact stats and moves stay hidden. Combat supports up to three enemies
 (`game/battleLayout.ts` places them). Groups share Life (and starting shield) at 72% each in
-a pair and 48% in a trio, and damage at 70% and 30%. Encounter lists show the cleared count and the next stage. The Character menu shows current stats and the respec section only
-upstairs. Notices fade after about four seconds. A new game shows a key-cap
+a pair and 48% in a trio, and damage at 70% and 30%. Encounter lists show the cleared count and the next stage. The Character menu shows current stats. Notices fade after about four seconds. A new game shows a key-cap
 walking hint (WASD, arrows, or a click; a tap icon on touch) until the player first
 moves. Skill buttons carry a key-cap badge for their 1–9 hotkey. Key caps
 (`.kbd-only`) hide on coarse-pointer touch screens, where `.touch-only` cues show

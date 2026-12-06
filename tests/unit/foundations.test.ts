@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { validateTreeContent } from '../../src/content/tree';
-import {
-  allocateTreeNode,
-  newTreeProgress,
-  resetTreeProgress,
-} from '../../src/core/tree/allocation';
 import { dispatchCombatCommand } from '../../src/core/combat/commands';
 import { BASIC_ATTACK_QI_GAIN } from '../../src/core/combat/actions';
 import { beginBattle, newSession } from '../../src/core/session';
@@ -19,18 +14,6 @@ import {
 describe('shared-tree foundation', () => {
   it('validates connected placeholder topology with specialist starts before the edge', () => {
     expect(() => validateTreeContent()).not.toThrow();
-  });
-
-  it('resets purchased nodes without changing the class origin', () => {
-    const progress = newTreeProgress();
-    progress.origin = 'warrior';
-    expect(allocateTreeNode(progress, 'outer-warrior')).toBe(true);
-    expect(resetTreeProgress(progress)).toBe(1);
-    expect(progress).toEqual({
-      origin: 'warrior',
-      allocated: [],
-      masteries: {},
-    });
   });
 });
 

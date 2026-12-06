@@ -1,3 +1,4 @@
+import type { ShieldId } from './catalog';
 import type { EnemyDefinition } from './phase2';
 import * as enemyFile from './data/enemies.js';
 import { validateEnemyData } from './schema';
@@ -18,7 +19,8 @@ export interface EnemyMove {
    * strike: physical hits; qi: magic hits; heal: restores Life; guard: adds
    * shield; buff: a persistent self-buff; drain: takes the player's Qi;
    * rest: does nothing this turn; aim: takes aim and does nothing else;
-   * focus: its next attack is a sure critical hit.
+   * focus: its next attack is a sure critical hit; stance: takes up its
+   * `selfStatus` (a parry) and does nothing else.
    */
   kind:
     | 'strike'
@@ -29,7 +31,8 @@ export interface EnemyMove {
     | 'drain'
     | 'rest'
     | 'aim'
-    | 'focus';
+    | 'focus'
+    | 'stance';
   /**
    * strike/qi: × the enemy's damage per hit. heal: × the mover's max Life.
    * guard: × its starting shield (at least 12; see `shield`). drain: × damage.
@@ -40,7 +43,9 @@ export interface EnemyMove {
   /** Qi spent. */
   cost?: number;
   /** A status the mover puts on itself as it moves. */
-  selfStatus?: 'vulnerable' | 'veiled';
+  selfStatus?: 'vulnerable' | 'veiled' | 'parry';
+  /** A parry: × damage of the riposte when it catches a physical hit. */
+  riposte?: number;
   /** Turns `status` lasts on its target; omitted uses the usual length. */
   statusTurns?: number;
   /** Turns `selfStatus` lasts; omitted uses the usual length. */
@@ -72,6 +77,8 @@ export interface EnemyMove {
   selfShield?: number;
   /** Usable once per encounter. */
   once?: boolean;
+  /** Spends every stack of its type's Anger once the blow lands. */
+  spendsAnger?: boolean;
   /**
    * heal: whom it restores (default: the weakest living ally, itself
    * included). guard: `ally` shields the weakest other living ally instead
@@ -91,7 +98,11 @@ export interface EnemyMove {
   motion?:
     | 'attack'
     | 'thrust'
+    | 'jab'
+    | 'smack'
+    | 'slice'
     | 'chop'
+    | 'uppercut'
     | 'throw'
     | 'bolt'
     | 'burst'
@@ -102,6 +113,7 @@ export interface EnemyMove {
     | 'roar'
     | 'spin'
     | 'rise'
+    | 'parry'
     | 'guard'
     | 'qi';
 }
@@ -116,13 +128,55 @@ export interface EnemyLook {
   /** Highlights: weapon trails, qi glows, accessory trim. */
   accent: number;
   /** Held at all times, not only mid-strike. */
-  weapon?: 'blade' | 'spear' | 'staff' | 'knives' | 'club' | 'gun' | 'none';
+  weapon?:
+    | 'blade'
+    | 'spear'
+    | 'staff'
+    | 'knives'
+    | 'club'
+    | 'gun'
+    | 'brush'
+    | 'shortsword'
+    | 'none';
   /** × the usual figure size. */
   scale?: number;
   /** 0–1; ghostly types are partly see-through. */
   alpha?: number;
   accessory?:
-    'mask' | 'strawhat' | 'cap' | 'hood' | 'topknot' | 'horns' | 'shield';
+    | 'mask'
+    | 'strawhat'
+    | 'cap'
+    | 'hood'
+    | 'topknot'
+    | 'horns'
+    | 'shield'
+    | 'bandana'
+    | 'cowl'
+    | 'ironhat'
+    | 'tallhat';
+  /**
+   * Clothes on the body (rig/outfits/garb.ts): a ragged hide vest, a short
+   * cape with a purse, forearm bands with prayer beads, a breastplate, or a
+   * long robe. A few plain shapes each, in the fighter's own colours.
+   */
+  garb?: 'vest' | 'cloak' | 'bands' | 'plate' | 'robe';
+  /**
+   * A shield carried on the off-hand while it has shield: a tall one of its
+   * own colours, or one of the item shields (`rig/shields.ts`). The round
+   * one of its own colours is `accessory: 'shield'`.
+   */
+  shield?: 'tower' | ShieldId;
+  /** How many times its usual size an item shield is drawn (1 if left out). */
+  shieldScale?: number;
+  /** A thicker chest, neck and limbs. */
+  build?: 'burly';
+  /**
+   * How it stands while it waits its turn (poses/stances.ts `applyStance`):
+   * the plain stance with a sword held upright, coiled low, squarely upright
+   * with the chest offered, behind its shield, or stooped over a staff. Left
+   * out, the usual ready stance.
+   */
+  stance?: 'basic' | 'crouch' | 'upright' | 'guard' | 'nervous';
   /** Non-human bodies; the default is the stick figure. */
   form?: 'crawler' | 'wisp';
 }
@@ -144,7 +198,13 @@ export interface EnemyType {
   /** A boss: its stage is marked on the gate card and opens with its name. */
   boss?: boolean;
   /** The first time it would fall, it rises again with this share of its max Life. */
-  revive?: number; /** Appearance; generic types use their role's class colours instead. */
+  revive?: number;
+  /**
+   * Each hit it takes adds a stack of Anger: +`amount` damage per stack, up
+   * to `cap` stacks, until a `spendsAnger` move uses them up.
+   */
+  anger?: { amount: number; cap: number };
+  /** Appearance; generic types use their role's class colours instead. */
   look?: EnemyLook;
 }
 
@@ -226,14 +286,17 @@ export const enemyTypes = {
     look: {
       cloth: 0x9a6b3f,
       accent: 0xd8ad72,
-      weapon: 'club',
-      accessory: 'topknot',
+      weapon: 'shortsword',
+      accessory: 'bandana',
+      garb: 'vest',
+      stance: 'basic',
     },
     moves: {
       slash: strike('Slash'),
-      haymaker: strike('Haymaker', 2.2, { motion: 'chop' }),
+      // A heavy rising cut from low behind him.
+      uppercut: strike('Uppercut', 2.2, { motion: 'uppercut' }),
     },
-    pattern: ['slash', 'slash', 'haymaker'],
+    pattern: ['slash', 'slash', 'uppercut'],
   },
   alleyCutpurse: {
     name: 'Cutpurse',
@@ -243,12 +306,15 @@ export const enemyTypes = {
       accent: 0xa9bccc,
       weapon: 'knives',
       scale: 0.92,
-      accessory: 'hood',
+      accessory: 'cowl',
+      garb: 'cloak',
+      stance: 'crouch',
     },
     traits: ['quick'],
     moves: {
-      twin: strike('Quick cuts', 0.5, { hits: 3 }),
-      slash: strike('Slash'),
+      // Low knife cuts from his crouch.
+      twin: strike('Quick cuts', 0.5, { hits: 3, motion: 'slice' }),
+      slash: strike('Slash', 1, { motion: 'slice' }),
     },
     pattern: ['twin', 'slash'],
   },
@@ -260,7 +326,9 @@ export const enemyTypes = {
       accent: 0xf0c983,
       weapon: 'none',
       scale: 1.08,
-      accessory: 'topknot',
+      garb: 'bands',
+      build: 'burly',
+      stance: 'upright',
     },
     moves: {
       palm: strike('Palm strike', 1, { motion: 'thrust' }),
@@ -280,10 +348,14 @@ export const enemyTypes = {
       cloth: 0x7d8f62,
       accent: 0xcdd99d,
       weapon: 'spear',
-      accessory: 'shield',
+      accessory: 'ironhat',
+      garb: 'plate',
+      shield: 'tower',
+      stance: 'guard',
     },
     moves: {
-      thrust: strike('Spear thrust', 1, { motion: 'thrust' }),
+      // A drilled thrust from behind the shield, not a lunge.
+      thrust: strike('Spear thrust', 1, { motion: 'jab' }),
       // He guards the others, not himself: kill order matters around him.
       brace: {
         name: 'Shield wall',
@@ -300,8 +372,10 @@ export const enemyTypes = {
     look: {
       cloth: 0x3b3f6b,
       accent: 0x9aa0e6,
-      weapon: 'staff',
-      accessory: 'cap',
+      weapon: 'brush',
+      accessory: 'tallhat',
+      garb: 'robe',
+      stance: 'nervous',
     },
     moves: {
       // His fire lingers, even after he falls.
@@ -313,7 +387,8 @@ export const enemyTypes = {
         status: 'burn',
         statusTurns: 3,
       },
-      tap: strike('Staff tap', 0.7),
+      // A weak smack: he is no fighter.
+      tap: strike('Staff tap', 0.7, { motion: 'smack' }),
     },
     pattern: ['ink', 'tap'],
   },
@@ -355,22 +430,32 @@ export const enemyTypes = {
     },
     pattern: ['slash', 'slash', 'finish'],
   },
-  silentBlade: {
-    name: 'Assassin',
+  fencer: {
+    name: 'Fencer',
     role: 'striker',
     look: {
-      cloth: 0x2c2f3a,
-      accent: 0x8f7fd0,
+      cloth: 0x2f4a6b,
+      accent: 0xb7d3f0,
       weapon: 'blade',
       scale: 0.95,
-      accessory: 'mask',
+      accessory: 'topknot',
     },
     traits: ['quick'],
+    // Opens on guard, then every third turn: a physical blow into the parry
+    // is turned aside and answered. Qi, a guard or a drink pass it safely.
     moves: {
-      mark: strike('Mark', 0.5, { status: 'vulnerable', motion: 'thrust' }),
-      cut: strike('Execution cut', 2.4, { motion: 'chop' }),
+      thrust: strike('Thrust', 1.1, { motion: 'thrust' }),
+      parry: {
+        name: 'Parry',
+        kind: 'stance',
+        selfStatus: 'parry',
+        // Up until its next turn: one of yours.
+        selfStatusTurns: 2,
+        riposte: 1.8,
+        motion: 'parry',
+      },
     },
-    pattern: ['mark', 'cut'],
+    pattern: ['parry', 'thrust', 'thrust'],
   },
   hexer: {
     name: 'Hexer',
@@ -469,6 +554,7 @@ export const enemyTypes = {
       weapon: 'blade',
       scale: 1.1,
       accessory: 'topknot',
+      shield: 'buckler',
     },
     // Set so simple play wins about one fight in eight: the hardest Human stage.
     traits: ['tough'],
@@ -503,6 +589,9 @@ export const enemyTypes = {
       weapon: 'spear',
       scale: 1.15,
       accessory: 'cap',
+      shield: 'ironShield',
+      shieldScale: 1.8,
+      stance: 'guard',
     },
     traits: ['tough'],
     moves: {
@@ -617,19 +706,14 @@ export const enemyTypes = {
       accessory: 'horns',
     },
     traits: ['tough'],
+    // Every hit it takes angers it, and the smash spends that anger: a few
+    // heavy blows rile it far less than a flurry of light ones.
+    anger: { amount: 0.15, cap: 6 },
     moves: {
-      enrage: {
-        name: 'Enrage',
-        kind: 'buff',
-        once: true,
-        buff: { stat: 'damage', amount: 0.5, cap: 1 },
-        when: { selfBelow: 0.5 },
-        motion: 'roar',
-      },
       club: strike('Club'),
-      smash: strike('Ground smash', 2.1, { motion: 'chop' }),
+      smash: strike('Ground smash', 1.8, { motion: 'chop', spendsAnger: true }),
     },
-    pattern: ['club', 'smash'],
+    pattern: ['club', 'club', 'smash'],
   },
 
   // ---- Dark Rift ---------------------------------------------------------------
@@ -711,6 +795,7 @@ export const enemyTypes = {
       weapon: 'blade',
       scale: 1.25,
       accessory: 'horns',
+      shield: 'riftAegis',
     },
     moves: {
       bash: strike('Shield bash', 1, { selfShield: 0.25, motion: 'thrust' }),

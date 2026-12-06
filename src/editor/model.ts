@@ -102,6 +102,14 @@ export function toggleConnection(state: EditorState, a: string, b: string) {
   }
 }
 
+/** Removes the link between two nodes in both directions. */
+export function disconnect(state: EditorState, a: string, b: string) {
+  const first = findNode(state.tree, a),
+    second = findNode(state.tree, b);
+  if (first) first.connections = first.connections.filter((id) => id !== b);
+  if (second) second.connections = second.connections.filter((id) => id !== a);
+}
+
 export function defaultEffect(
   type: TreeEffectType,
   skillIds: readonly string[],

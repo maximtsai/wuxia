@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { theme, type FoodId, type ItemId } from '../../content/catalog';
-import type { ClassId } from '../../content/phase2';
+import type { ClassId, CombatAction } from '../../content/phase2';
 import {
   nearestInteractable,
   serviceSpot,
@@ -9,7 +9,12 @@ import {
 } from '../../content/world';
 import type { TalkState } from '../../core/dialogue';
 import { freeSkillPoints, wearReason } from '../../core/progression';
-import { equip, newSession, type Session } from '../../core/session';
+import {
+  entryReason,
+  equip,
+  newSession,
+  type Session,
+} from '../../core/session';
 import {
   applyPreferences,
   loadPreferences,
@@ -41,7 +46,7 @@ import { Feedback } from '../ui/feedback';
 import { giftPopup } from '../ui/giftPopup';
 import { Hints } from '../ui/hints';
 import { ItemFlights } from '../ui/itemFlights';
-import { levelUpPopup } from '../ui/levelUpPopup';
+import { firstTechnique, levelUpPopup } from '../ui/levelUpPopup';
 import {
   keepCardOnStage,
   overworldHud,
@@ -49,6 +54,7 @@ import {
 } from '../ui/overworldHud';
 import { SettingsPanel } from '../ui/settingsPanel';
 import type { ShopPrompt } from '../ui/shops';
+import { ActionPreview } from './actionPreview';
 import { drawCanvas, syncHoverLabel, type CanvasDecoration } from './canvas';
 import { CombatController } from './combatController';
 import {
@@ -69,7 +75,6 @@ export class SliceScene extends Phaser.Scene {
     session: newSession(),
     menu: null,
     notice: '',
-    respecOpen: false,
     treeSelected: null,
     foodSelected: 'riceBall' as FoodId,
     shopPrompt: null as ShopPrompt | null,
@@ -101,6 +106,11 @@ export class SliceScene extends Phaser.Scene {
   private titleObjects: (Phaser.GameObjects.Image | Phaser.GameObjects.Text)[] =
     [];
   private hoverLabel!: Phaser.GameObjects.Text;
+  private actionPreview!: ActionPreview;
+  private inspectedAction: HTMLButtonElement | null = null;
+  private dockReady = false;
+  private nextAfterRewards: { session: Session; encounter: string } | null =
+    null;
   private panel!: HTMLElement;
   private exitOverlay!: HTMLElement;
 
@@ -198,7 +208,14 @@ export class SliceScene extends Phaser.Scene {
     this.atmosphere = new RoomAtmosphere(this, this.assets.roomImages);
     this.fx = new Feedback();
     this.flights = new ItemFlights(this.panel);
-    this.detail = new DetailPopover(this.panel);
+    this.actionPreview = new ActionPreview(this);
+    this.detail = new DetailPopover(this.panel, (control) => {
+      this.inspectedAction =
+        control?.closest<HTMLButtonElement>(
+          '.skill-button[data-command="use"]',
+        ) ?? null;
+      this.syncActionPreview();
+    });
     this.feedback = new SceneFeedback(
       this.sfx,
       this.fx,
@@ -292,6 +309,7 @@ export class SliceScene extends Phaser.Scene {
       this.combat.destroy();
       this.flights.destroy();
       this.detail.destroy();
+      this.actionPreview.destroy();
       this.assets.destroy();
       this.atmosphere.destroy();
       this.characters.destroy();
@@ -339,7 +357,35 @@ export class SliceScene extends Phaser.Scene {
       this.session,
       this.combat.namedEnemy(this.session),
     );
-    this.detail.describeHovered(this.session, id, this.game.canvas);
+    this.detail.describeHovered(
+      this.session,
+      id,
+      this.game.canvas,
+      id ? this.characters.liveIntent(id) : undefined,
+    );
+  }
+
+  private get combatReady() {
+    return (
+      this.session.battle?.turn === 'player' &&
+      !this.combat.settling &&
+      this.combat.bossBeat <= 0 &&
+      !this.paused &&
+      !this.optionsOpen &&
+      !this.settings?.isOpen &&
+      !this.celebrating
+    );
+  }
+
+  private syncActionPreview() {
+    const tile = this.inspectedAction;
+    const action =
+      this.combatReady &&
+      tile?.isConnected &&
+      tile.getAttribute('aria-disabled') === 'false'
+        ? (tile.dataset.value as CombatAction)
+        : null;
+    this.actionPreview.sync(this.session, action);
   }
 
   private play(
@@ -453,6 +499,14 @@ export class SliceScene extends Phaser.Scene {
     if (this.session.levelUp) {
       if (command !== 'level-up-continue' && command !== 'level-up-skills')
         return;
+      if (command === 'level-up-skills') {
+        const technique = firstTechnique(
+          this.session.player,
+          this.session.levelUp,
+        );
+        if (technique) this.state.treeSelected = technique.node;
+        this.hints.done('skill-point');
+      }
       this.session.levelUp = null;
       this.session.encounterResult = null;
       this.paused = false;
@@ -548,6 +602,9 @@ export class SliceScene extends Phaser.Scene {
       },
       setNotice: (text) => (this.state.notice = text),
       pushGifts: (items) => this.state.gifts.push(...items),
+      continueAfterRewards: (encounter) => {
+        this.nextAfterRewards = { session: this.session, encounter };
+      },
     });
     if (combatResult === 'blocked') return;
     if (combatResult === 'handled') {
@@ -637,6 +694,29 @@ export class SliceScene extends Phaser.Scene {
   }
 
   private render() {
+    if (this.nextAfterRewards && this.nextAfterRewards.session !== this.session)
+      this.nextAfterRewards = null;
+    if (
+      this.nextAfterRewards &&
+      !this.session.battle &&
+      !this.celebrating &&
+      !this.state.menu &&
+      !this.paused
+    ) {
+      const next = this.nextAfterRewards.encounter;
+      this.nextAfterRewards = null;
+      const reason = entryReason(this.session, next);
+      if (!reason) {
+        this.command('fight', next);
+        return;
+      }
+      this.state.notice = reason;
+    }
+    // Stage the newly resolved impacts before reading Life or enabling actions.
+    if (this.session.battle) {
+      this.characters.sync(this.session);
+      this.combat.settling = this.characters.settling();
+    }
     if (this.state.menu !== 'shop') this.state.shopPrompt = null;
     if (this.state.menu !== 'vendor') {
       this.state.sellMode = false;
@@ -692,7 +772,7 @@ export class SliceScene extends Phaser.Scene {
     );
     document.body.classList.toggle(
       'combat-waiting',
-      !!b && !this.paused && !(b.turn === 'player' && !this.combat.settling),
+      !!b && !this.paused && !this.combatReady,
     );
 
     if (this.state.notice !== this.shownNotice) {
@@ -742,21 +822,28 @@ export class SliceScene extends Phaser.Scene {
         (this.gift
           ? giftPopup(this.gift, !wearReason(p, this.gift))
           : s.levelUp
-            ? levelUpPopup(s.levelUp, s.encounterResult)
+            ? levelUpPopup(s.levelUp, s.encounterResult, p)
             : '');
       keepCardOnStage(this.panel);
     } else
       this.panel.innerHTML = combatPanel({
         session: s,
         paused: this.paused,
-        settling: this.combat.settling,
+        settling: this.combat.settling || this.combat.bossBeat > 0,
         optionsOpen: this.optionsOpen,
         combatSpeed: this.combatSpeed,
         audioEnabled: this.audio.enabled,
         notice: this.state.notice,
         pendingLife: (id) => this.characters.pendingLife(id),
+        liveIntent: (id) => this.characters.liveIntent(id),
+        activeAction: this.characters.activeAction(),
         touchHint: this.detail.touchHint,
       });
+
+    const ready = this.combatReady;
+    if (ready && !this.dockReady && !reducedMotion())
+      this.panel.querySelector('.combat-dock')?.classList.add('dock-ready');
+    this.dockReady = ready;
 
     this.mountCelebrationDialog();
     this.restoreFocus(focused);
@@ -843,7 +930,7 @@ export class SliceScene extends Phaser.Scene {
       when: boolean,
       selector: string,
     ) => (when ? h.show(id, selector) : h.hide(id));
-    const ready = calm && !!b && b.turn === 'player' && !this.combat.settling;
+    const ready = calm && this.combatReady;
     want(
       'potion',
       ready &&
@@ -877,7 +964,6 @@ export class SliceScene extends Phaser.Scene {
   }
 
   private draw() {
-    const fight = this.session.battle;
     drawCanvas({
       scene: this,
       graphics: this.graphics,
@@ -886,11 +972,8 @@ export class SliceScene extends Phaser.Scene {
       labels: this.labels,
       titleObjects: this.titleObjects,
       pendingLife: (id) => this.characters.pendingLife(id),
-      yourMove:
-        !!fight &&
-        fight.turn === 'player' &&
-        !this.combat.settling &&
-        !this.paused,
+      liveIntent: (id) => this.characters.liveIntent(id),
+      yourMove: this.combatReady,
       titleAlpha: this.combat.titleAlpha(),
     });
     syncHoverLabel(
@@ -898,6 +981,7 @@ export class SliceScene extends Phaser.Scene {
       this.session,
       this.combat.namedEnemy(this.session),
     );
+    this.syncActionPreview();
   }
 
   private overworldView(): OverworldView {
@@ -923,7 +1007,6 @@ export class SliceScene extends Phaser.Scene {
     return {
       session: this.session,
       menu: this.state.menu,
-      respecOpen: this.state.respecOpen,
       treeSelected: this.state.treeSelected,
       foodSelected: this.state.foodSelected,
       shopPrompt: this.state.shopPrompt,

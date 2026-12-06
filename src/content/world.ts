@@ -243,10 +243,7 @@ export const interactables: Record<RoomId, readonly Interactable[]> = {
     ]),
   ],
   upstairs: [
-    npc('mentor', 'Mentor', 'Can undo your training, for a fee.', 800, [
-      'dialogue',
-      'progression',
-    ]),
+    npc('mentor', 'Mentor', 'Keeps to the loft.', 800, ['dialogue']),
     {
       ...npc('tea-lady', 'Tea Lady', 'Keeps the lounge.', 1400, ['dialogue']),
       // In front of her and to the right: the usual spot beside her is where
@@ -459,6 +456,12 @@ export {
 } from './balance';
 /** What the Resting Swordsman hands over once every seal is broken. */
 export const SWORDSMAN_GIFT = 'swordsmanBlade' as const;
+export const CAPTAIN_SEAL = 5;
+export const SEAL_RECORD_FROM = 15;
+export const SEAL_RECORD_REWARD = 30;
+
+export const sealRecordReady = (w: WorldState) =>
+  w.cleared.human >= SEAL_RECORD_FROM && !w.sealRecord;
 /**
  * The Temple Guards' quest (core/world.ts `watch`). They cannot leave the
  * Rift stairway, so the player first brings them supper from the Food Seller
@@ -534,21 +537,27 @@ export const SUPPER_PRICE = 12,
   WATCH_POT = 90;
 /** A quest item the player is carrying, shown with their gear. */
 export interface Carried {
-  id: 'supper';
+  id: 'supper' | 'seal-record';
   name: string;
   note: string;
 }
 /** What the player carries for someone, by where the quests stand. */
-export const carried = (w: WorldState): Carried[] =>
-  w.watch === 'supper'
-    ? [
-        {
-          id: 'supper',
-          name: 'Supper for the watch',
-          note: 'Two hot dishes for the Temple Guards in the Sentinel Hall.',
-        },
-      ]
-    : [];
+export function carried(w: WorldState): Carried[] {
+  const items: Carried[] = [];
+  if (w.watch === 'supper')
+    items.push({
+      id: 'supper',
+      name: 'Supper for the watch',
+      note: 'Two hot dishes for the Temple Guards in the Sentinel Hall.',
+    });
+  if (w.sealRecord === 'carrying')
+    items.push({
+      id: 'seal-record',
+      name: 'The Captain’s record',
+      note: 'A roll for the Archivist in the Library.',
+    });
+  return items;
+}
 /** What a cup costs now: nothing once her flask has reached the guard. */
 export const teaPrice = (w: WorldState) =>
   w.errand === 'served' ? 0 : TEA_PRICE;
@@ -558,6 +567,13 @@ export const teaPrice = (w: WorldState) =>
  */
 export const guardOffDuty = (w: WorldState) =>
   w.cleared.human >= portals.human.count && w.errand === 'served';
+export const trackedErrands = [
+  'tea',
+  'parcel',
+  'watch',
+  'seal-record',
+] as const;
+export type TrackedErrand = (typeof trackedErrands)[number];
 export interface WorldState {
   room: RoomId;
   cleared: Record<PortalId, number>;
@@ -570,6 +586,8 @@ export interface WorldState {
   swordGiven: boolean;
   /** How far the Temple Guards' supper and bets have got. */
   watch: Watch;
+  sealRecord?: 'carrying' | 'filed';
+  trackedErrand?: TrackedErrand;
   endingSeen: boolean;
 }
 export const newWorld = (): WorldState => ({

@@ -21,6 +21,7 @@
     "audio:finalize": "node scripts/audio/finalize.mjs",
     "audio:music": "node --env-file=.env scripts/audio/music.mjs",
     "editor": "vite --open /editor.html",
+    "motions:edit": "vite --open \"/?motionEditor=1\"",
     "build": "npm run typecheck && npm run build:bundle",
     "build:bundle": "vite build",
     "preview": "vite preview",

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { gateGuardLines, talks, type Talk } from '../../src/content/dialogue';
+import {
+  gateGuardLines,
+  gateGuardReactions,
+  talks,
+  type Talk,
+} from '../../src/content/dialogue';
 import { encounters } from '../../src/content/phase2';
 import { enemyTypes } from '../../src/content/enemies';
 import {
@@ -94,7 +99,7 @@ describe('the gate guard', () => {
       Diviner: /Diviner|fire/,
       Herbalist: /Herbalist|healer/,
       Mercenary: /Mercenary/,
-      Assassin: /Assassin/,
+      Fencer: /Fencer/,
       Hexer: /Hexer/,
       Monk: /Monk/,
       Duelist: /Duelist/,
@@ -136,9 +141,10 @@ describe('the guard’s errand', () => {
     expect(yes.then!.lines).toHaveLength(1);
     expect(no.effect).toBeUndefined();
     // The usual hint, after his word on the boss just beaten.
-    expect(no.then!.lines.slice(-2)).toEqual(
-      gateGuardLines[ERRAND_FROM_SEALS].lines,
-    );
+    expect(no.then!.lines).toEqual([
+      gateGuardReactions[ERRAND_FROM_SEALS],
+      ...gateGuardLines[ERRAND_FROM_SEALS].lines,
+    ]);
     // Still on offer however late the player first talks to him.
     expect(guard(20, 'none').choices).toHaveLength(2);
   });

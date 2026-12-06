@@ -84,7 +84,10 @@ const statusMarks = (fighter: { statuses: Fighter['statuses'] }): FieldMark[] =>
       icon: s.kind,
       value: String(s.turns),
       name: statusArt[s.kind].name,
-      effect: `${statusArt[s.kind].detail} ${plural(s.turns, 'turn')} left.`,
+      effect:
+        s.kind === 'parry'
+          ? `Turns aside your next physical blow and strikes back for ${s.power}. Qi attacks get through. Lasts until its next turn.`
+          : `${statusArt[s.kind].detail} ${plural(s.turns, 'turn')} left.`,
     }));
 
 /** Shield, Qi (for enemies that spend it), statuses and buff stacks. */

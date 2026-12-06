@@ -73,6 +73,20 @@ body.in-combat #interface .combat-dock .skill-button[aria-disabled='true'] {
   filter: none;
   scale: 1;
 }
+@media (prefers-reduced-motion: no-preference) {
+  body.in-combat #interface .dock-ready .skill-button[aria-disabled='false'] {
+    animation: combat-dock-ready 320ms ease-out;
+  }
+}
+@keyframes combat-dock-ready {
+  0%,
+  100% {
+    filter: drop-shadow(0 3px 5px #0006);
+  }
+  26% {
+    filter: drop-shadow(0 3px 5px #0006) drop-shadow(0 0 8px #ebc878b0);
+  }
+}
 body.in-combat
   #interface
   .combat-dock
@@ -196,6 +210,46 @@ body.in-combat .combat-turn {
 body.in-combat .combat-turn.turn-ready {
   color: #f2d58a;
   animation: turn-arrives 2s ease both;
+}
+.turn-strip {
+  position: absolute;
+  top: calc(3% + clamp(28px, 3.1cqw, 48px));
+  left: 50%;
+  z-index: 1;
+  display: flex;
+  gap: clamp(4px, 0.5cqw, 8px);
+  translate: -50% 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+.turn-strip-slot {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: clamp(44px, 5cqw, 76px);
+  padding: 2px 3px;
+  border: 1px solid #a98b575c;
+  border-radius: 4px;
+  background: #171a14dc;
+  color: #e2d5b6;
+  font-size: clamp(9px, 0.84cqw, 13px);
+}
+.turn-strip-slot[aria-current='step'] {
+  border-color: #e2bc70;
+  box-shadow: 0 0 0 1px #2c1f13;
+  color: #ffe2a5;
+}
+.turn-strip-slot > span:last-child {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.turn-strip-slot .turn-portrait {
+  width: clamp(17px, 1.8cqw, 29px);
+  height: clamp(17px, 1.8cqw, 29px);
 }
 @keyframes turn-arrives {
   0% {

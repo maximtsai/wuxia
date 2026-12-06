@@ -117,6 +117,38 @@
 .doorway-signs .doorway-plaque {
   transition: opacity 0.25s ease-out;
 }
+.doorway-errand-mark {
+  width: 0.56em;
+  height: 0.56em;
+  flex: 0 0 auto;
+  border: 1px solid #704318;
+  border-radius: 1px;
+  background: #cf812a;
+  rotate: 45deg;
+}
+.doorway-on-route .doorway-chevron {
+  border-color: #ffd58c;
+  opacity: 0.8;
+}
+.journal-errand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-top: 1px solid #b5956040;
+}
+.journal-errand p {
+  margin: 0;
+  text-align: left;
+}
+.journal-errand small {
+  display: block;
+  opacity: 0.76;
+}
+.journal-errand button[aria-pressed='true'] {
+  color: #f4d38a;
+}
 .doorway-signs
   .doorway-sign:not(.doorway-close, :hover, :focus-visible)
   .doorway-plaque {
@@ -448,6 +480,9 @@ body.in-overworld,
 body.in-combat {
   min-height: 100svh;
   display: grid;
+  /* A bare auto column grows to the canvas it holds, so a window narrowed
+     after load kept the old, wider stage and cropped it. */
+  grid-template-columns: minmax(0, 1fr);
   align-content: center;
   overflow: hidden;
 }

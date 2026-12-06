@@ -334,3 +334,50 @@ Portrait assets are in `public/images/classes/`:
 - Wanderer: `wanderer-stick-wuxia.png`
 
 Internal class IDs remain unchanged for save compatibility.
+
+## Enemy looks
+
+An enemy type's `look` (`content/enemies.ts`) gives its colours, weapon and one
+head piece. Fighters are drawn side-on and animated through every blow, so
+what they wear is kept to a few plain shapes hung on the moving body:
+
+- `garb` (`rig/outfits/garb.ts`): clothes placed along the spine from hips to
+  shoulders, so they pitch with a crouch or a blow. `vest`, `cloak`, `plate`
+  and `robe` go over the body and under the near arm; `bands` are iron bands
+  over the forearms, with prayer beads. A robe's skirt is as wide as the
+  stance.
+- `build: 'burly'` thickens the chest, neck and limbs.
+- `shield: 'tower'` is a tall shield on the off-hand; it lies on its side when
+  the bearer is down. `shield` can also name an item shield (see Shields).
+- `stance` (`applyStance` in `poses/stances.ts`) is how the type stands while
+  it waits: `basic`, `crouch`, `upright`, `guard` or `nervous`. Blows are
+  posed on the usual ready stance, but start in the fighter's own stance and
+  go back to it over each blow's recovery (`stanceShare`), so a fighter never
+  passes through the plain ready stance. The hop home is posed on the stance
+  itself. A `nervous` fighter walks to its target in short hurried steps
+  (`approach`, `withdraw`) instead of leaping.
+
+The Brigand, Cutpurse, Iron Disciple, Guardsman and Diviner use these. The
+rig workshop's enemy line-up (`/?rigPreview=1&enemies=1`) shows every look
+and plays each motion on all of them.
+
+## Shields
+
+A fighter's shield points are shown on the fighter, not only in the HUD.
+`CharacterStage` sends each rig its shield every frame (`setShield`), counting
+shield a blow has already taken in combat until that blow lands on screen.
+
+- A carried shield is drawn while there is shield left. For the player this
+  is the equipped shield item. For an enemy it is `look.shield` (an item
+  shield, or `'tower'`) or `accessory: 'shield'`. Item shields
+  (`rig/shields.ts`) have the shape and colours of their item art and are
+  strapped across the forearm.
+- A forearm shield is carried lowered in front until it is the other side's
+  turn (`setGuarding`), then held up. A flinch raises it too, and a blow the
+  shield takes whole is met with the `guard` motion instead of `hit`.
+- Under half of the most shield it has had, the shield cracks; under a
+  quarter, it splits. At zero it bursts into pieces and is gone. A `guard`
+  stance whose shield has broken draws that hand back to the ribs.
+- Shield on a fighter who carries none (from a guard move such as Shield wall
+  or Brace) shows as a faint ring of light, which swells and fades when spent.
+- In the rig workshop, an enemy type's shield is always drawn.

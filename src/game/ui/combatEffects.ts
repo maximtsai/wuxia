@@ -1,4 +1,4 @@
-import { enemyTypes } from '../../content/enemies';
+import { enemyTypes, type EnemyType } from '../../content/enemies';
 import { VICIOUS_MULTIPLIER, WARD_REDUCTION } from '../../content/catalog';
 import type { Fighter, Status } from '../../core/types';
 import {
@@ -30,12 +30,25 @@ export const statusArt = {
     name: 'Vulnerable',
     detail: `Takes ${Math.round((VULNERABLE_FACTOR - 1) * 100)}% more damage.`,
   },
+  parry: {
+    name: 'Parry',
+    detail:
+      'Turns aside the next physical blow and strikes back. Qi attacks get through.',
+  },
 } as const satisfies Record<Status['kind'], { name: string; detail: string }>;
 
-/** Buffs can come from another enemy, so look up the move name across all types. */
+/**
+ * Buffs can come from another enemy, so look up the move name across all
+ * types. Anger is kept under its own name.
+ */
 const buffArt = new Map(
-  Object.values(enemyTypes).flatMap((type) =>
-    Object.values(type.moves).flatMap((move) =>
+  Object.values(enemyTypes).flatMap((type: EnemyType) =>
+    [
+      ...(type.anger
+        ? [{ name: 'Anger', buff: { stat: 'damage' as const, ...type.anger } }]
+        : []),
+      ...Object.values(type.moves),
+    ].flatMap((move) =>
       move.buff
         ? [
             [

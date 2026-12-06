@@ -47,8 +47,21 @@ type Drag =
       before: string;
     }
   | {
+      /** Drawing a link out of `from`; `target` is the node under the pointer. */
+      type: 'link';
+      from: string;
+      /** Selection when the press began, for Shift+click linking. */
+      selected: string | null;
+      startX: number;
+      startY: number;
+      moved: boolean;
+      target: string | null;
+    }
+  | {
       type: 'pan';
       id: string | null;
+      /** The link pressed on, as its two node ids. */
+      edge: [string, string] | null;
       startX: number;
       startY: number;
       viewX: number;
@@ -98,6 +111,56 @@ export function mountTreeView(
     target instanceof Element
       ? (target.closest('[data-node]')?.getAttribute('data-node') ?? null)
       : null;
+  const edgeAt = (target: EventTarget | null): [string, string] | null => {
+    const hit =
+      target instanceof Element ? target.closest('[data-edge-a]') : null;
+    const a = hit?.getAttribute('data-edge-a'),
+      b = hit?.getAttribute('data-edge-b');
+    return a && b ? [a, b] : null;
+  };
+  const linked = (a: string, b: string) =>
+    !!findNode(state.tree, a)?.connections.includes(b) ||
+    !!findNode(state.tree, b)?.connections.includes(a);
+
+  // Holding Shift turns the cursor into the link pen over nodes.
+  const syncShift = (e: KeyboardEvent) =>
+    svg.classList.toggle('shift-link', e.shiftKey);
+  window.addEventListener('keydown', syncShift, { signal });
+  window.addEventListener('keyup', syncShift, { signal });
+  window.addEventListener('blur', () => svg.classList.remove('shift-link'), {
+    signal,
+  });
+
+  /** Draws the rubber-band link and marks the node it would connect to. */
+  function drawLinkPreview(clientX?: number, clientY?: number) {
+    const line = svg.querySelector<SVGLineElement>('#link-preview');
+    if (!line || drag?.type !== 'link' || !drag.moved) return;
+    const from = findNode(state.tree, drag.from);
+    if (!from) return;
+    for (const el of svg.querySelectorAll('.node.link-target'))
+      el.classList.remove('link-target');
+    const target = drag.target ? findNode(state.tree, drag.target) : null;
+    let end: { x: number; y: number };
+    if (target) {
+      end = target.position;
+      svg
+        .querySelector(`[data-node="${CSS.escape(target.id)}"]`)
+        ?.classList.add('link-target');
+    } else if (clientX !== undefined && clientY !== undefined)
+      end = toWorld(clientX, clientY);
+    else {
+      const x = Number(line.getAttribute('x2')) / UNIT,
+        y = Number(line.getAttribute('y2')) / UNIT;
+      end = { x, y };
+    }
+    line.setAttribute('x1', String(from.position.x * UNIT));
+    line.setAttribute('y1', String(from.position.y * UNIT));
+    line.setAttribute('x2', String(end.x * UNIT));
+    line.setAttribute('y2', String(end.y * UNIT));
+    line.classList.toggle('snapped', !!target);
+    line.classList.toggle('removing', !!target && linked(drag.from, target.id));
+    line.removeAttribute('visibility');
+  }
 
   function togglePreview(id: string) {
     const index = editor.index;
@@ -122,9 +185,16 @@ export function mountTreeView(
       const id = nodeAt(e.target);
       svg.setPointerCapture(e.pointerId);
       if (id && state.mode === 'edit') {
-        if (e.shiftKey && state.selectedNode && state.selectedNode !== id) {
-          const from = state.selectedNode;
-          editor.commit(() => toggleConnection(state, from, id));
+        if (e.shiftKey || state.tool === 'link') {
+          drag = {
+            type: 'link',
+            from: id,
+            selected: state.selectedNode,
+            startX: e.clientX,
+            startY: e.clientY,
+            moved: false,
+            target: null,
+          };
           return;
         }
         const node = findNode(state.tree, id)!;
@@ -144,6 +214,7 @@ export function mountTreeView(
         drag = {
           type: 'pan',
           id,
+          edge: edgeAt(e.target),
           startX: e.clientX,
           startY: e.clientY,
           viewX: state.view.x,
@@ -164,7 +235,12 @@ export function mountTreeView(
       drag.moved = true;
       autoFit = false;
       svg.classList.add('dragging');
-      if (drag.type === 'node') {
+      if (drag.type === 'link') {
+        svg.classList.add('linking');
+        const hit = nodeAt(document.elementFromPoint(e.clientX, e.clientY));
+        drag.target = hit && hit !== drag.from ? hit : null;
+        drawLinkPreview(e.clientX, e.clientY);
+      } else if (drag.type === 'node') {
         const node = findNode(state.tree, drag.id);
         if (!node) return;
         const scale = state.view.scale * UNIT;
@@ -185,8 +261,29 @@ export function mountTreeView(
   const endDrag = (e: PointerEvent) => {
     const finished = drag;
     drag = null;
-    svg.classList.remove('dragging');
+    svg.classList.remove('dragging', 'linking');
     if (!finished) return;
+    if (finished.type === 'link') {
+      const cancelled = e.type === 'pointercancel';
+      const { from, target, selected } = finished;
+      if (finished.moved) {
+        if (target && !cancelled)
+          editor.commit(() => {
+            toggleConnection(state, from, target);
+            state.selectedNode = from;
+          });
+        else editor.render();
+      } else if (!cancelled) {
+        // A click without a drag: Shift+click links the selection to this node.
+        if (selected && selected !== from)
+          editor.commit(() => toggleConnection(state, selected, from));
+        else {
+          state.selectedNode = from;
+          editor.render();
+        }
+      }
+      return;
+    }
     if (finished.type === 'node') {
       if (finished.moved) editor.record(finished.before);
       editor.render();
@@ -198,6 +295,13 @@ export function mountTreeView(
       return;
     }
     if (state.mode !== 'edit') return;
+    if (finished.edge) {
+      lastBackgroundClick = null;
+      state.selectedNode = null;
+      state.selectedEdge = finished.edge;
+      editor.render();
+      return;
+    }
     const now = performance.now(),
       last = lastBackgroundClick;
     if (
@@ -222,6 +326,7 @@ export function mountTreeView(
         selected: state.selectedNode,
       };
       state.selectedNode = null;
+      state.selectedEdge = null;
       editor.render();
     }
   };
@@ -276,6 +381,7 @@ export function mountTreeView(
       y: node.position.y * UNIT,
     });
 
+    const pickedEdge = mode === 'edit' ? state.selectedEdge : null;
     let edges = '';
     for (const node of tree.nodes)
       for (const otherId of node.connections) {
@@ -289,8 +395,14 @@ export function mountTreeView(
           'edge',
           mutual ? '' : 'one-way',
           reached.has(node.id) && reached.has(otherId) ? 'active' : '',
+          pickedEdge &&
+          pickedEdge.includes(node.id) &&
+          pickedEdge.includes(otherId)
+            ? 'selected'
+            : '',
         ].join(' ');
-        edges += `<line class="${classes}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`;
+        const ends = `x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"`;
+        edges += `<g class="edge-group" data-edge-a="${esc(node.id)}" data-edge-b="${esc(otherId)}"><title>${esc(node.name)} – ${esc(other.name)}</title><line class="${classes}" ${ends}/><line class="edge-hit" ${ends}/></g>`;
       }
 
     const connected =
@@ -327,7 +439,9 @@ export function mountTreeView(
       .join('');
 
     const half = UNIT / 2;
-    svg.innerHTML = `<defs><pattern id="grid" width="${UNIT}" height="${UNIT}" x="${-half}" y="${-half}" patternUnits="userSpaceOnUse"><path class="grid-minor" d="M ${half} 0 V ${UNIT} M 0 ${half} H ${UNIT}"/><path class="grid-major" d="M 0 0 V ${UNIT} M 0 0 H ${UNIT}"/></pattern></defs><g id="tree-viewport" transform="translate(${view.x} ${view.y}) scale(${view.scale})"><rect x="-6000" y="-6000" width="12000" height="12000" fill="url(#grid)"/><circle class="center-mark" r="5"/>${edges}${nodes}</g>`;
+    svg.innerHTML = `<defs><pattern id="grid" width="${UNIT}" height="${UNIT}" x="${-half}" y="${-half}" patternUnits="userSpaceOnUse"><path class="grid-minor" d="M ${half} 0 V ${UNIT} M 0 ${half} H ${UNIT}"/><path class="grid-major" d="M 0 0 V ${UNIT} M 0 0 H ${UNIT}"/></pattern></defs><g id="tree-viewport" transform="translate(${view.x} ${view.y}) scale(${view.scale})"><rect x="-6000" y="-6000" width="12000" height="12000" fill="url(#grid)"/><circle class="center-mark" r="5"/>${edges}${nodes}<line id="link-preview" class="link-preview" visibility="hidden"/></g>`;
+    svg.classList.toggle('link-tool', mode === 'edit' && state.tool === 'link');
+    drawLinkPreview();
   }
 
   function fit() {

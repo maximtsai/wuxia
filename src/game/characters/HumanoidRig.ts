@@ -1,8 +1,16 @@
 import type Phaser from 'phaser';
+import type { ShieldId } from '../../content/catalog';
 import type { EnemyLook } from '../../content/enemies';
 import type { ClassId } from '../../content/phase2';
 import { approach, frameSeconds } from '../../core/time';
-import { clamp01, smooth, solveLeg, type Point } from './kinematics';
+import {
+  angleDelta,
+  clamp01,
+  smooth,
+  solveLeg,
+  type Point,
+} from './kinematics';
+import type { Limb, Stance } from './poses/stances';
 import type { Habit, NpcProp, Outfit } from './npcPresentation';
 import {
   ATTENTION_SECONDS,
@@ -16,6 +24,9 @@ import {
 } from './outfitMotion';
 import { blendPose } from './poses/blend';
 import {
+  applyStance,
+  stanceShare,
+  swordCock,
   characterSkins,
   durationOf,
   groundCues,
@@ -44,6 +55,11 @@ import {
   SMEAR_STEPS,
 } from './rig/combatFx';
 import { ClothSim, DustEmitter } from './rig/dustAndCloth';
+import {
+  drawGarb,
+  drawGarbOverArms,
+  drawTowerShield,
+} from './rig/outfits/garb';
 import { drawCrawler, drawWisp } from './rig/nonHumanoid';
 import {
   drawArmour,
@@ -62,7 +78,15 @@ import {
   drawMystic,
   drawScribe,
 } from './rig/outfits/wholeFigures';
-import { end, InkPen, mixColor, PAPER, RIM } from './rig/pen';
+import {
+  end,
+  FOREARM,
+  InkPen,
+  mixColor,
+  PAPER,
+  RIM,
+  UPPER_ARM,
+} from './rig/pen';
 import {
   drawAccessory,
   drawEnemyShield,
@@ -77,7 +101,22 @@ import {
   reachOf,
   type ReachSnapshot,
 } from './rig/skeleton';
-import { drawHeldWeapon } from './rig/weapons';
+import {
+  carriedShieldPose,
+  drawCarriedShield,
+  drawCracks,
+  drawShards,
+  drawWard,
+  SHARD_SECONDS,
+  shieldColours,
+} from './rig/shields';
+import { ShieldSprite, shieldTexture } from './rig/shieldSprites';
+import {
+  drawHeldWeapon,
+  drawOffHandWeapon,
+  type WeaponDrawContext,
+} from './rig/weapons';
+import { applyKeys } from './strikes/evaluator';
 import {
   contactTimes,
   impactTimes,
@@ -85,6 +124,71 @@ import {
   melee,
   travelWindow,
 } from './strikes/timing';
+
+/** How far down the shaft from the front hand the back hand takes a staff. */
+const STAFF_GRIP = 36;
+/** The back hand keeps at least this far from its shoulder, sliding down the shaft. */
+const STAFF_ROOM = 64;
+const STEP_IN_SECONDS = 0.44;
+const STEP_OUT_SECONDS = 0.38;
+/** And slides no further than this from the front hand, still on the shaft. */
+const STAFF_GRIP_MAX = 96;
+
+/**
+ * The back arm reaching for a staff held in the front hand, wherever the
+ * pose has put it: the shaft just below the front hand, the elbow bent down
+ * and out of the way. The arm stretches no further than it can reach.
+ */
+function staffGrip(
+  p: {
+    lean: number;
+    stretch: number;
+    wrist: number;
+    arms: { near: Limb };
+  },
+  nearShoulder: Point,
+  farShoulder: Point,
+): Limb {
+  const upperArm = UPPER_ARM * (1 + p.stretch),
+    forearm = FOREARM * (1 + p.stretch),
+    { upper, lower } = p.arms.near,
+    elbow = end(nearShoulder, upper + p.lean, upperArm),
+    hand = end(elbow, upper + lower + p.lean, forearm),
+    // Down the shaft from the front hand; further down when the shaft passes
+    // close by the back shoulder, so that arm never folds into a chicken wing.
+    down = p.wrist + upper + lower + 180,
+    along = end({ x: 0, y: 0 }, down, 1),
+    vx = hand.x - farShoulder.x,
+    vy = hand.y - farShoulder.y,
+    dot = vx * along.x + vy * along.y,
+    room = STAFF_ROOM * (1 + p.stretch),
+    clear = room * room - (vx * vx + vy * vy - dot * dot),
+    slide =
+      clear > 0
+        ? Math.min(
+            STAFF_GRIP_MAX,
+            Math.max(STAFF_GRIP, -dot + Math.sqrt(clear)),
+          )
+        : STAFF_GRIP,
+    grip = end(hand, down, slide),
+    x = grip.x - farShoulder.x,
+    y = grip.y - farShoulder.y,
+    toward = (Math.atan2(-x, y) * 180) / Math.PI,
+    { thigh, shin } = solveLeg(x, y, upperArm, forearm),
+    // The leg solver bends its joint forward; an elbow bends the other way,
+    // so it hangs down while the hand is ahead. With the hand drawn back
+    // behind the shoulder that would lift it into a wing: there the forward
+    // bend is the one that keeps the elbow low, eased in so it never snaps.
+    back = { upper: 2 * toward - thigh - p.lean, lower: -shin },
+    low = smooth((toward - 4) / 26);
+  return {
+    upper: back.upper + angleDelta(back.upper, thigh - p.lean) * low,
+    lower: back.lower + (shin - back.lower) * low,
+  };
+}
+
+/** `angle`, turned by whole turns to lie within half a turn of `to`. */
+const near = (to: number, angle: number) => to + angleDelta(to, angle);
 
 let motionQuery: MediaQueryList | undefined;
 export const reducedMotion = () =>
@@ -130,6 +234,7 @@ export class HumanoidRig {
   private rim: Phaser.GameObjects.Graphics;
   private ink: Phaser.GameObjects.Graphics;
   private pen: InkPen;
+  private shieldSprite?: ShieldSprite;
   private outline: { shown: number; wanted: number } | null = null;
   private motion: Motion = 'idle';
   private hits = 1;
@@ -146,6 +251,7 @@ export class HumanoidRig {
   private speed = 0;
   private alert = false;
   private aiming = false;
+  private parrying = false;
   private smoke = false;
   private points?: {
     hips: Point;
@@ -198,6 +304,26 @@ export class HumanoidRig {
   private blendAge = 1;
   private blendTime = 0.24;
   private lastMotion: Motion = 'idle';
+  /**
+   * The shield this fighter has in a fight: how much (`points`, the most it
+   * has had in `peak`), the player's equipped shield (`item`), how far the
+   * carried shield is raised, a burst when it reaches zero, and the ring of
+   * light that stands for shield from a guard move on one who carries none.
+   * Until `known`, an enemy type's own shield is simply drawn (the workshop).
+   */
+  private guarded = {
+    known: false,
+    points: 0,
+    peak: 0,
+    item: null as ShieldId | null,
+    guarding: false,
+    raise: 0,
+    at: { x: 0, y: 0 } as Point,
+    burst: -1,
+    colours: [0, 0] as [number, number],
+    ward: 0,
+    pop: -1,
+  };
 
   constructor(scene: Phaser.Scene) {
     this.root = scene.add.container(0, 0).setDepth(10);
@@ -247,8 +373,65 @@ export class HumanoidRig {
   setAiming(aiming: boolean) {
     this.aiming = aiming;
   }
+  /** Holds the on-guard stance between turns while a parry is up. */
+  setParrying(on: boolean) {
+    this.parrying = on;
+  }
   setLimp(on: boolean) {
     this.limping = on;
+  }
+  /**
+   * How much shield this fighter has on screen, the most it can have (for
+   * cracks), and the shield it has equipped if it is the player. `quiet`
+   * clears it without a burst, as when a fight ends.
+   */
+  setShield(
+    points: number,
+    max = 0,
+    item: ShieldId | null = null,
+    quiet = false,
+  ) {
+    const g = this.guarded;
+    g.item = item;
+    if (!quiet && g.known && g.points > 0 && points <= 0) {
+      if (this.carriedShield()) g.burst = this.age;
+      else if (g.ward > 0.01) g.pop = this.age;
+    }
+    g.known = true;
+    g.peak = points > 0 ? Math.max(g.peak, max, points) : 0;
+    g.points = points;
+  }
+  /** Holds a carried shield up, as when it is the other side's turn. */
+  setGuarding(on: boolean) {
+    this.guarded.guarding = on;
+  }
+  /** The shield this fighter carries, whether or not it has shield left. */
+  carriedShield(): ShieldId | 'tower' | 'round' | null {
+    return (
+      this.look?.shield ??
+      (this.look?.accessory === 'shield' ? 'round' : null) ??
+      this.guarded.item
+    );
+  }
+  /** The carried shield, while there is shield to show it. */
+  private shown() {
+    const g = this.guarded;
+    return g.known && g.points <= 0 ? null : this.carriedShield();
+  }
+  /** Whether a blow the shield soaks should be met with it raised. */
+  carriesShield() {
+    return !!this.shown();
+  }
+  /** 0 whole, 1 cracked (under half left), 2 splitting (under a quarter). */
+  private cracks() {
+    const { points, peak } = this.guarded;
+    return peak <= 0
+      ? 0
+      : points < peak * 0.25
+        ? 2
+        : points < peak * 0.5
+          ? 1
+          : 0;
   }
 
   /** Where the body is on screen as last drawn, for effects drawn around it. */
@@ -357,7 +540,17 @@ export class HumanoidRig {
       hits = 1,
       reach,
       ranges = [],
-    }: { hits?: number; reach?: Point; ranges?: number[] } = {},
+      delay = 0,
+      grounded = false,
+    }: {
+      hits?: number;
+      reach?: Point;
+      ranges?: number[];
+      /** A basic attack, which shares its strike pose with heavier swings. */
+      grounded?: boolean;
+      /** Seconds to wait before it starts; the impact times include it. */
+      delay?: number;
+    } = {},
   ): number[][] {
     const leap =
       melee.has(motion) &&
@@ -368,16 +561,32 @@ export class HumanoidRig {
         : undefined;
     const away = this.offset.x !== 0 || this.offset.y !== 0;
     const segments: Segment[] = [];
+    // Light strikes use a quick grounded shuffle. Nervous fighters keep their
+    // measured footwork and heavier melee moves keep the leap.
+    const timid = this.timid();
+    const step =
+      !timid &&
+      (grounded ||
+        motion === 'jab' ||
+        motion === 'thrust' ||
+        motion === 'slice');
+    const by = timid || step ? 'approach' : 'dash';
     if (leap)
       segments.push({
-        motion: 'dash',
-        travel: { to: leap, ...travelWindow.dash },
+        motion: by,
+        duration: step ? STEP_IN_SECONDS : undefined,
+        travel: { to: leap, ...travelWindow[by] },
       });
     segments.push({ motion, hits, ranges });
-    if (leap || away) segments.push(this.homeward());
-    this.start(segments);
+    if (leap || away) segments.push(this.homeward(step));
+    if (delay > 0)
+      this.pending.push({ delay, run: () => this.start(segments) });
+    else this.start(segments);
     return isStrike(motion)
-      ? impactTimes(motion, hits, { leap: !!leap, ranges })
+      ? impactTimes(motion, hits, { leap: !!leap && !step, by, ranges }).map(
+          (list) =>
+            list.map((t) => t + delay + (leap && step ? STEP_IN_SECONDS : 0)),
+        )
       : [];
   }
 
@@ -413,10 +622,27 @@ export class HumanoidRig {
     this.dead = dead;
   }
 
-  private homeward(): Segment {
+  /**
+   * How this fighter waits its turn: an enemy type's own stance, or for the
+   * player (no look) in a fight with a sword, the swordsman's guard.
+   */
+  private stance(): Stance | undefined {
+    if (this.look) return this.look.stance;
+    return this.alert && this.weapon !== 'none' ? 'swordsman' : undefined;
+  }
+  /** Whether the sword is out: in a blow, or held in the waiting guard. */
+  private swordOut() {
+    return this.armed || (!this.look && this.stance() === 'swordsman');
+  }
+  private timid() {
+    return this.look?.stance === 'nervous';
+  }
+  private homeward(step = false): Segment {
+    const by = this.timid() || step ? 'withdraw' : 'retreat';
     return {
-      motion: 'retreat',
-      travel: { to: { x: 0, y: 0 }, ...travelWindow.retreat },
+      motion: by,
+      duration: step ? STEP_OUT_SECONDS : undefined,
+      travel: { to: { x: 0, y: 0 }, ...travelWindow[by] },
     };
   }
   private duration() {
@@ -613,6 +839,13 @@ export class HumanoidRig {
     } else this.lift = 0;
     this.applyRoot();
 
+    const guarded = this.guarded;
+    guarded.raise +=
+      ((guarded.guarding ? 1 : 0) - guarded.raise) *
+      (still ? 1 : approach(dt, 7));
+    const warded = guarded.points > 0 && !this.carriedShield() ? 1 : 0;
+    guarded.ward += (warded - guarded.ward) * (still ? 1 : approach(dt, 5));
+
     this.turn.age += dt;
     const turned = still ? 1 : Math.min(1, this.turn.age / TURN_TIME);
     this.ink.setScale(turned < 0.5 ? this.turn.from : this.facing, 1);
@@ -637,7 +870,9 @@ export class HumanoidRig {
           : this.alert
             ? this.aiming
               ? 'aim'
-              : 'ready'
+              : this.parrying
+                ? 'parry'
+                : 'ready'
             : 'idle';
 
     if (motion === 'walk' || motion === 'run') {
@@ -659,7 +894,11 @@ export class HumanoidRig {
       (motion === 'walk' ||
         motion === 'run' ||
         durationOf(motion) === Infinity);
-    const target = stillInfinite
+    const poseTime =
+      this.travel && this.span
+        ? (this.elapsed * durationOf(motion)) / this.span
+        : this.elapsed;
+    let target = stillInfinite
       ? samplePose(motion === 'run' ? 'walk' : motion, 0, this.origin, {
           stride: this.stride,
         })
@@ -669,13 +908,73 @@ export class HumanoidRig {
             ? this.walkClock
             : durationOf(motion) === Infinity
               ? this.clock
-              : this.elapsed,
+              : poseTime,
           this.origin,
           {
             stride: motion === 'run' ? this.runStride : this.stride,
             hits: this.hits,
           },
         );
+    // An enemy with a stance of its own waits in it, and ends every blow,
+    // flinch and leap back in it.
+    const stance = this.stance();
+    if (stance && (motion === 'ready' || motion === 'idle'))
+      applyStance(target, stance, this.clock, !!this.shown());
+    else if (stance && !stillInfinite && motion !== 'defeat') {
+      // A sword held upright stays cocked through the leap in and the
+      // wind-up of a blow; an uppercut lets it drop back from the start.
+      if (
+        (stance === 'basic' || stance === 'swordsman') &&
+        (motion === 'dash' || (isStrike(motion) && motion !== 'uppercut'))
+      )
+        target.wrist += swordCock(
+          isStrike(motion)
+            ? this.elapsed / contactTimes(motion, this.hits)[0]
+            : 0,
+        );
+      // The way home, and a walk either way, are posed on the stance itself.
+      const onStance =
+          motion === 'retreat' ||
+          motion === 'approach' ||
+          motion === 'withdraw',
+        back = onStance
+          ? 1
+          : stanceShare(motion, this.elapsed, this.duration(), this.hits);
+      if (back > 0) {
+        const waiting = samplePose('ready', this.clock, this.origin);
+        applyStance(waiting, stance, this.clock, !!this.shown());
+        if (onStance) applyKeys(waiting, motion, poseTime);
+        // Keyed angles can be a full turn away from the stance's: bring them
+        // within half a turn first, so the way back is the short way round.
+        target.wrist = near(waiting.wrist, target.wrist);
+        for (const side of ['near', 'far'] as const) {
+          const arm = target.arms[side],
+            rest = waiting.arms[side];
+          arm.upper = near(rest.upper, arm.upper);
+          arm.lower = near(rest.lower, arm.lower);
+        }
+        target = blendPose(target, waiting, back);
+      }
+    }
+    // A tall shield stays out in front through every blow, hit and guard,
+    // as in the waiting stance; only a fall lets it go.
+    const held = this.shown();
+    if (held === 'tower' && motion !== 'defeat')
+      target.arms.far = { upper: -60, lower: -44 };
+    // A shield on the forearm is carried in front, lowered and easy until
+    // the other side's turn, then held up; a flinch brings it up too.
+    else if (
+      held &&
+      held !== 'round' &&
+      (motion === 'ready' || motion === 'idle' || motion === 'hit')
+    ) {
+      const up = motion === 'hit' ? 1 : smooth(guarded.raise);
+      // A big shield hangs lower, its weight on a straighter arm.
+      target.arms.far =
+        (this.look?.shieldScale ?? 1) > 1.5
+          ? { upper: -6 - 26 * up, lower: -50 - 20 * up }
+          : { upper: -20 - 22 * up, lower: -62 - 14 * up };
+    }
     const weight = smooth(this.blendAge / this.blendTime);
     const folding = weight < 1 && (!!this.blendFrom.legs || !!target.legs);
     const p = stillInfinite
@@ -764,13 +1063,14 @@ export class HumanoidRig {
       .setAlpha(alpha ** 3)
       .setScale(this.ink.scaleX, this.ink.scaleY);
     this.ink.clear().setAlpha(alpha);
+    this.shieldSprite?.hide();
 
     const rim = this.outline?.shown ?? 1;
     const rimming = showOutline && rim > 0.02;
     const rimWidth =
       (rim * Math.max(RIM.small, RIM.px * Math.min(1, size))) / size;
     const rimColor = struck ? RIM.struck : RIM.color;
-    const g = this.pen.begin(rimWidth, rimColor, rimming);
+    let g = this.pen.begin(rimWidth, rimColor, rimming);
 
     let legs = g;
     if (this.legLayer) {
@@ -903,7 +1203,9 @@ export class HumanoidRig {
     const smith = this.outfit?.kind === 'smith' ? this.outfit : null,
       bulk = smith
         ? { arm: 1.4, leg: 1.25, belly: 1.6, chest: 1.85, neck: 1.4 }
-        : { arm: 1, leg: 1, belly: 1, chest: 1, neck: 1 };
+        : look?.build === 'burly'
+          ? { arm: 1.35, leg: 1.2, belly: 1.45, chest: 1.7, neck: 1.35 }
+          : { arm: 1, leg: 1, belly: 1, chest: 1, neck: 1 };
     const robe = outfit?.kind === 'robe' ? outfit : null,
       watch = outfit?.kind === 'watch' ? outfit : null,
       dealer = outfit?.kind === 'dealer' ? outfit : null,
@@ -965,17 +1267,67 @@ export class HumanoidRig {
       f,
       p.legs?.far,
     );
+    // A staff is held in both hands, but for a fall.
+    const farArm =
+      look?.weapon === 'brush' && this.motion !== 'defeat'
+        ? staffGrip(p, nearShoulder, farShoulder)
+        : p.arms.far;
+    const weaponAt = (hand: Point, backHand: Point): WeaponDrawContext => ({
+      g,
+      p,
+      hand,
+      backHand,
+      accent,
+      light,
+      look,
+      weapon: this.weapon,
+      armed: this.swordOut(),
+      motion: this.motion,
+      elapsed: this.elapsed,
+      duration: this.duration(),
+      still,
+      onMuzzleSmoke: (muzzleTip) => {
+        if (!this.smoke) return;
+        this.smoke = false;
+        const s = this.root.scaleY,
+          side = this.ink.scaleX;
+        this.dust.spawnSmoke(
+          this.root.x + muzzleTip.x * side * this.root.scaleX,
+          this.root.y + muzzleTip.y * s,
+          s,
+          side,
+          this.random,
+        );
+      },
+    });
+    const holdWeapon = (hand: Point, backHand: Point) =>
+      drawHeldWeapon(weaponAt(hand, backHand));
+    // Where a hand will be, before its arm is drawn over what it holds.
+    const handAt = (from: Point, limb: Limb) =>
+      end(
+        end(from, limb.upper + p.lean, UPPER_ARM * (1 + p.stretch)),
+        limb.upper + limb.lower + p.lean,
+        FOREARM * (1 + p.stretch),
+      );
+    // A second knife goes in the back hand, under that arm, behind the body.
+    if (!sleeved)
+      drawOffHandWeapon(weaponAt(handAt(farShoulder, farArm), folded));
     const backHand = sleeved
       ? folded
       : drawArm(
           g,
           farShoulder,
-          p.arms.far,
+          farArm,
           p.lean,
           p.stretch,
           width(14, 12, false) * bulk.arm,
           rear,
         );
+    // The far arm's bracer goes on with that arm, behind the body.
+    if (look?.garb && !sleeved)
+      drawGarbOverArms(g, look, p.lean, p.stretch, [
+        [farShoulder, farArm, backHand, width(14, 12, false) * bulk.arm],
+      ]);
     const restingHand =
       this.motion === 'watch' && !sleeved
         ? drawArm(
@@ -988,8 +1340,20 @@ export class HumanoidRig {
             black,
           )
         : null;
-    if (look?.accessory === 'shield')
+    const held = this.shown(),
+      cracks = this.cracks(),
+      fallen = Math.abs(p.lean) > 55;
+    if (held === 'round') {
       drawEnemyShield(g, backHand, accent, light);
+      this.guarded.at = backHand;
+      drawCracks(g, backHand, 180, 24, cracks);
+    } else if (held === 'tower') {
+      drawTowerShield(g, backHand, fallen);
+      this.guarded.at = { x: backHand.x + 5, y: backHand.y + 6 };
+      drawCracks(g, this.guarded.at, fallen ? 90 : 180, 52, cracks);
+    }
+    if (held === 'round' || held === 'tower')
+      this.guarded.colours = [accent, mixColor(accent, 0x000000, 0.45)];
     stroke(farHip, nearHip, 16, body);
     drawLeg(
       legs,
@@ -1013,6 +1377,8 @@ export class HumanoidRig {
       );
       drawSmithApron(g, smith, hips, shoulder);
     }
+    // A fighter's clothes go over the body and under the near arm.
+    if (look?.garb) drawGarb(g, look, hips, shoulder, p.feet);
     if (watch) drawMantle(g, watch, shoulder);
     if (dealer) drawDealer(g, dealer, hips, shoulder, fidget);
     if (armour)
@@ -1020,42 +1386,13 @@ export class HumanoidRig {
         [nearHip, p.feet.near],
         [farHip, p.feet.far],
       ]);
-    drawArmMultiples(g, before, fast, black);
-    const hand =
-      restingHand ??
-      (sleeved
-        ? folded
-        : drawArm(
-            g,
-            nearShoulder,
-            p.arms.near,
-            p.lean,
-            p.stretch,
-            width(14, 12, true) * bulk.arm,
-            black,
-          ));
-    if (armour)
-      drawArmourOverArms(g, armour, shoulder, p.lean, p.stretch, [
-        [nearShoulder, p.arms.near, hand],
-        [farShoulder, p.arms.far, backHand],
-      ]);
-    if (robe)
-      drawRobe(
-        g,
-        robe,
-        hips,
-        shoulder,
-        head,
-        attention,
-        fidget,
-        this.age,
-        still,
-      );
-
     const headwear =
       look?.accessory === 'hood' ||
       look?.accessory === 'strawhat' ||
-      look?.accessory === 'cap';
+      look?.accessory === 'cap' ||
+      look?.accessory === 'cowl' ||
+      look?.accessory === 'ironhat' ||
+      look?.accessory === 'tallhat';
     const showTails = !headwear && !robe && !watch && !dealer;
     const showSash = !!smith || (!robe && !dealer);
     const knot = { x: head.x - 17 * (1 - f), y: head.y };
@@ -1093,6 +1430,111 @@ export class HumanoidRig {
         still,
       );
     }
+    const drawSash = () => {
+      if (smith) stroke({ x: hips.x - 12, y: hips.y - 2 }, sashEnd, 5, accent);
+      // A long robe has its own belt. A sash end below a cloak reads as one more
+      // knife, and below a breastplate as a spear's butt: those keep the band
+      // and lose the tie.
+      else if (!robe && !dealer && look?.garb !== 'robe') {
+        const tied = look?.garb !== 'cloak' && look?.garb !== 'plate';
+        // The sash spans the waist: wider round armour or a burly belly.
+        const girthExtra = armour ? 11 : (bulk.belly - 1) * 13;
+        stroke(
+          { x: hips.x - 8 - 2 * f - girthExtra, y: hips.y - 4 },
+          { x: hips.x + 8 + 2 * f + girthExtra, y: hips.y - 4 },
+          armour || bulk.belly > 1 ? 9 : 8,
+          accent,
+        );
+        const tie = {
+            x: hips.x + (10 + girthExtra * 0.7) * f,
+            y: hips.y - 3 * f,
+          },
+          tail = { x: sashEnd.x + girthExtra * 0.7, y: sashEnd.y };
+        if (tied) stroke(tie, tail, 5, accent);
+        if (f > 0.5 && tied) {
+          stroke(tie, { x: tail.x - 5, y: tail.y - 7 }, 4, accent);
+          g.fillStyle(accent, 1).fillCircle(tie.x, tie.y, 5);
+        }
+      }
+    };
+    // Over a fighter's own clothes, the belt goes under the near arm too.
+    const sashUnderArm = !!look?.garb;
+    if (sashUnderArm) drawSash();
+    // A shield gripped in the off hand goes over the body and under the
+    // near arm.
+    if (held && held !== 'round' && held !== 'tower' && !sleeved) {
+      const forearm = farArm.upper + farArm.lower + p.lean;
+      const playerShield = held === this.guarded.item;
+      const pose = carriedShieldPose(
+        held,
+        backHand,
+        forearm,
+        playerShield ? 1.35 : (this.look?.shieldScale ?? 1),
+      );
+      if (playerShield) {
+        pose.size *= 1.15;
+        // Hang 65% of the shield below the grip, then lift it 7 scene pixels.
+        pose.at = end(backHand, pose.top + 180, pose.size * 0.3);
+        pose.at.y -= 7 / size;
+      }
+      const texture = shieldTexture(this.root.scene, held);
+      if (texture) {
+        this.shieldSprite ??= new ShieldSprite(this.root, this.rim, texture);
+        g = this.shieldSprite.draw(
+          texture,
+          pose,
+          cracks,
+          this.ink.scaleX,
+          alpha,
+          rimming ? rimWidth : 0,
+          rimColor,
+        );
+      } else drawCarriedShield(g, held, pose, cracks);
+      this.guarded.at = playerShield ? pose.at : backHand;
+      this.guarded.colours = shieldColours(held);
+    }
+    // A weapon goes under the arm that holds it and over the rest of the
+    // body: gripped, not pasted on top.
+    const heldEarly = !sleeved && !restingHand;
+    const nearWeapon = heldEarly
+      ? holdWeapon(handAt(nearShoulder, p.arms.near), backHand)
+      : undefined;
+    drawArmMultiples(g, before, fast, black);
+    const hand =
+      restingHand ??
+      (sleeved
+        ? folded
+        : drawArm(
+            g,
+            nearShoulder,
+            p.arms.near,
+            p.lean,
+            p.stretch,
+            width(14, 12, true) * bulk.arm,
+            black,
+          ));
+    if (armour)
+      drawArmourOverArms(g, armour, shoulder, p.lean, p.stretch, [
+        [nearShoulder, p.arms.near, hand],
+        [farShoulder, farArm, backHand],
+      ]);
+    if (robe)
+      drawRobe(
+        g,
+        robe,
+        hips,
+        shoulder,
+        head,
+        attention,
+        fidget,
+        this.age,
+        still,
+      );
+    if (look?.garb)
+      drawGarbOverArms(g, look, p.lean, p.stretch, [
+        [nearShoulder, p.arms.near, hand, width(14, 12, true) * bulk.arm],
+      ]);
+
     const drawTails = () => {
       stroke(knot, upperTail, 4, accent);
       stroke(knot, lowerTail, 3, accent);
@@ -1121,26 +1563,7 @@ export class HumanoidRig {
       if (f < 0.5) drawTails();
     }
     drawAccessory(g, look?.accessory, head, accent, light, black);
-    if (smith) stroke({ x: hips.x - 12, y: hips.y - 2 }, sashEnd, 5, accent);
-    else if (!robe && !dealer) {
-      const girthExtra = armour ? 11 : 0;
-      stroke(
-        { x: hips.x - 8 - 2 * f - girthExtra, y: hips.y - 4 },
-        { x: hips.x + 8 + 2 * f + girthExtra, y: hips.y - 4 },
-        armour ? 9 : 8,
-        accent,
-      );
-      const tie = {
-          x: hips.x + (10 + girthExtra * 0.7) * f,
-          y: hips.y - 3 * f,
-        },
-        tail = { x: sashEnd.x + girthExtra * 0.7, y: sashEnd.y };
-      stroke(tie, tail, 5, accent);
-      if (f > 0.5) {
-        stroke(tie, { x: tail.x - 5, y: tail.y - 7 }, 4, accent);
-        g.fillStyle(accent, 1).fillCircle(tie.x, tie.y, 5);
-      }
-    }
+    if (!sashUnderArm) drawSash();
     if (this.back)
       g.fillStyle(accent).fillCircle(head.x - 15 * (1 - f), head.y, 4);
     drawNpcProp(
@@ -1154,37 +1577,28 @@ export class HumanoidRig {
       this.raise,
     );
 
-    const { tip, reach } = drawHeldWeapon({
-      g,
-      p,
-      hand,
-      backHand,
-      accent,
-      light,
-      look,
-      weapon: this.weapon,
-      armed: this.armed,
-      motion: this.motion,
-      elapsed: this.elapsed,
-      duration: this.duration(),
-      still,
-      onMuzzleSmoke: (muzzleTip) => {
-        if (!this.smoke) return;
-        this.smoke = false;
-        const s = this.root.scaleY,
-          side = this.ink.scaleX;
-        this.dust.spawnSmoke(
-          this.root.x + muzzleTip.x * side * this.root.scaleX,
-          this.root.y + muzzleTip.y * s,
-          s,
-          side,
-          this.random,
-        );
-      },
-    });
+    if (sleeved) drawOffHandWeapon(weaponAt(hand, backHand));
+    const { tip, reach } = nearWeapon ?? holdWeapon(hand, backHand);
 
     // The figure ends here; what follows are effects, which get no rim.
     g.rimming = false;
+    const guarded = this.guarded;
+    if (guarded.burst >= 0) {
+      const since = this.age - guarded.burst;
+      if (since < SHARD_SECONDS && !still)
+        drawShards(g, guarded.at, since, guarded.colours);
+      else guarded.burst = -1;
+    }
+    const pop = guarded.pop >= 0 ? (this.age - guarded.pop) / 0.45 : 0;
+    if (pop >= 1) guarded.pop = -1;
+    if (guarded.ward > 0.01 || pop > 0)
+      drawWard(
+        g,
+        { x: (hips.x + head.x) / 2, y: (hips.y + head.y) / 2 + 12 },
+        guarded.ward,
+        still ? 0 : pop,
+        this.age,
+      );
     this.points = { hips, chest, shoulder, head, hand, tip };
     if (tip) drawWeaponSmear(g, path, reach, fast, p.slash, light);
     drawPostRimEffects(

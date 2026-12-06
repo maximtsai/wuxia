@@ -26,7 +26,7 @@ partially out of date. When editing gameplay:
 ## Codebase Architecture Map
 
 - **`src/content/`** — Authored data & schema validation (imported by game, tests, editor, and Node scripts):
-  - `data/balance.js`, `data/items.js`, `data/skills.json`, `data/tree.json`
+  - `data/balance.js`, `data/items.js`, `data/skills.json`, `data/tree.json`, `data/motions.json` (strike key poses and beats, travel and gesture keys)
   - `catalog.ts` (items, foods, potions, theme, O(1) `itemLookup`), `phase2.ts` (skills, classes, encounters, `EXPECTED_ACTIVE_SKILLS` / `EXPECTED_PASSIVE_SKILLS`), `schema.ts` (tree validation & `TreeIndex`), `enemies.ts` (enemy templates & scaling), `world.ts` (rooms, exits, NPCs, quests, shops), `dialogue.ts`, `roomArt.ts`, `combatArt.ts`.
 - **`src/core/`** — Pure, headless RPG simulation (must stay Phaser- and DOM-free):
   - `types.ts` (shared state types), `log.ts` (capped battle/world log), `time.ts`, `world.ts` (travel, quests, vendors), `dialogue.ts`, `progression.ts` (stats, levels, equip/sell, tree helpers), `preview.ts`, `services.ts` (rest, food, potions, equip), `movement.ts` (overworld collision & room transitions).
@@ -40,7 +40,7 @@ partially out of date. When editing gameplay:
   - `ui/`: HTML template builders (`combatPanel.ts`, `combatDetails.ts`, `overworldHud.ts`, `menus.ts`, `shops.ts`, `gear.ts`, `doorwaySigns.ts`, `dialogueBox.ts`, `fieldMarks.ts`, `settingsPanel.ts`, `hints.ts`, `feedback.ts`), `detailPopover.ts`, `itemFlights.ts`, `pointerDrag.ts` (`bottleDrag.ts`, `gearDrag.ts`), `walkMarker.ts`, `atlas.ts`.
   - `icons.ts`, `battleLayout.ts`, `classSelection.ts`, `treeScreen.ts`, `music.ts`, `sfx.ts`, `phaseAudio.ts`, `gamepad.ts`.
 - **`src/editor/`** — Local skill & tree editor (`editor.html`).
-- **`src/dev/`** — Combat simulator (`simulate.ts`) and dev jump links (`jump.ts`).
+- **`src/dev/`** — Combat simulator (`simulate.ts`), dev jump links (`jump.ts`) and the motion editor (`motionEditor/`, `/?motionEditor=1`).
 - **`src/text/`** — UI copy & localization (`en.js`, `index.ts`).
 
 ## Where to Make Common Changes
@@ -49,7 +49,7 @@ partially out of date. When editing gameplay:
 - **Edit items / prices / balance curves**: `src/content/data/items.js`, `src/content/data/balance.js`, `src/content/catalog.ts`.
 - **Edit enemies / encounter waves**: `src/content/enemies.ts`, `src/content/phase2.ts`, enemy AI in `src/core/combat/intents.ts` & `enemyActions.ts`.
 - **Edit rooms / NPCs / quests / dialogue**: `src/content/world.ts`, `src/content/roomArt.ts`, `src/content/dialogue.ts`, `src/core/world.ts`, and command glue in `src/game/scenes/overworldCommands.ts`.
-- **Edit character visuals / animations**: `src/game/characters/rig/outfits/`, `rig/weapons.ts`, `poses/`, `strikes/`, `buffs/`.
+- **Edit character visuals / animations**: `src/game/characters/rig/outfits/`, `rig/weapons.ts`, `poses/`, `strikes/`, `buffs/`. Strike key poses, beat timing and travel/gesture keys are data in `src/content/data/motions.json`; rules that vary blows (alternating cuts, later wind-ups, the shuffle) stay in `strikes/keyData.ts`.
 - **Edit HUD / screens / styles**: `src/game/ui/` and CSS loaded in order by `src/main.ts` (`style.css` → `ink-ui.css` → `service-scenes.css` → `combat-modern.css` → `overworld-modern.css` → `dialogue.css`). Preserve that CSS cascade order.
 
 ## Key Invariants & Performance Rules

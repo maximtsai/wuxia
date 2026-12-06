@@ -20,7 +20,7 @@ describe('combat inspection', () => {
     const s = fight(),
       detail = actionDetail(s, 'stab');
     expect(detail.name).toBe('Stab');
-    expect(detail.effect).toContain('strike');
+    expect(detail.effect).toMatch(/strike/i);
     expect(detail.meta).toContain(`Target: ${s.battle!.enemies[0].name}`);
     expect(detail.meta?.some((v) => v.endsWith(' Qi'))).toBe(true);
   });

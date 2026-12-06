@@ -186,9 +186,123 @@ function itemEditor(): Plugin {
   };
 }
 
+const motionsFile = fileURLToPath(
+  new URL('./src/content/data/motions.json', import.meta.url),
+);
+/** One edited value from the motion editor; no `value` removes it. */
+type MotionPatch = { path: (string | number)[]; value?: unknown };
+/** Names the motion editor may write, besides list indexes. */
+const motionFields = new Set([
+  ...['x', 'y', 'lean', 'spine', 'head', 'twist', 'wrist', 'squash'],
+  ...['aNU', 'aNL', 'aFU', 'aFL', 'stretch', 'near', 'far'],
+  ...['fNX', 'fNY', 'fFX', 'fFY', 'toeN', 'toeF'],
+  ...['slash', 'glow', 'cloth', 'charge', 'glint', 'at', 'ease'],
+  ...['wind', 'snap', 'stop', 'follow', 'interval', 'recover'],
+  ...['projectileSpeed', 'duration', 'start', 'end', 'arc', 'steps'],
+]);
+/** Values that must stay, though they may change. */
+const requiredMotionFields = new Set([
+  ...['near', 'at', 'duration', 'steps', 'projectileSpeed'],
+  ...['wind', 'snap', 'stop', 'follow', 'interval', 'recover'],
+  ...['start', 'end', 'arc'],
+]);
+const finite = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
+
+/** Applies one patch to the parsed file, or says why it cannot. */
+function patchMotion(data: unknown, { path, value }: MotionPatch) {
+  const where = path.join('.');
+  if (
+    !Array.isArray(path) ||
+    path.length < 3 ||
+    !['strikes', 'travel', 'gestures'].includes(String(path[0]))
+  )
+    return `Cannot edit ${where}`;
+  let parent = data as Record<string | number, unknown>;
+  for (const part of path.slice(0, -1)) {
+    const next = parent[part];
+    if (typeof next !== 'object' || next === null) return `No ${where}`;
+    parent = next as Record<string | number, unknown>;
+  }
+  const last = path[path.length - 1];
+  if (typeof last !== 'string' || !motionFields.has(last))
+    return `Cannot edit ${where}`;
+  // Whole poses and keys are never replaced or removed, only their numbers.
+  const was = parent[last];
+  if (typeof was === 'object' && was !== null && !Array.isArray(was))
+    return `Cannot replace ${where}`;
+  if (value === undefined) {
+    if (requiredMotionFields.has(last)) return `${where} is needed`;
+    delete parent[last];
+    return null;
+  }
+  const ok =
+    last === 'ease'
+      ? ['in', 'out', 'inout'].includes(value as string)
+      : last === 'near' || last === 'far'
+        ? Array.isArray(value) &&
+          value.length >= 2 &&
+          value.length <= (last === 'near' ? 3 : 2) &&
+          value.every(finite)
+        : finite(value);
+  if (!ok) return `Bad value for ${where}`;
+  parent[last] = value;
+  return null;
+}
+
+/**
+ * Dev-server-only endpoint for the motion editor (`/?motionEditor=1`): applies
+ * the edited values to motions.json and writes it as Prettier would.
+ */
+function motionEditor(): Plugin {
+  return {
+    name: 'motion-editor',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/__motions/save', (req, res) => {
+        const reply = (status: number, body: object) => {
+          res.statusCode = status;
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify(body));
+        };
+        // Requiring a JSON content type forces a CORS preflight for cross-site requests.
+        if (
+          req.method !== 'POST' ||
+          !req.headers['content-type']?.startsWith('application/json')
+        )
+          return reply(405, { issues: ['POST JSON only'] });
+        void (async () => {
+          try {
+            const { patches } = JSON.parse(await readBody(req)) as {
+              patches: MotionPatch[];
+            };
+            if (!Array.isArray(patches) || !patches.length)
+              return reply(400, { issues: ['No changes'] });
+            const data = JSON.parse(await readFile(motionsFile, 'utf8'));
+            const issues = patches
+              .map((p) => patchMotion(data, p))
+              .filter((issue) => issue !== null);
+            if (issues.length) return reply(422, { issues });
+            // Indented first, so Prettier keeps every object open as the file has it.
+            const text = await format(JSON.stringify(data, null, 2), {
+              ...(await resolveConfig(motionsFile)),
+              parser: 'json',
+            });
+            await writeFile(motionsFile, text);
+            reply(200, { ok: true, saved: patches.length });
+          } catch (error) {
+            reply(400, {
+              issues: [error instanceof Error ? error.message : String(error)],
+            });
+          }
+        })();
+      });
+    },
+  };
+}
+
 export default defineConfig({
   base: './',
-  plugins: [contentEditor(), itemEditor()],
+  plugins: [contentEditor(), itemEditor(), motionEditor()],
   build: {
     outDir: 'dist',
     emptyOutDir: true,

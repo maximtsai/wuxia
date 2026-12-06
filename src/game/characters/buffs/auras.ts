@@ -32,7 +32,7 @@ export function shedAura(
       );
       break;
     case 'enrage':
-      particles.steam(id, at, dt);
+      particles.steam(id, at, dt, aura.stacks);
       break;
     case 'secondWind':
       particles.wisps(
@@ -98,7 +98,17 @@ export function drawAura(
         disc(f, at.chest.x, at.chest.y, 40 * s);
       }
       break;
-    case 'enrage':
+    case 'enrage': {
+      // Anger smoulders under it, redder and wider with every stack.
+      const heat = Math.min(1, aura.stacks / 6),
+        flicker = still ? 1 : 0.85 + Math.sin(t * 9) * 0.15;
+      k.fillStyle(0xd8472f, (0.08 + 0.22 * heat) * flicker);
+      k.fillEllipse(
+        at.feet.x,
+        at.feet.y,
+        (70 + 60 * heat) * s,
+        (16 + 10 * heat) * s,
+      );
       if (still)
         k.lineStyle(3 * s, 0xd8472f, 0.25).strokeEllipse(
           at.feet.x,
@@ -107,6 +117,7 @@ export function drawAura(
           22 * s,
         );
       break;
+    }
     case 'secondWind':
       if (still) {
         f.fillStyle(0xffd36e, 0.14);

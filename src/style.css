@@ -149,7 +149,6 @@ button:is(
     [data-command='fight'],
     [data-command='buy'],
     [data-command='tree-allocate'],
-    [data-command='respec-confirm'],
     [data-command='delivery'],
     [data-command='retry']
   ):not(:disabled) {
@@ -160,7 +159,6 @@ button:is(
     [data-command='fight'],
     [data-command='buy'],
     [data-command='tree-allocate'],
-    [data-command='respec-confirm'],
     [data-command='delivery'],
     [data-command='retry']
   ):hover:not(:disabled) {
@@ -982,6 +980,23 @@ html.reduced-motion *::after {
     gap: 0 6px;
   }
 }
+/* Wider than a phone: the screen fits the window, so heading, cards and Begin
+   are always in view. The cards take whatever height is left (up to 400px);
+   in windows too short for that the page scrolls instead of crushing them. */
+@media (min-width: 601px) {
+  .class-screen {
+    height: max(calc(100svh - 44px), 520px);
+    min-height: 0;
+  }
+  .class-columns {
+    flex: 0 1 400px;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .class-column {
+    height: auto;
+  }
+}
 
 /* Warm, compact overworld HUD inspired by the market-room reference. */
 body.in-overworld {
@@ -1620,34 +1635,12 @@ button.map-room:disabled {
   height: 6px;
 }
 
-/* Gate preview: danger for your level, one token per opponent, warnings. */
+/* Gate preview: one token per opponent and warnings. */
 .gate-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 10px;
-}
-.danger {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  padding: 1px 8px;
-  border-radius: 999px;
-  border: 1px solid currentColor;
-}
-.danger-easy {
-  color: var(--jade);
-}
-.danger-fair {
-  color: var(--gold);
-}
-.danger-hard {
-  color: #e9925a;
-}
-.danger-deadly {
-  color: #f0645a;
-  background: #f0645a1f;
 }
 /* A boss stage is marked before it is entered. */
 .gate-boss {

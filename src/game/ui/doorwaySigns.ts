@@ -1,7 +1,8 @@
 import { roomArt } from '../../content/roomArt';
 import { doorways, rooms, type ExitDirection } from '../../content/world';
 import type { Session } from '../../core/types';
-import { travelReason } from '../../core/world';
+import { doorwayToward, travelReason } from '../../core/world';
+import { errandObjectives } from '../../core/errands';
 
 export function doorwayHint(session: Session, direction: ExitDirection) {
   const destination = exitsFrom(session)[direction];
@@ -41,6 +42,12 @@ export function exitsFrom(session: Session) {
 
 export function doorwaySigns(session: Session) {
   const exits = exitsFrom(session);
+  const errand = session.world.trackedErrand
+    ? errandObjectives(session.world).find(
+        (item) => item.id === session.world.trackedErrand,
+      )
+    : undefined;
+  const tracked = errand ? doorwayToward(session, errand.destination) : null;
   return (Object.keys(exits) as ExitDirection[])
     .map((direction) => {
       const destination = exits[direction]!;
@@ -52,10 +59,20 @@ export function doorwaySigns(session: Session) {
       const name =
         destination === 'ending' ? 'Temple Exit' : rooms[destination].name;
       const locked = !!travelReason(session, destination);
-      const hint = doorwayHint(session, direction);
-      return `<button type="button" class="doorway-sign${locked ? ' locked' : ''}" data-direction="${direction}" aria-label="${name}${locked ? ' (locked)' : ''}" ${hint ? `aria-describedby="doorway-hint-${direction}"` : ''} style="--door-x:${x / 16}cqw;--door-y:${y / 9}cqh;--sign-x:${sign.x / 16}cqw;--sign-y:${sign.y / 9}cqh">
+      const onRoute = direction === tracked;
+      const doorHint = doorwayHint(session, direction);
+      const hint =
+        onRoute && errand
+          ? [
+              `Tracked errand toward ${rooms[errand.destination].name}`,
+              doorHint,
+            ]
+              .filter(Boolean)
+              .join(' · ')
+          : doorHint;
+      return `<button type="button" class="doorway-sign${locked ? ' locked' : ''}${onRoute ? ' doorway-on-route' : ''}" data-direction="${direction}" aria-label="${name}${locked ? ' (locked)' : ''}" ${hint ? `aria-describedby="doorway-hint-${direction}"` : ''} style="--door-x:${x / 16}cqw;--door-y:${y / 9}cqh;--sign-x:${sign.x / 16}cqw;--sign-y:${sign.y / 9}cqh">
         <span class="doorway-threshold" aria-hidden="true"><span class="doorway-chevron"></span></span>
-        <span class="doorway-plaque">${name}${locked ? '<span class="doorway-lock" aria-hidden="true"></span>' : ''}
+        <span class="doorway-plaque">${onRoute ? '<span class="doorway-errand-mark" aria-hidden="true"></span>' : ''}${name}${locked ? '<span class="doorway-lock" aria-hidden="true"></span>' : ''}
         ${hint ? `<span class="doorway-hint" id="doorway-hint-${direction}">${hint}</span>` : ''}</span>
       </button>`;
     })

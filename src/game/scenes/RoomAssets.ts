@@ -9,12 +9,13 @@ import {
   type WorldState,
 } from '../../content/world';
 import type { Session } from '../../core/types';
+import { preloadShieldSprites } from '../characters/rig/shieldSprites';
 import { preloadSfx } from '../sfx';
 
 type BackdropId = keyof typeof combatArt;
 
 /**
- * Loads only what startup needs: SFX, the UI atlas, the initial room's art,
+ * Loads common SFX and equipment art, the UI atlas, the initial room's art,
  * and (for dev fight jump links) that fight's combat backdrop. Every other
  * room and arena loads on demand and prefetches in the background.
  */
@@ -23,6 +24,7 @@ export function preloadInitialAssets(
   jump?: Session | null,
 ) {
   preloadSfx(scene);
+  preloadShieldSprites(scene);
   const base = import.meta.env.BASE_URL;
   scene.load.atlas(
     'ink-ui',

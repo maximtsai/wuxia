@@ -151,9 +151,9 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
     },
     elite: null,
   },
-  silentBlade: {
+  fencer: {
     normal: {
-      life: 95,
+      life: 120,
       qi: 58,
       speed: 24,
       damage: 19,
@@ -428,7 +428,7 @@ export const stages = /** @satisfies {Record<string, string[][]>} */ ({
     ['inkDiviner'],
     ['elite:roadBrigand', 'herbalist'],
     ['swordForHire'],
-    ['silentBlade'],
+    ['fencer'],
     ['fanDancer'],
     ['spearGuard', 'marksman'],
     ['elite:ironShirt', 'elite:herbalist'],

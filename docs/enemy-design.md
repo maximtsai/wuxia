@@ -44,7 +44,7 @@ Tuning leans on each type's strength rather than raising everything: a quick
 type gets more Speed, a heavy hitter more damage or a harder signature blow, a
 tough boss more Life, a guard more defense or shield, a healer stronger mends,
 and a Qi thief a bigger drain. Moves that make an enemy grow stronger over the
-fight (Iron shirt, Focus, Dance, Second wind, Enrage, Void blessing) grow by
+fight (Iron shirt, Focus, Dance, Second wind, Anger, Void blessing) grow by
 enough that letting them stack is a real threat. Groups get no
 automatic discount: a trio is three full fighters, so crowded stages use normal
 versions.
@@ -72,6 +72,11 @@ true (an ally below 50% Life, its own Life below 40%, the player shielded, the
 player above 70% Qi). The next intent is always chosen and shown before the
 player acts, as now.
 
+**Parry and Anger** (added 2026-12-01): a `stance` move puts up a `parry`
+status that turns aside the first physical blow and answers with a riposte
+once the whole attack is over; a type's `anger` adds a damage stack for each
+hit it takes, and a `spendsAnger` move uses them up.
+
 **What the engine already supports:** single strikes, heavy strikes, Burn and
 Silence bolts, self-shields, healing an ally.
 
@@ -96,21 +101,21 @@ whole tactic, and the Rift Keeper would clash with the Keeper at the Entry. Desc
 
 ### Human Gateway — bandits and martial schools
 
-| Type                   | Original tilt (history)           | Defining mechanic            | Moves (pattern)                                                                                                  | Answer                                                |
-| ---------------------- | --------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| **Brigand**            | baseline                          | Telegraphed haymaker         | Slash, Slash, **Haymaker** ×2.2                                                                                  | Guard or drink before the haymaker                    |
-| **Cutpurse**           | Life ×0.8, Speed +5               | Fast small cuts              | **Quick cuts** (3 hits ×0.5), Slash                                                                              | Burst it down first; shields soak small hits          |
-| **Iron Disciple**      | Life ×1.2, Speed −3, defense +3   | Hardens over time            | Palm, **Iron shirt** (+4 defense, stacks to 4), Palm                                                             | Qi damage ignores its defense; kill it early          |
-| **Guardsman**          | shield ×4, defense +2             | Shields its allies           | Thrust, Thrust, **Shield wall** (shield ×0.7 of his start, on his weakest ally)                                  | Kill order: drop him, or burst the ally between walls |
-| **Diviner**            | Life ×0.8, qi resistance +4       | Burns you                    | **Ink fire** (qi, Burn), Staff tap                                                                               | Kill fast or out-heal the burn                        |
-| **Herbalist**          | Life ×0.9, damage ×0.7            | Heals the weakest ally       | **Mend** (15 Qi) when an ally is below 60%, otherwise Needle (Weaken)                                            | Focus it first                                        |
-| **Mercenary**          | damage ×1.2                       | Finishes the wounded         | Slash, Slash, **Finishing cut** ×1.5; all +50% against a target below half Life                                  | Stay above half Life; heal before his turn            |
-| **Assassin**           | Life ×0.75, Speed +6, damage ×1.1 | Marks, then executes         | **Mark** (Vulnerable), then **Execution cut** ×2.4 next turn                                                     | Guard on the cut, or kill before it lands             |
-| **Hexer**              | qi ×1.4, qi resistance +3         | Starves your Qi              | Staff tap, **Qi leech** (drain ×1.3), **Hex** (Silence)                                                          | Physical attacks; Qi potions                          |
-| **Monk**               | Life ×1.1, Speed +2               | Breaks shields               | **Shattering palm** (×3 vs shields), Palm, **Still water** (20 shield)                                           | Don't rely on the buckler; out-damage it              |
-| **Marksman**           | Life ×0.7, damage ×1.1, slow      | Exposed aim, huge shot       | **Take aim** (Vulnerable to itself), **Fire** ×2.6; elite: **Steady breath** first (next attack a sure critical) | Hit it while it aims, or brace for the shot           |
-| **Duelist**            | Speed +4, damage ×1.1             | Combo that grows, then rests | 1 hit, 2 hits, 3 hits, **Rest** (no action)                                                                      | Defend through the combo, punish the rest             |
-| **Grandmaster** (boss) | Life ×1.3, shield ×1.5            | Second wind                  | Mixed strikes; at 40% Life, one-and-done **Second wind** (heal 30%, +35% damage)                                 | Save burst for after the second wind                  |
+| Type                   | Original tilt (history)         | Defining mechanic            | Moves (pattern)                                                                                                                             | Answer                                                |
+| ---------------------- | ------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| **Brigand**            | baseline                        | Telegraphed uppercut         | Slash, Slash, **Uppercut** ×2.2                                                                                                             | Guard or drink before the uppercut                    |
+| **Cutpurse**           | Life ×0.8, Speed +5             | Fast small cuts              | **Quick cuts** (3 hits ×0.5), Slash                                                                                                         | Burst it down first; shields soak small hits          |
+| **Iron Disciple**      | Life ×1.2, Speed −3, defense +3 | Hardens over time            | Palm, **Iron shirt** (+4 defense, stacks to 4), Palm                                                                                        | Qi damage ignores its defense; kill it early          |
+| **Guardsman**          | shield ×4, defense +2           | Shields its allies           | Thrust, Thrust, **Shield wall** (shield ×0.7 of his start, on his weakest ally)                                                             | Kill order: drop him, or burst the ally between walls |
+| **Diviner**            | Life ×0.8, qi resistance +4     | Burns you                    | **Ink fire** (qi, Burn), Staff tap                                                                                                          | Kill fast or out-heal the burn                        |
+| **Herbalist**          | Life ×0.9, damage ×0.7          | Heals the weakest ally       | **Mend** (15 Qi) when an ally is below 60%, otherwise Needle (Weaken)                                                                       | Focus it first                                        |
+| **Mercenary**          | damage ×1.2                     | Finishes the wounded         | Slash, Slash, **Finishing cut** ×1.5; all +50% against a target below half Life                                                             | Stay above half Life; heal before his turn            |
+| **Fencer**             | Speed +6, damage ×1.1           | Parries, then answers        | **Parry** first (until its next turn, the first physical blow is turned aside and answered with a riposte ×1.8), then **Thrust** ×1.1 twice | Qi, a guard or a drink on the parry turn              |
+| **Hexer**              | qi ×1.4, qi resistance +3       | Starves your Qi              | Staff tap, **Qi leech** (drain ×1.3), **Hex** (Silence)                                                                                     | Physical attacks; Qi potions                          |
+| **Monk**               | Life ×1.1, Speed +2             | Breaks shields               | **Shattering palm** (×3 vs shields), Palm, **Still water** (20 shield)                                                                      | Don't rely on the buckler; out-damage it              |
+| **Marksman**           | Life ×0.7, damage ×1.1, slow    | Exposed aim, huge shot       | **Take aim** (Vulnerable to itself), **Fire** ×2.6; elite: **Steady breath** first (next attack a sure critical)                            | Hit it while it aims, or brace for the shot           |
+| **Duelist**            | Speed +4, damage ×1.1           | Combo that grows, then rests | 1 hit, 2 hits, 3 hits, **Rest** (no action)                                                                                                 | Defend through the combo, punish the rest             |
+| **Grandmaster** (boss) | Life ×1.3, shield ×1.5          | Second wind                  | Mixed strikes; at 40% Life, one-and-done **Second wind** (heal 30%, +35% damage)                                                            | Save burst for after the second wind                  |
 
 **Stage plan** (teach alone, then combine; a trio near the end):
 
@@ -124,7 +129,7 @@ whole tactic, and the Rift Keeper would clash with the Keeper at the Entry. Desc
 |     6 | Diviner                         | Burn                             |
 |     7 | Brigand + Herbalist             | Kill the healer first            |
 |     8 | Mercenary                       | Fighting while hurt              |
-|     9 | Assassin                        | Mark, then a big hit             |
+|     9 | Fencer                          | When not to attack               |
 |    10 | Dancer (boss)                   | Escalation and multi-hits        |
 |    11 | Guardsman + Marksman            | Punish the aim                   |
 |    12 | Iron Disciple + Herbalist       | Healer protecting a tank         |
@@ -144,7 +149,7 @@ whole tactic, and the Rift Keeper would clash with the Keeper at the Entry. Desc
 | **Crawler**  | Speed +3, damage ×0.7                   | Every hit Burns; a Burning lunge every third turn                                                                              |
 | **Revenant** | Life ×1.2                               | The first time it falls, it rises again at 45% Life                                                                            |
 | **Wisp**     | Life ×0.7, qi resistance +6, defense −3 | **Flicker** (Qi, then Veiled: attacks miss it until its next turn), **Lantern glare**; time your blows for when it is in reach |
-| **Ogre**     | Life ×1.3, Speed −4                     | Ground smash every other turn; enrages once (+50% damage) below half Life                                                      |
+| **Ogre**     | Life ×1.3, Speed −4                     | Every hit it takes adds Anger (+15% damage, up to 6); every third turn a Ground smash spends it. Few heavy blows, not flurries |
 
 | Stage | Opponents              |
 | ----: | ---------------------- |

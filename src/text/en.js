@@ -74,6 +74,8 @@ export const en = /** @satisfies {Record<string, Entry>} */ ({
   'menu.paused': 'Paused',
   'menu.resume': 'Resume',
 
+  'journal.tea': 'Tea gives you extra Life and Qi in your next gate fight.',
+
   // What each room object offers on its card and prompt.
   'action.rest': 'Full recovery ({gold})',
   'action.rest.free': 'Full recovery (free)',
@@ -86,7 +88,6 @@ export const en = /** @satisfies {Record<string, Entry>} */ ({
   'action.vendor': 'Browse equipment',
   'action.library': 'Visit archives',
   'action.fieldNotes': 'Read field notes',
-  'action.progression': 'Rethink your training',
   'action.save': 'Save progress',
   'action.delivery': 'Accept delivery · {gold}',
   'action.delivery.held': 'Parcel already held',

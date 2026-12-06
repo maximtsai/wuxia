@@ -64,6 +64,8 @@ export const WEAPON_REACH = {
   club: 62,
   knives: 30,
   gun: 108,
+  brush: 86,
+  shortsword: 52,
 } as const;
 
 /**
