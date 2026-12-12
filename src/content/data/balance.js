@@ -16,7 +16,7 @@ export const leveling = {
   expPerLevel: 50,
   /** Max Life and max Qi gained per level after the first. */
   lifePerLevel: 5,
-  qiPerLevel: 5,
+  qiPerLevel: 1,
   /** Every `milestoneLevels` levels, Strength and Speed each rise by this. */
   milestoneLevels: 5,
   statsPerMilestone: 2,
@@ -50,7 +50,9 @@ export const combat = {
    */
   statusTurns: 2,
   /** Qi a basic attack gives back. */
-  basicAttackQiGain: 15,
+  basicAttackQiGain: 20,
+  /** In a fight Qi can be gathered up to this × your Qi; the rest is lost when the fight ends. */
+  qiOvercharge: 2,
 };
 
 /** What draught effects do (see `effect` in `items.js`). */
@@ -79,9 +81,10 @@ export const economy = {
   sellPercent: 50,
   /** The Keeper's fee for full Life and Qi (waived when you cannot pay). */
   fullRecoveryPrice: 5,
-  /** A cup of the Tea Lady's tea, and the Life and Qi it adds to the next fight. */
+  /** A cup of the Tea Lady's tea, and the Life and the Qi it adds to the next fight. */
   teaPrice: 8,
   teaBonus: 5,
+  teaQiBonus: 10,
   /** Human Gateway seals broken before the guard's errand, and what it pays. */
   errandFromSeals: 10,
   errandReward: 60,

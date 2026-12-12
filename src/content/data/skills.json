@@ -2,13 +2,15 @@
   "stab": {
     "name": "Stab",
     "icon": "01",
-    "cost": 15,
+    "cost": 0,
     "level": 1,
     "kind": "physical",
     "target": "single",
     "hits": 1,
-    "power": 21,
-    "description": "Strike one enemy. Damage scales with Strength."
+    "power": 0,
+    "description": "Strike one enemy harder than a normal attack.",
+    "effect": "attackScale",
+    "percent": 150
   },
   "shuriken": {
     "name": "Flying Blades",
@@ -149,9 +151,11 @@
     "level": 15,
     "kind": "physical",
     "target": "single",
-    "hits": 4,
+    "hits": 5,
     "power": 21,
-    "description": "Four physical hits against a single enemy."
+    "description": "Five physical hits against a single enemy. Each deals 50% more to one below half its Life.",
+    "effect": "finisher",
+    "percent": 50
   },
   "charge": {
     "name": "Gather Qi",
@@ -161,9 +165,10 @@
     "kind": "support",
     "target": "self",
     "hits": 0,
-    "power": 25,
+    "power": 40,
     "effect": "charge",
-    "description": "Restores Qi up to your maximum."
+    "description": "Gathers Qi, past your usual amount.",
+    "cooldown": 2
   },
   "heal": {
     "name": "Heal",
@@ -189,17 +194,6 @@
     "effect": "summon",
     "description": "Summon a shadow ally. It joins the fight next round, and enemies can attack it."
   },
-  "shadowBlend": {
-    "name": "Lightfoot Steps",
-    "icon": "P1",
-    "cost": 0,
-    "level": 1,
-    "kind": "passive",
-    "target": "self",
-    "hits": 0,
-    "power": 2,
-    "description": "Adds 2 Speed."
-  },
   "energyField": {
     "name": "Energy Field",
     "icon": "P2",
@@ -222,16 +216,93 @@
     "power": 5,
     "description": "Adds 5 base power to physical attacks."
   },
-  "focus": {
-    "name": "Focus",
+  "hiddenKnife": {
+    "name": "Hidden Knife",
     "icon": "17",
-    "cost": 15,
+    "cost": 0,
+    "level": 5,
+    "kind": "physical",
+    "target": "single",
+    "hits": 1,
+    "power": 18,
+    "effect": "firstStrike",
+    "description": "A knife from the sleeve. A sure critical hit on your first turn of the fight."
+  },
+  "lethality": {
+    "name": "Lethality",
+    "icon": "P4",
+    "cost": 0,
+    "level": 10,
+    "kind": "passive",
+    "target": "self",
+    "hits": 0,
+    "power": 0,
+    "percent": 50,
+    "description": "Critical hits deal an extra 50% damage."
+  },
+  "bulletTime": {
+    "name": "Bullet Time",
+    "icon": "18",
+    "cost": 100,
+    "level": 15,
+    "kind": "support",
+    "target": "self",
+    "hits": 0,
+    "power": 2,
+    "effect": "extraTurns",
+    "cooldown": 99,
+    "description": "Take two more turns right away."
+  },
+  "hiddenPower": {
+    "name": "Hidden Power",
+    "icon": "19",
+    "cost": 60,
+    "level": 10,
+    "kind": "physical",
+    "target": "single",
+    "hits": 1,
+    "power": 0,
+    "effect": "hiddenPower",
+    "cooldown": 4,
+    "description": "Strike one enemy for twice your Strength plus your Max Qi."
+  },
+  "stoneSkin": {
+    "name": "Stone Skin",
+    "icon": "20",
+    "cost": 20,
+    "level": 5,
+    "kind": "support",
+    "target": "self",
+    "hits": 0,
+    "power": 8,
+    "effect": "buff",
+    "turns": 99,
+    "cooldown": 99,
+    "description": "Adds 8 Physical Defense and 8 Qi Resistance for the rest of the fight."
+  },
+  "momentum": {
+    "name": "Momentum",
+    "icon": "21",
+    "cost": 20,
     "level": 5,
     "kind": "support",
     "target": "self",
     "hits": 0,
     "power": 0,
-    "effect": "focus",
-    "description": "Your next attack is a guaranteed critical hit."
+    "effect": "buff",
+    "turns": 99,
+    "cooldown": 99,
+    "description": "Your Speed adds to your normal attack's damage for the rest of the fight."
+  },
+  "seaOfQi": {
+    "name": "Sea of Qi",
+    "icon": "P1",
+    "cost": 0,
+    "level": 20,
+    "kind": "passive",
+    "target": "self",
+    "hits": 0,
+    "power": 3,
+    "description": "In a fight you can gather Qi up to three times your usual amount."
   }
 }

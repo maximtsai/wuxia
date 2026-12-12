@@ -452,6 +452,7 @@ export {
   ERRAND_REWARD,
   FULL_RECOVERY_PRICE,
   TEA_BONUS,
+  TEA_QI_BONUS,
   TEA_PRICE,
 } from './balance';
 /** What the Resting Swordsman hands over once every seal is broken. */

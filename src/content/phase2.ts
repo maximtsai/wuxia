@@ -11,7 +11,7 @@ export const classes = {
     strength: 15,
     speed: 15,
     life: 75,
-    mana: 75,
+    mana: 30,
     physical: 3,
     magic: 2,
     defense: 3,
@@ -23,7 +23,7 @@ export const classes = {
     strength: 17,
     speed: 13,
     life: 85,
-    mana: 65,
+    mana: 25,
     physical: 5,
     magic: 0,
     defense: 5,
@@ -35,7 +35,7 @@ export const classes = {
     strength: 15,
     speed: 13,
     life: 75,
-    mana: 90,
+    mana: 40,
     physical: 0,
     magic: 5,
     defense: 0,
@@ -47,7 +47,7 @@ export const classes = {
     strength: 13,
     speed: 17,
     life: 70,
-    mana: 80,
+    mana: 30,
     physical: 3,
     magic: 3,
     defense: 2,
@@ -173,8 +173,8 @@ export const encounters: Record<string, EncounterDefinition> = {
     training: { cost: 10, xp: 20 },
   },
 };
-export const EXPECTED_ACTIVE_SKILLS = 17;
-export const EXPECTED_PASSIVE_SKILLS = 3;
+export const EXPECTED_ACTIVE_SKILLS = 21;
+export const EXPECTED_PASSIVE_SKILLS = 4;
 
 export function validateContent() {
   const issues = validateSkillData(skills);

@@ -30,11 +30,16 @@ import { applyTreeStat, treeModifiers } from './tree/effects';
 import { leveling, STATUS_TURNS } from '../content/balance';
 import { t } from '../text';
 /**
- * Your Physical Defense or Qi Resistance: class, tree nodes, then worn armour
- * and head gear. It protects only your Life; a shield has its own defense,
+ * Your Physical Defense or Qi Resistance: class, tree nodes, worn armour and
+ * head gear, then Stone Skin while it lasts. It protects only your Life; a shield has its own defense,
  * which protects only it.
  */
-export function playerDefense(p: Player, kind: 'physical' | 'magic') {
+export function playerDefense(
+  p: Player,
+  kind: 'physical' | 'magic',
+  /** Technique buffs in play; none outside a fight. */
+  buffs?: Partial<Record<SkillId, number>>,
+) {
   const c = classes[p.classId ?? 'balanced'];
   let worn = 0;
   if (p.armour) {
@@ -45,12 +50,16 @@ export function playerDefense(p: Player, kind: 'physical' | 'magic') {
     const d = headGear[p.head];
     worn += kind === 'physical' ? d.physicalDefense : d.qiResistance;
   }
+  // Stone Skin, once called on, adds its power to both.
+  const skin = buffs?.stoneSkin ? effectiveSkill(p, 'stoneSkin').power : 0;
   return (
     applyTreeStat(
       treeModifiers(p.tree),
       kind === 'physical' ? 'defense' : 'qiDefense',
       kind === 'physical' ? c.defense : c.magicDefense,
-    ) + worn
+    ) +
+    worn +
+    skin
   );
 }
 /** The weapon you fight with: the equipped one, else bare hands. */
@@ -143,10 +152,7 @@ export function effectiveSkill(
   };
 }
 export function effectiveSpeed(p: Player) {
-  return (
-    p.speed +
-    (hasSkill(p, 'shadowBlend') ? effectiveSkill(p, 'shadowBlend').power : 0)
-  );
+  return p.speed;
 }
 export function earnedSkillPoints(p: Player) {
   if (!p.classId) return 0;

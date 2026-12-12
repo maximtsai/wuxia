@@ -75,7 +75,12 @@ describe('tree effects', () => {
       { type: 'stat', stat: 'strength', amount: 4 },
       { type: 'statPercent', stat: 'maxLife', percent: 10 },
       { type: 'grantSkill', skill: 'doubleStrike' },
-      { type: 'skillModifier', skill: 'stab', field: 'cost', amount: -5 },
+      {
+        type: 'skillModifier',
+        skill: 'verticalStrike',
+        field: 'cost',
+        amount: -5,
+      },
     ];
     expect(messages(tree)).toBe('');
     const index = indexTree(tree);
@@ -89,8 +94,8 @@ describe('tree effects', () => {
     expect(player.strength).toBe(strength + 4);
     expect(player.maxLife).toBe(Math.floor(maxLife * 1.1));
     expect(hasSkill(player, 'doubleStrike', index)).toBe(true);
-    expect(effectiveSkill(player, 'stab', index).cost).toBe(
-      skills.stab.cost - 5,
+    expect(effectiveSkill(player, 'verticalStrike', index).cost).toBe(
+      skills.verticalStrike.cost - 5,
     );
     expect(effectiveSkill(player, 'split', index)).toBe(skills.split);
   });

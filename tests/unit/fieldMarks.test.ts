@@ -87,11 +87,17 @@ describe('field marks', () => {
       playerShield: 12,
       ward: 1,
       statuses: [{ kind: 'burn', turns: 3, power: 4 }],
+      buffs: {},
     } as Battle);
     expect(marks.map((m) => m.icon)).toEqual(['shield', 'guard', 'burn']);
     for (const m of marks) expect(m.value).toMatch(/^[0-9]+$/);
     expect(
-      playerMarks({ playerShield: 0, ward: 0, statuses: [] } as never),
+      playerMarks({
+        playerShield: 0,
+        ward: 0,
+        statuses: [],
+        buffs: {},
+      } as never),
     ).toEqual([]);
   });
 });

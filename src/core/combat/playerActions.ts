@@ -1,4 +1,3 @@
-import { CRIT_MULTIPLIER } from '../../content/balance';
 import { potions, VICIOUS_MULTIPLIER } from '../../content/catalog';
 import {
   skills,
@@ -26,10 +25,12 @@ import {
 } from './potions';
 import {
   bankExperience,
+  critMultiplier,
   criticalChance,
   definition,
   gainQi,
   healAmount,
+  qiLimit,
   recover,
 } from './state';
 import { addShadowToOrder } from './turnOrder';
@@ -42,6 +43,8 @@ export interface ActionInfo {
   target: Skill['target'];
   /** Present for limited-use techniques; `left` counts the current encounter. */
   uses?: { left: number; max: number };
+  /** Own turns before a technique on cooldown is ready; not set for once-per-fight ones. */
+  cooldown?: number;
 }
 
 export function actionInfo(s: Session, id: CombatAction): ActionInfo {
@@ -60,7 +63,7 @@ export function actionInfo(s: Session, id: CombatAction): ActionInfo {
   if (id === 'attack')
     return {
       name: 'Attack',
-      detail: `Free physical attack. One enemy; restores ${BASIC_ATTACK_QI_GAIN} Qi after resolving. Power ${Math.floor(calculateActionPower(s.player, basicAttack, 'attack', s.player.mana))} before defense and critical.`,
+      detail: `Free physical attack. One enemy; restores ${BASIC_ATTACK_QI_GAIN} Qi after resolving. Power ${Math.floor(calculateActionPower(s.player, basicAttack, 'attack', s.player.mana, undefined, s.battle?.buffs))} before defense and critical.`,
       cost: 0,
       target: 'single' as const,
     };
@@ -68,13 +71,25 @@ export function actionInfo(s: Session, id: CombatAction): ActionInfo {
   const target = s.battle?.enemies.find(
     (e) => e.id === s.battle?.selectedTarget && e.life > 0,
   );
-  const power = calculateActionPower(s.player, d, id, s.player.mana, target);
+  const power = calculateActionPower(
+    s.player,
+    d,
+    id,
+    s.player.mana,
+    target,
+    s.battle?.buffs,
+  );
   return {
     name: d.name,
     detail:
-      `${d.description}${d.percent !== undefined ? ` Deals ${d.percent}% of ${d.effect === 'avenger' ? 'your missing Life' : "the target's current Life"}.` : ''}${d.noCrit ? ' Cannot critically strike.' : ''}${d.hits ? ` Power ${Math.floor(power)} per hit before defense and critical.` : ''}${d.effect === 'heal' ? ` Restores ${healAmount(s.player, d)} Life.` : ''}${d.effect === 'charge' ? ` Restores ${d.power} Qi.` : ''}`.trim(),
+      `${d.description}${d.cooldown ? (d.cooldown >= 99 ? ' Once per fight.' : ` ${d.cooldown}-turn cooldown.`) : ''}${d.percent !== undefined && d.effect !== undefined && d.effect !== 'finisher' ? ` Deals ${d.percent}% of ${d.effect === 'avenger' ? 'your missing Life' : d.effect === 'attackScale' ? "a normal attack's damage" : "the target's current Life"}.` : ''}${d.noCrit ? ' Cannot critically strike.' : ''}${d.hits ? ` Power ${Math.floor(power)} per hit before defense and critical.` : ''}${d.effect === 'heal' ? ` Restores ${healAmount(s.player, d)} Life.` : ''}${d.effect === 'charge' ? ` Restores ${d.power} Qi.` : ''}`.trim(),
     cost: d.effect === 'manaBomb' ? s.player.mana : d.cost,
     target: d.target,
+    // Once-per-fight techniques (cooldown 99) just stay unavailable.
+    cooldown:
+      d.cooldown && d.cooldown < 99
+        ? s.battle?.cooldowns[id] || undefined
+        : undefined,
     uses:
       d.uses === undefined
         ? undefined
@@ -106,6 +121,11 @@ export function unavailable(
     if (!hasSkill(p, id)) return 'Not learned';
     if (d.uses !== undefined && (b.usesSpent[id] ?? 0) >= d.uses)
       return 'No uses left';
+    const cooling = b.cooldowns[id] ?? 0;
+    if (cooling > 0)
+      return d.cooldown && d.cooldown >= 99
+        ? 'Already used this fight'
+        : `Ready in ${cooling} turn${cooling === 1 ? '' : 's'}`;
     if (d.effect === 'avenger' && p.life === p.maxLife)
       return 'No missing Life';
     if (p.mana < d.cost) return 'Not enough Qi';
@@ -115,7 +135,7 @@ export function unavailable(
       (d.cost > 0 || d.effect === 'manaBomb')
     )
       return 'Silenced';
-    if (d.effect === 'charge' && p.mana === p.maxMana) return 'Qi is full';
+    if (d.effect === 'charge' && p.mana >= qiLimit(p)) return 'Qi is full';
     if (d.effect === 'heal' && p.life === p.maxLife) return 'Life is full';
     if (d.effect === 'summon' && b.shadow && b.shadow.life > 0)
       return 'Shadow already active';
@@ -166,10 +186,15 @@ export function act(
     actionId: id,
     targetIds,
   });
+  const firstAction = b.playerActions++ === 0;
   if (id === 'potion0' || id === 'potion1') {
     if (usePotion(s, id === 'potion0' ? 0 : 1)) return true;
   } else {
     const d: Skill = id === 'attack' ? basicAttack : effectiveSkill(p, id);
+    // Each action counts down every cooldown, then this one starts its own.
+    for (const key of Object.keys(b.cooldowns) as SkillId[])
+      b.cooldowns[key] = Math.max(0, (b.cooldowns[key] ?? 0) - 1);
+    if (d.cooldown && id !== 'attack') b.cooldowns[id] = d.cooldown;
     const mana = p.mana;
     p.mana -= d.cost;
     if (d.effect === 'manaBomb') p.mana = 0;
@@ -184,9 +209,12 @@ export function act(
     log(s, `${d.name}: ${d.effect === 'manaBomb' ? mana : d.cost} Qi spent.`);
     if (d.effect === 'heal') recover(s, healAmount(p, d), 0);
     else if (d.effect === 'charge') recover(s, 0, d.power);
-    else if (d.effect === 'focus') {
-      b.focused = true;
-      log(s, 'Focused: your next attack is a sure critical hit.');
+    else if (d.effect === 'extraTurns') {
+      b.extraTurns += d.power;
+      log(s, `${d.name}: you act ${d.power} more times.`);
+    } else if (d.effect === 'buff') {
+      b.buffs[id as SkillId] = d.turns ?? 99;
+      log(s, `${d.name}: in effect for the rest of the fight.`);
     } else if (d.effect === 'summon') {
       b.shadow = {
         id: 'shadow',
@@ -214,12 +242,16 @@ export function act(
       const weak = b.statuses.some((v) => v.kind === 'weaken')
         ? WEAKEN_FACTOR
         : 1;
+      // What it deals depends on whom it hits, and how hurt they are by then.
+      const perTarget = d.effect === 'enemyLife' || d.effect === 'finisher';
       const critChance = d.noCrit ? 0 : criticalChance(effectiveSpeed(p));
-      const fixedPower =
-        d.effect === 'enemyLife' ? 0 : calculateActionPower(p, d, id, mana);
+      const fixedPower = perTarget
+        ? 0
+        : calculateActionPower(p, d, id, mana, undefined, b.buffs);
       let stop = false,
-        landed = false,
-        focusSpent = false;
+        landed = false;
+      const sureCrit = d.effect === 'firstStrike' && firstAction;
+      const critDamage = critMultiplier(p);
       const vicious = b.vicious ? VICIOUS_MULTIPLIER : 1;
       for (let n = 0; n < d.hits && !stop; n++)
         for (const e of targets) {
@@ -230,20 +262,18 @@ export function act(
             break;
           }
           const unshielded = e.shield === 0;
-          const power =
-            d.effect === 'enemyLife'
-              ? calculateActionPower(p, d, id, mana, e)
-              : fixedPower;
-          // Focus makes every blow of the next attack a critical hit.
-          const crit = !d.noCrit && (b.focused || random() < critChance);
-          if (b.focused && !d.noCrit) focusSpent = true;
+          const power = perTarget
+            ? calculateActionPower(p, d, id, mana, e, b.buffs)
+            : fixedPower;
+          // Hidden Knife on the opening action is a sure critical hit.
+          const crit = !d.noCrit && (sureCrit || random() < critChance);
           if (crit) log(s, 'Critical strike!');
           if (training) p.energy -= training.cost;
           landed = true;
           hit(
             s,
             e.id,
-            power * weak * vicious * (crit ? CRIT_MULTIPLIER : 1),
+            power * weak * vicious * (crit ? critDamage : 1),
             d.kind === 'magic' ? 'magic' : 'physical',
             d.effect === 'shield' ? 12 : 0,
             crit,
@@ -261,7 +291,6 @@ export function act(
             break;
           }
         }
-      if (focusSpent) b.focused = false;
       if (landed && b.vicious) {
         b.vicious = false;
         log(s, `Vicious draught: ${VICIOUS_MULTIPLIER}× damage.`);

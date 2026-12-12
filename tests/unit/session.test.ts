@@ -21,7 +21,6 @@ import {
   pathTo,
   hasSkill,
   techniqueNode,
-  effectiveSpeed,
   xpToNext,
 } from '../../src/core/progression';
 import { BASIC_ATTACK_QI_GAIN } from '../../src/core/combat/actions';
@@ -255,9 +254,7 @@ describe('combat and Energy', () => {
     expect(e.shield).toBeLessThan(200);
     expect(e.life).toBe(hp);
   });
-  it('passives improve effective Speed and magic damage', () => {
-    const s = skilled();
-    expect(effectiveSpeed(s.player)).toBeGreaterThan(s.player.speed);
+  it('passives improve magic damage', () => {
     const a = ready('caster'),
       b = ready('caster');
     grant(a.player, 'energyShot');
@@ -276,6 +273,7 @@ describe('combat and Energy', () => {
     expect(s.battle!.shadow?.life).toBeGreaterThan(0);
     playerTurn(s);
     expect(s.battle!.queue).toContain('shadow');
+    s.player.mana = skills.shadowReplicate.cost;
     expect(unavailable(s, 'shadowReplicate')).toBe('Shadow already active');
     act(s, 'charge', s.battle!.token, noCrit);
     playerTurn(s);
@@ -291,7 +289,7 @@ describe('combat and Energy', () => {
     ).toBe(true);
     playerTurn(s);
     s.battle!.statuses = [{ kind: 'silence', turns: 2, power: 0 }];
-    expect(unavailable(s, 'stab')).toBe('Silenced');
+    expect(unavailable(s, 'doubleStrike')).toBe('Silenced');
     expect(unavailable(s, 'charge')).not.toBe('Silenced');
     expect(unavailable(s, 'attack')).toBeNull();
     act(s, 'attack', s.battle!.token, noCrit);

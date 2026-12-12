@@ -291,13 +291,14 @@ export function mountPanels(
           ${field('Hits', num('hits'))}
           ${field(skill.effect === 'heal' ? 'Max Life restored (%)' : skill.effect === 'manaBomb' ? 'Spent Qi to damage (%)' : 'Power', num('power'))}
           ${field('Uses per fight', `<input ${data('uses')} type="number" min="1" step="1" value="${skill.uses ?? ''}" placeholder="unlimited">`)}
-          ${field('Life percent', `<input ${data('percent')} type="number" min="0" step="1" value="${skill.percent ?? ''}" placeholder="none">`)}
+          ${field('Cooldown', `<input ${data('cooldown')} type="number" min="1" step="1" value="${skill.cooldown ?? ''}" placeholder="none">`)}
+          ${field('Percent', `<input ${data('percent')} type="number" min="0" step="1" value="${skill.percent ?? ''}" placeholder="none">`)}
           ${field('Cannot crit', `<input ${data('noCrit')} type="checkbox"${skill.noCrit ? ' checked' : ''}>`)}
         </div>
         ${field('Description', `<textarea ${data('description')} rows="2">${esc(skill.description)}</textarea>`, true)}
         <h3>Used by tree nodes</h3>
         ${usedBy.length ? `<ul class="chips">${usedBy.map((n) => `<li><button class="link" data-goto-node="${esc(n.id)}">${esc(n.name)}</button></li>`).join('')}</ul>` : '<p class="muted">No tree node grants or modifies this skill.</p>'}
-        <p class="hint">Skill ids are referenced by game code (for example Lightfoot Steps adds Speed), so skills can be tuned here but not added, renamed, or removed. The game requires exactly ${EXPECTED_ACTIVE_SKILLS} active and ${EXPECTED_PASSIVE_SKILLS} passive skills.</p>
+        <p class="hint">Skill ids are referenced by game code (for example Momentum adds Speed to attacks), so skills can be tuned here but not added, renamed, or removed. The game requires exactly ${EXPECTED_ACTIVE_SKILLS} active and ${EXPECTED_PASSIVE_SKILLS} passive skills.</p>
       </section>
     </div>`;
   }
@@ -515,6 +516,12 @@ export function mountPanels(
               else if (n === null || n < 0)
                 return 'Life percent must be a number of at least 0';
               else skill.percent = n;
+            } else if (skillField === 'cooldown') {
+              const n = parseNumber(control);
+              if (!control.value.trim()) delete skill.cooldown;
+              else if (n === null || !Number.isInteger(n) || n < 1)
+                return 'Cooldown must be a whole number of at least 1';
+              else skill.cooldown = n;
             } else if (skillField === 'uses') {
               const n = parseNumber(control);
               if (!control.value.trim()) delete skill.uses;

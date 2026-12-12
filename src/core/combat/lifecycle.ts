@@ -1,6 +1,7 @@
 import { ENTRY_ENERGY } from '../../content/balance';
 import { potions, shields } from '../../content/catalog';
 import { encounters } from '../../content/phase2';
+import { TEA_QI_BONUS } from '../../content/balance';
 import { portals, portalStage, TEA_BONUS } from '../../content/world';
 import { t } from '../../text';
 import { log } from '../log';
@@ -62,7 +63,6 @@ function newBattle(
     token,
     ward: 0,
     vicious: false,
-    focused: false,
     cleansed: 0,
     extraTurns: 0,
     quickDraughtUsed: false,
@@ -73,6 +73,9 @@ function newBattle(
     eventSequence: 0,
     events: [],
     usesSpent: {},
+    cooldowns: {},
+    buffs: {},
+    playerActions: 0,
     earned: { gold: 0, xp: 0, items: [], cleared: false },
   };
   s.battle = b;
@@ -120,7 +123,7 @@ export function beginBattle(s: Session, id = 'practice') {
   if (!encounters[id].training && s.world.tea) {
     s.world.tea = false;
     s.player.life += TEA_BONUS;
-    s.player.mana += TEA_BONUS;
+    s.player.mana += TEA_QI_BONUS;
   }
   newBattle(s, id, encounters[id].training ? null : copyPlayer(s.player));
   return true;
@@ -183,6 +186,8 @@ export function returnToRoom(s: Session) {
       stage?.portal === 'human' &&
       stage.stage === portals.human.count,
   };
+  // Qi gathered past your usual amount does not leave the fight with you.
+  p.mana = Math.min(p.mana, p.maxMana);
   // Defeat throws you out of the gate barely standing; a level-up below
   // still restores you.
   if (b.turn === 'defeat') {
@@ -202,9 +207,11 @@ export function returnToRoom(s: Session) {
   b.statuses = [];
   b.ward = b.playerShield = b.cleansed = b.extraTurns = 0;
   b.vicious = false;
-  b.focused = false;
   b.shadow = null;
   b.usesSpent = {};
+  b.cooldowns = {};
+  b.buffs = {};
+  b.playerActions = 0;
   b.intents = {};
   b.events = [];
   b.enemies.forEach((e, i) => {

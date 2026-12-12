@@ -25,6 +25,7 @@ import {
   SUPPER_TIP,
   SWORDSMAN_GIFT,
   TEA_BONUS,
+  TEA_QI_BONUS,
   WATCH_POT,
   type Interactable,
   type RoomId,
@@ -597,5 +598,5 @@ function runTea(host: OverworldCommandHost) {
     return;
   }
   host.characters.gesture('purchase');
-  host.state.notice = `Tea drunk. +${TEA_BONUS} Life and +${TEA_BONUS} Qi at the start of your next fight.`;
+  host.state.notice = `Tea drunk. +${TEA_BONUS} Life and +${TEA_QI_BONUS} Qi at the start of your next fight.`;
 }

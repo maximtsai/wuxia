@@ -48,9 +48,9 @@ import {
   shieldBadge,
   guardBadge,
   viciousBadge,
-  focusBadge,
   cleanseBadge,
   accelerateBadge,
+  techniqueBadges,
   buffBadges,
 } from './combatEffects';
 
@@ -127,13 +127,17 @@ export function combatPanel(view: CombatView): string {
       .filter(Boolean)
       .join(' ');
     const detail = actionDetail(s, id, shownWhy, a);
+    // Turns left on a cooldown sit over the dimmed icon.
+    const cooldownTag = a.cooldown
+      ? `<span class="action-cooldown" aria-hidden="true">${a.cooldown}</span>`
+      : '';
     const art = bottle
       ? sprite(potionFrames[bottle.type], 'action-icon')
       : sprite(
           `icon-${id === 'attack' ? 'fist' : (skillIcons[id as SkillId] ?? 'refill')}`,
           'action-icon',
         );
-    return `<button class="skill-button" data-command="use" data-value="${id}" data-token="${b.token}" aria-disabled="${!!why}" aria-label="${escapeText(a.name)}" aria-description="${escapeText(`${a.detail}${counted ? ` ${counted}` : ''}${shownWhy ? ` ${shownWhy}.` : ''}`)}" ${detailAttributes(detail)}>${hotkey(id)}${costTag}${art}${meta ? `<span class="action-meta">${meta}</span>` : ''}</button>`;
+    return `<button class="skill-button" data-command="use" data-value="${id}" data-token="${b.token}" aria-disabled="${!!why}" aria-label="${escapeText(a.name)}" aria-description="${escapeText(`${a.detail}${counted ? ` ${counted}` : ''}${shownWhy ? ` ${shownWhy}.` : ''}`)}" ${detailAttributes(detail)}>${hotkey(id)}${costTag}${art}${cooldownTag}${meta ? `<span class="action-meta">${meta}</span>` : ''}</button>`;
   };
   // Life a blow has already taken shows only once that blow lands.
   const shownLife = (id: string, life: number, max: number) =>
@@ -169,9 +173,9 @@ export function combatPanel(view: CombatView): string {
       shieldBadge(b.playerShield) +
         guardBadge(b.ward) +
         viciousBadge(b.vicious) +
-        focusBadge(b.focused) +
         cleanseBadge(b.cleansed) +
         accelerateBadge(b.extraTurns) +
+        techniqueBadges(b.buffs) +
         statusBadges(b.statuses),
     ],
   ]

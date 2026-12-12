@@ -37,7 +37,7 @@
 export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
   roadBrigand: {
     normal: {
-      life: 54,
+      life: 59,
       qi: 42,
       speed: 7,
       damage: 9,
@@ -46,7 +46,7 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
       shield: 0,
     },
     elite: {
-      life: 78,
+      life: 86,
       qi: 54,
       speed: 13,
       damage: 13,
@@ -57,7 +57,7 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
   },
   alleyCutpurse: {
     normal: {
-      life: 40,
+      life: 44,
       qi: 48,
       speed: 18,
       damage: 10,
@@ -66,7 +66,7 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
       shield: 0,
     },
     elite: {
-      life: 109,
+      life: 120,
       qi: 72,
       speed: 29,
       damage: 19,
@@ -77,7 +77,7 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
   },
   ironShirt: {
     normal: {
-      life: 95,
+      life: 105,
       qi: 46,
       speed: 6,
       damage: 10,
@@ -86,7 +86,7 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
       shield: 0,
     },
     elite: {
-      life: 145,
+      life: 160,
       qi: 64,
       speed: 14,
       damage: 15,
@@ -97,7 +97,7 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
   },
   gateCaptain: {
     normal: {
-      life: 144,
+      life: 158,
       qi: 50,
       speed: 11,
       damage: 12,
@@ -109,7 +109,7 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
   },
   inkDiviner: {
     normal: {
-      life: 76,
+      life: 84,
       qi: 74,
       speed: 22,
       damage: 14,
@@ -121,7 +121,7 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
   },
   herbalist: {
     normal: {
-      life: 77,
+      life: 85,
       qi: 45,
       speed: 13,
       damage: 8,
@@ -130,7 +130,7 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
       shield: 0,
     },
     elite: {
-      life: 109,
+      life: 120,
       qi: 64,
       speed: 17,
       damage: 11,
@@ -141,7 +141,7 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
   },
   swordForHire: {
     normal: {
-      life: 117,
+      life: 129,
       qi: 56,
       speed: 14,
       damage: 22,
@@ -153,7 +153,7 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
   },
   fencer: {
     normal: {
-      life: 120,
+      life: 132,
       qi: 58,
       speed: 24,
       damage: 19,
@@ -165,7 +165,7 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
   },
   fanDancer: {
     normal: {
-      life: 253,
+      life: 278,
       qi: 60,
       speed: 19,
       damage: 15,
@@ -177,7 +177,7 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
   },
   hexer: {
     normal: {
-      life: 104,
+      life: 114,
       qi: 136,
       speed: 24,
       damage: 14,
@@ -186,7 +186,7 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
       shield: 0,
     },
     elite: {
-      life: 144,
+      life: 158,
       qi: 109,
       speed: 16,
       damage: 22,
@@ -197,7 +197,7 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
   },
   wanderingMonk: {
     normal: {
-      life: 164,
+      life: 180,
       qi: 76,
       speed: 25,
       damage: 20,
@@ -210,7 +210,7 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
   // Frail and slow; the shot is the threat.
   marksman: {
     normal: {
-      life: 70,
+      life: 77,
       qi: 40,
       speed: 12,
       damage: 16,
@@ -219,7 +219,7 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
       shield: 0,
     },
     elite: {
-      life: 110,
+      life: 121,
       qi: 50,
       speed: 16,
       damage: 22,
@@ -230,7 +230,7 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
   },
   ironAbbot: {
     normal: {
-      life: 270,
+      life: 297,
       qi: 84,
       speed: 20,
       damage: 23,
@@ -242,7 +242,7 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
   },
   maskedDuelist: {
     normal: {
-      life: 104,
+      life: 114,
       qi: 78,
       speed: 31,
       damage: 14,
@@ -251,7 +251,7 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
       shield: 0,
     },
     elite: {
-      life: 189,
+      life: 208,
       qi: 72,
       speed: 28,
       damage: 29,
@@ -262,7 +262,7 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
   },
   spearGuard: {
     normal: {
-      life: 95,
+      life: 105,
       qi: 74,
       speed: 22,
       damage: 12,
@@ -271,7 +271,7 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
       shield: 46,
     },
     elite: {
-      life: 130,
+      life: 143,
       qi: 70,
       speed: 20,
       damage: 18,
@@ -282,7 +282,7 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
   },
   grandmaster: {
     normal: {
-      life: 337,
+      life: 371,
       qi: 80,
       speed: 25,
       damage: 29,
@@ -294,7 +294,7 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
   },
   venomCrawler: {
     normal: {
-      life: 117,
+      life: 129,
       qi: 66,
       speed: 21,
       damage: 14,
@@ -306,7 +306,7 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
   },
   lanternWisp: {
     normal: {
-      life: 70,
+      life: 77,
       qi: 76,
       speed: 23,
       damage: 12,
@@ -315,7 +315,7 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
       shield: 0,
     },
     elite: {
-      life: 100,
+      life: 110,
       qi: 74,
       speed: 22,
       damage: 19,
@@ -326,7 +326,7 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
   },
   graveRevenant: {
     normal: {
-      life: 119,
+      life: 131,
       qi: 76,
       speed: 23,
       damage: 12,
@@ -335,7 +335,7 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
       shield: 0,
     },
     elite: {
-      life: 173,
+      life: 190,
       qi: 62,
       speed: 16,
       damage: 19,
@@ -346,7 +346,7 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
   },
   mountainOgre: {
     normal: {
-      life: 148,
+      life: 163,
       qi: 76,
       speed: 19,
       damage: 12,
@@ -355,7 +355,7 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
       shield: 0,
     },
     elite: {
-      life: 229,
+      life: 252,
       qi: 64,
       speed: 13,
       damage: 20,
@@ -366,7 +366,7 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
   },
   riftWarden: {
     normal: {
-      life: 188,
+      life: 207,
       qi: 88,
       speed: 28,
       damage: 24,
@@ -378,7 +378,7 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
   },
   riftShade: {
     normal: {
-      life: 175,
+      life: 193,
       qi: 84,
       speed: 35,
       damage: 23,
@@ -390,7 +390,7 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
   },
   voidOracle: {
     normal: {
-      life: 145,
+      life: 160,
       qi: 129,
       speed: 27,
       damage: 26,
@@ -402,7 +402,7 @@ export const enemies = /** @satisfies {Record<string, EnemyEntry>} */ ({
   },
   riftKeeper: {
     normal: {
-      life: 373,
+      life: 410,
       qi: 90,
       speed: 29,
       damage: 37,
@@ -468,7 +468,7 @@ export const trainingFighters =
     sentinel: {
       name: 'Sentinel',
       type: 'brawler',
-      life: 58,
+      life: 64,
       qi: 40,
       speed: 8,
       damage: 10,
@@ -479,7 +479,7 @@ export const trainingFighters =
     guard: {
       name: 'Guard',
       type: 'brawler',
-      life: 105,
+      life: 116,
       qi: 40,
       speed: 14,
       damage: 16,
@@ -490,7 +490,7 @@ export const trainingFighters =
     scout: {
       name: 'Scout',
       type: 'brawler',
-      life: 85,
+      life: 94,
       qi: 40,
       speed: 21,
       damage: 13,
@@ -501,7 +501,7 @@ export const trainingFighters =
     invoker: {
       name: 'Invoker',
       type: 'qiUser',
-      life: 170,
+      life: 187,
       qi: 40,
       speed: 23,
       damage: 26,
@@ -512,7 +512,7 @@ export const trainingFighters =
     adeptMender: {
       name: 'Mender',
       type: 'mender',
-      life: 150,
+      life: 165,
       qi: 40,
       speed: 18,
       damage: 18,
@@ -523,7 +523,7 @@ export const trainingFighters =
     champion: {
       name: 'Champion',
       type: 'brawler',
-      life: 330,
+      life: 363,
       qi: 40,
       speed: 31,
       damage: 42,
@@ -534,7 +534,7 @@ export const trainingFighters =
     veteranHexer: {
       name: 'Hexer',
       type: 'qiUser',
-      life: 260,
+      life: 286,
       qi: 40,
       speed: 29,
       damage: 33,
@@ -545,7 +545,7 @@ export const trainingFighters =
     warden: {
       name: 'Warden',
       type: 'brawler',
-      life: 500,
+      life: 550,
       qi: 40,
       speed: 40,
       damage: 53,
@@ -556,7 +556,7 @@ export const trainingFighters =
     oracle: {
       name: 'Oracle',
       type: 'mender',
-      life: 390,
+      life: 429,
       qi: 40,
       speed: 35,
       damage: 37,
@@ -567,7 +567,7 @@ export const trainingFighters =
     basicWard: {
       name: 'Ward',
       type: 'ward',
-      life: 80,
+      life: 88,
       qi: 40,
       speed: 15,
       damage: 8,
@@ -578,7 +578,7 @@ export const trainingFighters =
     trainingWard: {
       name: 'Ward',
       type: 'ward',
-      life: 180,
+      life: 198,
       qi: 40,
       speed: 30,
       damage: 15,
@@ -589,7 +589,7 @@ export const trainingFighters =
     advancedWard: {
       name: 'Ward',
       type: 'ward',
-      life: 300,
+      life: 330,
       qi: 40,
       speed: 40,
       damage: 25,

@@ -12,7 +12,12 @@ export const skillTargets = ['single', 'all', 'self'] as const;
 export const skillEffects = [
   'burn',
   'weaken',
-  'focus',
+  'firstStrike',
+  'extraTurns',
+  'buff',
+  'finisher',
+  'hiddenPower',
+  'attackScale',
   'shield',
   'manaBomb',
   'avenger',
@@ -30,18 +35,20 @@ export interface Skill {
   kind: (typeof skillKinds)[number];
   target: (typeof skillTargets)[number];
   hits: number;
-  /** Base damage, recovery amount, or percentage for Heal and Qi Burst. */
+  /** Base damage, recovery amount, percentage for Heal and Qi Burst, or turns gained for `extraTurns`. */
   power: number;
   effect?: (typeof skillEffects)[number];
   description: string;
   /** Uses per encounter; omitted means unlimited. */
   uses?: number;
-  /** Life percentage for `avenger` (missing Life) and `enemyLife` (target's current Life) damage. */
+  /** Life percentage for `avenger` (missing Life) and `enemyLife` (target's current Life) damage; extra critical damage for Lethality; share of a normal attack for `attackScale`; extra damage to a target below half Life for `finisher`. */
   percent?: number;
   /** When true, the skill never critically strikes. */
   noCrit?: boolean;
-  /** Turns a status it applies lasts; omitted uses the usual length. */
+  /** Turns a status it applies, or the `buff` it gives you, lasts; omitted uses the usual length. */
   turns?: number;
+  /** Own turns to wait after using it before it can be used again. */
+  cooldown?: number;
 }
 
 export const treeNodeKinds = [
@@ -395,7 +402,10 @@ export function validateSkillData(
     )
       issue('percent must be a number of at least 0');
     if (
-      (raw.effect === 'avenger' || raw.effect === 'enemyLife') &&
+      (raw.effect === 'avenger' ||
+        raw.effect === 'enemyLife' ||
+        raw.effect === 'attackScale' ||
+        raw.effect === 'finisher') &&
       raw.percent === undefined
     )
       issue(`${raw.effect} skills need a percent`);
@@ -406,6 +416,11 @@ export function validateSkillData(
       (!Number.isInteger(raw.turns) || (raw.turns as number) < 1)
     )
       issue('turns must be a whole number of at least 1');
+    if (
+      raw.cooldown !== undefined &&
+      (!Number.isInteger(raw.cooldown) || (raw.cooldown as number) < 1)
+    )
+      issue('cooldown must be a whole number of at least 1');
   }
   return issues;
 }
@@ -572,6 +587,7 @@ export const balanceKeys = {
     'vulnerablePercent',
     'statusTurns',
     'basicAttackQiGain',
+    'qiOvercharge',
   ],
   draughtEffects: [
     'viciousMultiplier',
@@ -590,6 +606,7 @@ export const balanceKeys = {
     'fullRecoveryPrice',
     'teaPrice',
     'teaBonus',
+    'teaQiBonus',
     'errandFromSeals',
     'errandReward',
     'deliveryPay',

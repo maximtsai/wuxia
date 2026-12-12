@@ -2,7 +2,8 @@ import { enemyTypes, type EnemyType } from '../../content/enemies';
 import { VICIOUS_MULTIPLIER, WARD_REDUCTION } from '../../content/catalog';
 import { statusArt } from './combatEffects';
 import type { Battle, Fighter, Intent } from '../../core/types';
-import { intentIcons, type IconKind } from '../icons';
+import { skills, type SkillId } from '../../content/phase2';
+import { intentIcons, skillIcons, type IconKind } from '../icons';
 
 /**
  * What the battlefield shows about a fighter without words: the badge for an
@@ -187,16 +188,6 @@ export function playerMarks(b: Battle): FieldMark[] {
           },
         ]
       : []),
-    ...(b.focused
-      ? [
-          {
-            icon: 'focus' as const,
-            value: '1',
-            name: 'Focused',
-            effect: 'Your next attack is a sure critical hit.',
-          },
-        ]
-      : []),
     ...(b.cleansed > 0
       ? [
           {
@@ -217,6 +208,13 @@ export function playerMarks(b: Battle): FieldMark[] {
           },
         ]
       : []),
+    // A technique buff lasts the fight, so it carries no count.
+    ...(Object.keys(b.buffs) as SkillId[]).map((id) => ({
+      icon: skillIcons[id],
+      value: '',
+      name: skills[id].name,
+      effect: skills[id].description,
+    })),
     ...statusMarks(b),
   ];
 }

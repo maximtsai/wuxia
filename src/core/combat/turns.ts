@@ -1,3 +1,4 @@
+import { skills, type SkillId } from '../../content/phase2';
 import { portalStage } from '../../content/world';
 import { log } from '../log';
 import { owns } from '../progression';
@@ -104,6 +105,14 @@ export function finishTurn(s: Session) {
   if (id === 'player') {
     b.statuses = list.filter((v) => v.turns > 0);
     if (b.cleansed > 0) b.cleansed--;
+    for (const key of Object.keys(b.buffs) as SkillId[]) {
+      const left = (b.buffs[key] ?? 0) - 1;
+      if (left > 0) b.buffs[key] = left;
+      else {
+        delete b.buffs[key];
+        log(s, `${skills[key].name} wore off.`);
+      }
+    }
   } else if (targetFighter) {
     targetFighter.statuses = list.filter((v) => v.turns > 0);
     tickBuffs(s, targetFighter);

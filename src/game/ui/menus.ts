@@ -23,7 +23,12 @@ import {
   type ItemId,
 } from '../../content/catalog';
 import { encounters } from '../../content/phase2';
-import { ENTRY_ENERGY, criticalChance, entryReason } from '../../core/session';
+import {
+  ENTRY_ENERGY,
+  critMultiplier,
+  criticalChance,
+  entryReason,
+} from '../../core/session';
 import {
   effectiveSpeed,
   playerDefense,
@@ -31,7 +36,7 @@ import {
   worn,
   xpToNext,
 } from '../../core/progression';
-import { CRIT_CAP, CRIT_MULTIPLIER, DELIVERY_PAY } from '../../content/balance';
+import { CRIT_CAP, DELIVERY_PAY } from '../../content/balance';
 import { basicAttack, calculateActionPower } from '../../core/combat/actions';
 import { treeScreen } from '../treeScreen';
 import { button } from './controls';
@@ -214,7 +219,7 @@ export function menuMarkup(view: MenuView): string {
       ],
       [
         `Critical ${crit}%`,
-        `×${CRIT_MULTIPLIER} damage. From Speed, up to ${Math.round(CRIT_CAP * 100)}%`,
+        `×${critMultiplier(p)} damage. From Speed, up to ${Math.round(CRIT_CAP * 100)}%`,
       ],
       [
         `Physical Defense ${defense} · Qi Resistance ${qiDefense}`,

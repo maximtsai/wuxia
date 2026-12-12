@@ -192,7 +192,7 @@ export function hit(
     own = pierce
       ? 0
       : id === 'player'
-        ? playerDefense(p, kind)
+        ? playerDefense(p, kind, b.buffs)
         : kind === 'physical'
           ? e!.defense
           : e!.magicDefense,

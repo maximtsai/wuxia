@@ -31,6 +31,8 @@ export const STATUS_TURNS = combat.statusTurns;
 /** Damage a Vulnerable fighter takes, × what got past its defense. */
 export const VULNERABLE_FACTOR = 1 + combat.vulnerablePercent / 100;
 export const BASIC_ATTACK_QI_GAIN = combat.basicAttackQiGain;
+/** In a fight, Qi gathers up to this × the player's Qi. */
+export const QI_OVERCHARGE = combat.qiOvercharge;
 
 // Draughts.
 /** Damage multiplier on the action after a Vicious draught. */
@@ -60,6 +62,7 @@ export const FULL_RECOVERY_PRICE = economy.fullRecoveryPrice;
  * start of the next fight, over the usual limit. */
 export const TEA_PRICE = economy.teaPrice;
 export const TEA_BONUS = economy.teaBonus;
+export const TEA_QI_BONUS = economy.teaQiBonus;
 /** Human Gateway seals broken before the guard asks, and what he pays. */
 export const ERRAND_FROM_SEALS = economy.errandFromSeals;
 export const ERRAND_REWARD = economy.errandReward;

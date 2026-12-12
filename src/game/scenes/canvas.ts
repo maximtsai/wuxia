@@ -7,8 +7,9 @@ import {
 } from '../../content/world';
 import type Phaser from 'phaser';
 import { theme } from '../../content/catalog';
-import { drawInkBar, lifeTrailRemainder } from './inkBar';
+import { drawInkBar, lifeTrailRemainder, overFillRemainder } from './inkBar';
 import { encounters } from '../../content/phase2';
+import { qiLimit } from '../../core/combat/state';
 import type { Session } from '../../core/session';
 import type { LiveIntent } from '../characters/stage/combatMapper';
 
@@ -184,6 +185,8 @@ const lifeShown = new Map<
   string,
   { life: number; from: number; at: number; held: boolean }
 >();
+/** Qi the bar last showed, and where its overcharge layer was running from. */
+let qiShown: { value: number; from: number; at: number } | null = null;
 let lifeShownFight: object | null = null;
 /** Draws the room or battlefield: floor, bars and intents. */
 export function drawCanvas(view: CanvasView) {
@@ -253,6 +256,7 @@ export function drawCanvas(view: CanvasView) {
       }
     }
     if (b !== lifeShownFight) {
+      qiShown = null;
       lifeShown.clear();
       lifeShownFight = b;
     }
@@ -315,13 +319,30 @@ export function drawCanvas(view: CanvasView) {
     // bar under their Life rather than a figure in a panel.
     if (floatingUi()) {
       // Shorter and slimmer than Life, its left end under Life's.
+      // Qi gathered since the bar was last drawn runs out along the second
+      // layer from where it stood.
+      const now = view.scene.time.now,
+        qi = s.player.mana;
+      let from = qi,
+        at = -Infinity;
+      if (qiShown && qi > qiShown.value) {
+        from =
+          qiShown.value +
+          (qiShown.from - qiShown.value) * overFillRemainder(now - qiShown.at);
+        at = now;
+      } else if (qiShown && qi === qiShown.value) ({ from, at } = qiShown);
+      qiShown = { value: qi, from, at };
       drawInkBar(view.scene, view.labels, {
         kind: 'qi',
         x: PLAYER_QI_BAR.x,
         y: QI_Y,
         width: PLAYER_QI_BAR.width,
         value: s.player.mana,
+        // Full at your usual amount; what a fight lets you gather past it
+        // fills a second layer.
         max: Math.max(1, s.player.maxMana),
+        over: qiLimit(s.player) - s.player.maxMana,
+        gained: still ? undefined : { from, age: now - at },
         text: 19,
       });
     }

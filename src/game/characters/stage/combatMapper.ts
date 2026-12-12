@@ -67,6 +67,8 @@ const actionMotions: Record<string, Motion> = {
   shadowStrike: 'bolt',
   annihilate: 'bolt',
   execution: 'attack',
+  hiddenKnife: 'throw',
+  hiddenPower: 'uppercut',
   Strike: 'attack',
   'Retargeted strike': 'attack',
   'Heavy strike': 'chop',
@@ -113,7 +115,9 @@ export function impactCue(
 const PLAYER_SKILL_BURSTS: Record<string, BurstKind> = {
   charge: 'qiVortex',
   heal: 'heal',
-  focus: 'focus',
+  bulletTime: 'accelerate',
+  stoneSkin: 'ironShirt',
+  momentum: 'dance',
   shadowReplicate: 'shadowSplit',
 };
 
@@ -202,7 +206,8 @@ export function collectAuras(
     if (list.length) out.set(e.id, list);
   }
   const mine: Aura[] = [];
-  if (battle.focused) mine.push({ kind: 'focus' });
+  if (battle.buffs.stoneSkin) mine.push({ kind: 'ironShirt', stacks: 1 });
+  if (battle.buffs.momentum) mine.push({ kind: 'dance', stacks: 1 });
   if (battle.vicious) mine.push({ kind: 'vicious' });
   if (battle.ward > 0) mine.push({ kind: 'ward', count: battle.ward });
   if (mine.length) out.set('player', mine);

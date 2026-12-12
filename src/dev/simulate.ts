@@ -95,7 +95,6 @@ export const BUILDS: Record<ClassId, SkillId[]> = {
   ],
   shadow: [
     'speedStrike',
-    'shadowBlend',
     'stab',
     'doubleStrike',
     'shuriken',
@@ -303,7 +302,8 @@ function score(s: Session, id: CombatAction, target: string) {
 }
 
 /**
- * One player turn: a potion or Heal when low, Gather Qi when out of Qi,
+ * One player turn: a potion or Heal when low, Gather Qi or an attack when
+ * saving Qi for a stronger technique,
  * otherwise whichever usable action hits hardest.
  */
 function playTurn(
@@ -327,6 +327,12 @@ function playTurn(
     act(s, 'heal', b.token, random);
     return 'heal';
   }
+  // A fight-long buff is worth its turn while enemies are fresh.
+  for (const id of known)
+    if (skills[id].effect === 'buff' && can(id)) {
+      act(s, id, b.token, random);
+      return id;
+    }
   let best: CombatAction = 'attack';
   let bestPower = can('attack') ? score(s, 'attack', target) : -1;
   for (const id of known) {
@@ -337,6 +343,17 @@ function playTurn(
       best = id;
     }
   }
+  // Free techniques give no Qi back. When a stronger one is out of reach only
+  // for want of Qi, and the best in reach would not finish the target, gather
+  // Qi (or attack for it) instead.
+  let dream = 0;
+  for (const id of known)
+    if (unavailable(s, id, target) === 'Not enough Qi')
+      dream = Math.max(dream, score(s, id, target));
+  const free = best === 'attack' || skills[best as SkillId].cost === 0,
+    foe = b.enemies.find((e) => e.id === target);
+  if (free && dream > bestPower && bestPower < (foe?.life ?? 0))
+    best = 'attack';
   if (best === 'attack' && can('charge')) {
     act(s, 'charge', b.token, random);
     return 'charge';

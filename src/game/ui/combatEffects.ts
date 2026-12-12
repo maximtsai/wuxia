@@ -1,12 +1,13 @@
 import { enemyTypes, type EnemyType } from '../../content/enemies';
 import { VICIOUS_MULTIPLIER, WARD_REDUCTION } from '../../content/catalog';
-import type { Fighter, Status } from '../../core/types';
+import { skills, type SkillId } from '../../content/phase2';
+import type { Battle, Fighter, Status } from '../../core/types';
 import {
   BURN_SHARE,
   VULNERABLE_FACTOR,
   WEAKEN_FACTOR,
 } from '../../core/combat/actions';
-import { icon, type IconKind } from '../icons';
+import { icon, skillIcons, type IconKind } from '../icons';
 import { detailAttributes } from './combatDetails';
 
 export const statusArt = {
@@ -144,6 +145,15 @@ export function accelerateBadge(turns: number) {
         `You act again before the enemies.`,
       )
     : '';
+}
+
+/** Technique buffs you called on this fight (Momentum, Stone Skin). */
+export function techniqueBadges(buffs: Battle['buffs']) {
+  return (Object.keys(buffs) as SkillId[])
+    .map((id) =>
+      badge(skillIcons[id], skills[id].name, '', skills[id].description),
+    )
+    .join('');
 }
 
 export function buffBadges(fighter: Fighter) {

@@ -1,12 +1,39 @@
-import { CRIT_BASE, CRIT_CAP, CRIT_PER_SPEED } from '../../content/balance';
+import {
+  CRIT_BASE,
+  CRIT_CAP,
+  CRIT_MULTIPLIER,
+  CRIT_PER_SPEED,
+  QI_OVERCHARGE,
+} from '../../content/balance';
 import { encounters, type Skill } from '../../content/phase2';
 import { log } from '../log';
+import { effectiveSkill, hasSkill } from '../progression';
 import type { Player, Session } from '../types';
 import { recordCombatEvent } from './events';
 
 export function criticalChance(speed: number) {
   return Math.min(CRIT_CAP, CRIT_BASE + Math.max(0, speed) * CRIT_PER_SPEED);
 }
+
+/** Critical damage multiplier, raised by Lethality. */
+export function critMultiplier(p: Player) {
+  return (
+    CRIT_MULTIPLIER +
+    (hasSkill(p, 'lethality')
+      ? (effectiveSkill(p, 'lethality').percent ?? 0) / 100
+      : 0)
+  );
+}
+
+/**
+ * The most Qi you can hold in a fight: gathered past your usual amount, and
+ * further still with Sea of Qi.
+ */
+export const qiLimit = (p: Player) =>
+  p.maxMana *
+  (hasSkill(p, 'seaOfQi')
+    ? Math.max(QI_OVERCHARGE, effectiveSkill(p, 'seaOfQi').power)
+    : QI_OVERCHARGE);
 
 export const definition = (s: Session) => encounters[s.battle!.encounterId];
 
@@ -27,9 +54,9 @@ export function alive(s: Session, id: string) {
 }
 
 export function recover(s: Session, life: number, mana: number) {
-  // Never less than nothing: tea can leave Life or Qi over its limit.
+  // Never less than nothing: tea can leave Life over its limit.
   const l = Math.max(0, Math.min(life, s.player.maxLife - s.player.life)),
-    m = Math.max(0, Math.min(mana, s.player.maxMana - s.player.mana));
+    m = Math.max(0, Math.min(mana, qiLimit(s.player) - s.player.mana));
   s.player.life += l;
   s.player.mana += m;
   if (l)
@@ -52,10 +79,9 @@ export function recover(s: Session, life: number, mana: number) {
 }
 
 export function gainQi(s: Session, amount: number, source: string) {
-  // Never less than nothing: tea can leave Qi over its limit.
   const gained = Math.max(
     0,
-    Math.min(amount, s.player.maxMana - s.player.mana),
+    Math.min(amount, qiLimit(s.player) - s.player.mana),
   );
   s.player.mana += gained;
   recordCombatEvent(s.battle!, {

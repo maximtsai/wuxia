@@ -18,8 +18,8 @@ function fight() {
 describe('combat inspection', () => {
   it('puts the rules, cost and selected target in separate fields', () => {
     const s = fight(),
-      detail = actionDetail(s, 'stab');
-    expect(detail.name).toBe('Stab');
+      detail = actionDetail(s, 'doubleStrike');
+    expect(detail.name).toBe('Double Strike');
     expect(detail.effect).toMatch(/strike/i);
     expect(detail.meta).toContain(`Target: ${s.battle!.enemies[0].name}`);
     expect(detail.meta?.some((v) => v.endsWith(' Qi'))).toBe(true);

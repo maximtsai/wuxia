@@ -1,0 +1,20 @@
+Hidden knife (speed area)
+Ability - Guaranteed crit on first turn, 15 Qi.
+Hidden knife upgraded - 0 Qi.
+
+Lethality (speed area)
+Passive - +50% crit damage
+Lethality upgraded - +75% crit damage.
+
+Extreme Speed (speed/Cultivator area)
+Ability - Gain 2 more turns, 100 Qi. 99 turn cooldown.
+Extreme Speed upgraded - 60 Qi.
+
+
+Hidden Strength (warrior/cultivator area)
+60 Qi
+Deals damage equal to x2 strength + Max Qi. 10 turn cooldown.
+
+Change heal ability to recover a flat amount of health. (Do 50 hp, upgrade recovers 75 hp)
+
+Change the manual qi recover ability that's near the cultivator to recover a % of Qi (Do 25% Qi, upgrade recovers 35% qi)

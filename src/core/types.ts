@@ -143,8 +143,6 @@ export interface Battle {
   ward: number;
   /** A Vicious draught doubles the player's next damaging action. */
   vicious: boolean;
-  /** Focus: your next attack is a sure critical hit. */
-  focused: boolean;
   /**
    * Parries made during the current action, each answered with a riposte
    * once the whole attack is done.
@@ -163,6 +161,12 @@ export interface Battle {
   events: CombatEvent[];
   /** Uses spent this encounter by limited-use techniques. */
   usesSpent: Partial<Record<SkillId, number>>;
+  /** Own turns left before each technique on cooldown can be used again. */
+  cooldowns: Partial<Record<SkillId, number>>;
+  /** Own turns left on each technique buff in play (Momentum, Stone Skin). */
+  buffs: Partial<Record<SkillId, number>>;
+  /** Actions the player has taken this encounter (Hidden Knife's first turn). */
+  playerActions: number;
   /** All rewards and clearance remain pending until returning to the room. */
   earned: { gold: number; xp: number; items: ItemId[]; cleared: boolean };
 }

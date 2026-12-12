@@ -5,72 +5,74 @@
       "name": "Wanderer origin",
       "kind": "origin",
       "region": "center",
+      "origin": "balanced",
       "position": {
         "x": 0,
         "y": 0
       },
+      "effects": [],
       "connections": [
         "inner-warrior",
         "inner-qi",
         "inner-swiftblade",
         "technique-shuriken"
-      ],
-      "origin": "balanced",
-      "effects": []
+      ]
     },
     {
       "id": "inner-warrior",
       "name": "Warrior approach",
       "kind": "passive",
       "region": "warrior",
+      "placeholder": true,
       "position": {
         "x": -1.5,
         "y": 1.5
       },
-      "connections": ["origin-wanderer", "origin-warrior"],
-      "placeholder": true,
-      "effects": []
+      "effects": [],
+      "connections": ["origin-wanderer", "origin-warrior"]
     },
     {
       "id": "inner-qi",
       "name": "Qi approach",
       "kind": "passive",
       "region": "qi",
+      "placeholder": true,
       "position": {
         "x": 0,
         "y": -1.5
       },
-      "connections": ["origin-wanderer", "origin-qi"],
-      "placeholder": true,
-      "effects": []
+      "effects": [],
+      "connections": ["origin-wanderer", "origin-qi"]
     },
     {
       "id": "inner-swiftblade",
       "name": "Quick Draught",
       "kind": "passive",
       "region": "swiftblade",
+      "description": "The first potion you drink in each encounter keeps your turn.",
       "position": {
         "x": 1.5,
         "y": 1.5
       },
-      "connections": ["origin-wanderer", "origin-swiftblade"],
       "effects": [
         {
           "type": "flag",
           "flag": "quick-draught"
         }
       ],
-      "description": "The first potion you drink in each encounter keeps your turn."
+      "connections": ["origin-wanderer", "origin-swiftblade"]
     },
     {
       "id": "origin-warrior",
       "name": "Warrior origin",
       "kind": "origin",
       "region": "warrior",
+      "origin": "warrior",
       "position": {
         "x": -3,
         "y": 3
       },
+      "effects": [],
       "connections": [
         "inner-warrior",
         "outer-warrior",
@@ -79,19 +81,19 @@
         "technique-stab",
         "technique-doubleStrike",
         "technique-verticalStrike"
-      ],
-      "origin": "warrior",
-      "effects": []
+      ]
     },
     {
       "id": "origin-qi",
       "name": "Cultivator origin",
       "kind": "origin",
       "region": "qi",
+      "origin": "caster",
       "position": {
         "x": 0,
         "y": -3
       },
+      "effects": [],
       "connections": [
         "inner-qi",
         "outer-qi",
@@ -100,193 +102,195 @@
         "technique-charge",
         "technique-energyShot",
         "technique-energyField"
-      ],
-      "origin": "caster",
-      "effects": []
+      ]
     },
     {
       "id": "origin-swiftblade",
       "name": "Windstep origin",
       "kind": "origin",
       "region": "swiftblade",
+      "origin": "shadow",
       "position": {
         "x": 3,
         "y": 3
       },
+      "effects": [],
       "connections": [
         "inner-swiftblade",
         "outer-swiftblade",
         "bridge-shadow-arts",
         "bridge-weapon-tempo",
-        "technique-shadowBlend",
         "technique-speedStrike"
-      ],
-      "origin": "shadow",
-      "effects": []
+      ]
     },
     {
       "id": "outer-warrior",
       "name": "Advanced Warrior path",
       "kind": "passive",
       "region": "warrior",
+      "placeholder": true,
       "position": {
         "x": -4.5,
         "y": 4.5
       },
+      "effects": [],
       "connections": [
         "origin-warrior",
         "capstone-warrior",
         "technique-avenger",
         "technique-cut-down",
-        "technique-innerStrength"
-      ],
-      "placeholder": true,
-      "effects": []
+        "technique-innerStrength",
+        "technique-stoneSkin"
+      ]
     },
     {
       "id": "outer-qi",
       "name": "Advanced Qi path",
       "kind": "passive",
       "region": "qi",
+      "placeholder": true,
       "position": {
         "x": 0,
         "y": -4.5
       },
+      "effects": [],
       "connections": [
         "origin-qi",
         "capstone-qi",
         "technique-blastFire",
         "technique-heal"
-      ],
-      "placeholder": true,
-      "effects": []
+      ]
     },
     {
       "id": "outer-swiftblade",
       "name": "Advanced Windstep path",
       "kind": "passive",
       "region": "swiftblade",
+      "placeholder": true,
       "position": {
         "x": 4.5,
         "y": 4.5
       },
+      "effects": [],
       "connections": [
         "origin-swiftblade",
         "capstone-swiftblade",
         "technique-shadowStrike",
         "technique-shadowReplicate",
-        "technique-focus"
-      ],
-      "placeholder": true,
-      "effects": []
+        "technique-hiddenKnife",
+        "technique-lethality"
+      ]
     },
     {
       "id": "capstone-warrior",
       "name": "Warrior capstone placeholder",
       "kind": "vow",
       "region": "warrior",
+      "placeholder": true,
       "position": {
         "x": -6,
         "y": 6
       },
-      "connections": ["outer-warrior"],
-      "placeholder": true,
-      "effects": []
+      "effects": [],
+      "connections": ["outer-warrior"]
     },
     {
       "id": "capstone-qi",
       "name": "Qi capstone placeholder",
       "kind": "vow",
       "region": "qi",
+      "placeholder": true,
       "position": {
         "x": 0,
         "y": -6
       },
-      "connections": ["outer-qi", "technique-annihilate"],
-      "placeholder": true,
-      "effects": []
+      "effects": [],
+      "connections": ["outer-qi", "technique-annihilate"]
     },
     {
       "id": "capstone-swiftblade",
       "name": "Windstep capstone placeholder",
       "kind": "vow",
       "region": "swiftblade",
+      "placeholder": true,
       "position": {
         "x": 6,
         "y": 6
       },
-      "connections": ["outer-swiftblade"],
-      "placeholder": true,
-      "effects": []
+      "effects": [],
+      "connections": ["outer-swiftblade"]
     },
     {
       "id": "bridge-iron-body",
       "name": "Iron-body bridge",
       "kind": "passive",
       "region": "iron-body",
+      "placeholder": true,
       "position": {
         "x": -3,
         "y": 0
       },
-      "connections": ["origin-warrior", "origin-qi"],
-      "placeholder": true,
-      "effects": []
+      "effects": [],
+      "connections": ["origin-warrior", "origin-qi", "technique-hiddenPower"]
     },
     {
       "id": "bridge-shadow-arts",
       "name": "Shadow-arts bridge",
       "kind": "passive",
       "region": "shadow-arts",
+      "placeholder": true,
       "position": {
         "x": 3,
         "y": 0
       },
-      "connections": ["origin-qi", "origin-swiftblade"],
-      "placeholder": true,
-      "effects": []
+      "effects": [],
+      "connections": ["origin-qi", "origin-swiftblade", "technique-bulletTime"]
     },
     {
       "id": "bridge-weapon-tempo",
       "name": "Weapon-tempo bridge",
       "kind": "passive",
       "region": "weapon-tempo",
+      "placeholder": true,
       "position": {
         "x": 0,
         "y": 4.5
       },
-      "connections": ["origin-swiftblade", "origin-warrior"],
-      "placeholder": true,
-      "effects": []
+      "effects": [],
+      "connections": [
+        "origin-swiftblade",
+        "origin-warrior",
+        "technique-momentum"
+      ]
     },
     {
       "id": "technique-avenger",
       "name": "Avenger",
-      "description": "Unlocks Avenger: deal 250% of your missing Life to one enemy.",
       "kind": "technique",
       "region": "warrior",
+      "description": "Unlocks Avenger: deal 250% of your missing Life to one enemy.",
       "position": {
         "x": -6,
         "y": 4
       },
-      "connections": ["outer-warrior", "avenger-third-use"],
       "effects": [
         {
           "type": "grantSkill",
           "skill": "avenger"
         }
-      ]
+      ],
+      "connections": ["outer-warrior", "avenger-third-use"]
     },
     {
       "id": "avenger-third-use",
       "name": "Avenger: Third Reckoning",
-      "description": "Avenger gains a third use per encounter.",
       "kind": "mastery",
       "region": "warrior",
+      "description": "Avenger gains a third use per encounter.",
       "position": {
         "x": -7.5,
         "y": 3
       },
-      "connections": ["technique-avenger"],
       "effects": [
         {
           "type": "skillModifier",
@@ -294,41 +298,37 @@
           "field": "uses",
           "amount": 1
         }
-      ]
+      ],
+      "connections": ["technique-avenger"]
     },
     {
       "id": "technique-cut-down",
       "name": "Cut Down",
-      "description": "Unlocks Cut Down: strike one enemy for 20% of its current Life.",
       "kind": "technique",
       "region": "warrior",
+      "description": "Unlocks Cut Down: strike one enemy for 20% of its current Life.",
       "position": {
         "x": -3,
         "y": 6
       },
-      "connections": [
-        "outer-warrior",
-        "cut-down-deeper",
-        "technique-execution"
-      ],
       "effects": [
         {
           "type": "grantSkill",
           "skill": "split"
         }
-      ]
+      ],
+      "connections": ["outer-warrior", "cut-down-deeper", "technique-execution"]
     },
     {
       "id": "cut-down-deeper",
       "name": "Cut Down: Deeper Cut",
-      "description": "Cut Down deals 25% of the target's current Life instead of 20%.",
       "kind": "mastery",
       "region": "warrior",
+      "description": "Cut Down deals 25% of the target's current Life instead of 20%.",
       "position": {
         "x": -2,
         "y": 7.5
       },
-      "connections": ["technique-cut-down"],
       "effects": [
         {
           "type": "skillModifier",
@@ -336,7 +336,8 @@
           "field": "percent",
           "amount": 5
         }
-      ]
+      ],
+      "connections": ["technique-cut-down"]
     },
     {
       "id": "technique-shuriken",
@@ -370,7 +371,7 @@
           "skill": "stab"
         }
       ],
-      "connections": ["origin-warrior"]
+      "connections": ["origin-warrior", "stab-ii"]
     },
     {
       "id": "technique-charge",
@@ -390,28 +391,11 @@
       "connections": ["origin-qi"]
     },
     {
-      "id": "technique-shadowBlend",
-      "name": "Lightfoot Steps",
-      "kind": "technique",
-      "region": "swiftblade",
-      "position": {
-        "x": 4,
-        "y": 1
-      },
-      "effects": [
-        {
-          "type": "grantSkill",
-          "skill": "shadowBlend"
-        }
-      ],
-      "connections": ["origin-swiftblade"]
-    },
-    {
       "id": "technique-doubleStrike",
       "name": "Double Strike",
-      "description": "Unlocks Double Strike. Strike one enemy twice.",
       "kind": "technique",
       "region": "warrior",
+      "description": "Unlocks Double Strike. Strike one enemy twice.",
       "position": {
         "x": -5,
         "y": 2.5
@@ -446,9 +430,9 @@
     {
       "id": "technique-verticalStrike",
       "name": "Vertical Strike",
-      "description": "Unlocks Vertical Strike. Strike one enemy. Its shield takes 12 extra damage.",
       "kind": "technique",
       "region": "warrior",
+      "description": "Unlocks Vertical Strike. Strike one enemy. Its shield takes 12 extra damage.",
       "position": {
         "x": -1.5,
         "y": 4
@@ -483,9 +467,9 @@
     {
       "id": "technique-innerStrength",
       "name": "Inner Strength",
-      "description": "Adds 5 base power to physical attacks.",
       "kind": "technique",
       "region": "warrior",
+      "description": "Adds 5 base power to physical attacks.",
       "position": {
         "x": -7.5,
         "y": 5.5
@@ -501,9 +485,9 @@
     {
       "id": "technique-execution",
       "name": "Execution",
-      "description": "Unlocks Execution. Four physical hits against a single enemy.",
       "kind": "technique",
       "region": "warrior",
+      "description": "Unlocks Execution. Four physical hits against a single enemy.",
       "position": {
         "x": -4.5,
         "y": 8
@@ -519,9 +503,9 @@
     {
       "id": "technique-energyShot",
       "name": "Qi Strike",
-      "description": "Unlocks Qi Strike. Qi damage, reduced by Qi Resistance.",
       "kind": "technique",
       "region": "qi",
+      "description": "Unlocks Qi Strike. Qi damage, reduced by Qi Resistance.",
       "position": {
         "x": -2,
         "y": -3.5
@@ -556,9 +540,9 @@
     {
       "id": "technique-energyField",
       "name": "Energy Field",
-      "description": "Adds 7 base power to Qi attacks.",
       "kind": "technique",
       "region": "qi",
+      "description": "Adds 7 base power to Qi attacks.",
       "position": {
         "x": 2,
         "y": -4
@@ -574,9 +558,9 @@
     {
       "id": "technique-manaBomb",
       "name": "Qi Burst",
-      "description": "Unlocks Qi Burst. Spend all remaining Qi to damage every enemy.",
       "kind": "technique",
       "region": "qi",
+      "description": "Unlocks Qi Burst. Spend all remaining Qi to damage every enemy.",
       "position": {
         "x": 3.5,
         "y": -4.5
@@ -592,9 +576,9 @@
     {
       "id": "technique-blastFire",
       "name": "Blast Fire",
-      "description": "Unlocks Blast Fire. Hit all enemies twice and Burn for two of their turns.",
       "kind": "technique",
       "region": "qi",
+      "description": "Unlocks Blast Fire. Hit all enemies twice and Burn for two of their turns.",
       "position": {
         "x": -2,
         "y": -5.5
@@ -629,9 +613,9 @@
     {
       "id": "technique-heal",
       "name": "Heal",
-      "description": "Unlocks Heal. Restores 25% of your maximum Life.",
       "kind": "technique",
       "region": "qi",
+      "description": "Unlocks Heal. Restores 25% of your maximum Life.",
       "position": {
         "x": 2,
         "y": -5.5
@@ -666,9 +650,9 @@
     {
       "id": "technique-annihilate",
       "name": "Annihilate",
-      "description": "Unlocks Annihilate. Three qi hits against a single enemy.",
       "kind": "technique",
       "region": "qi",
+      "description": "Unlocks Annihilate. Three qi hits against a single enemy.",
       "position": {
         "x": -1,
         "y": -7.5
@@ -679,14 +663,14 @@
           "skill": "annihilate"
         }
       ],
-      "connections": ["technique-blastFire", "capstone-qi"]
+      "connections": ["technique-blastFire", "capstone-qi", "technique-seaOfQi"]
     },
     {
       "id": "technique-speedStrike",
       "name": "Speed Strike",
-      "description": "Unlocks Speed Strike. Damage scales with Speed instead of Strength.",
       "kind": "technique",
       "region": "swiftblade",
+      "description": "Unlocks Speed Strike. Damage scales with Speed instead of Strength.",
       "position": {
         "x": 5,
         "y": 2.5
@@ -721,9 +705,9 @@
     {
       "id": "technique-shadowStrike",
       "name": "Shadow Strike",
-      "description": "Unlocks Shadow Strike. Damage and Weaken: target deals 25% less damage for three turns.",
       "kind": "technique",
       "region": "swiftblade",
+      "description": "Unlocks Shadow Strike. Damage and Weaken: target deals 25% less damage for three turns.",
       "position": {
         "x": 6.5,
         "y": 4
@@ -758,9 +742,9 @@
     {
       "id": "technique-shadowReplicate",
       "name": "Shadow Replicate",
-      "description": "Unlocks Shadow Replicate. Summon a shadow ally. It joins the fight next round, and enemies can attack it.",
       "kind": "technique",
       "region": "swiftblade",
+      "description": "Unlocks Shadow Replicate. Summon a shadow ally. It joins the fight next round, and enemies can attack it.",
       "position": {
         "x": 4.5,
         "y": 7
@@ -774,11 +758,11 @@
       "connections": ["outer-swiftblade"]
     },
     {
-      "id": "technique-focus",
-      "name": "Focus",
-      "description": "Unlocks Focus. Your next attack is a guaranteed critical hit.",
+      "id": "technique-hiddenKnife",
+      "name": "Hidden Knife",
       "kind": "technique",
       "region": "swiftblade",
+      "description": "Unlocks Focus. Your next attack is a guaranteed critical hit.",
       "position": {
         "x": 3,
         "y": 6
@@ -786,10 +770,169 @@
       "effects": [
         {
           "type": "grantSkill",
-          "skill": "focus"
+          "skill": "hiddenKnife"
+        }
+      ],
+      "connections": ["outer-swiftblade", "hiddenKnife-ii"]
+    },
+    {
+      "id": "hiddenKnife-ii",
+      "name": "Hidden Knife: Empty Sleeve",
+      "kind": "mastery",
+      "region": "swiftblade",
+      "position": {
+        "x": 2,
+        "y": 7.5
+      },
+      "effects": [
+        {
+          "type": "skillModifier",
+          "skill": "hiddenKnife",
+          "field": "cost",
+          "amount": -15
+        }
+      ],
+      "connections": ["technique-hiddenKnife"]
+    },
+    {
+      "id": "technique-lethality",
+      "name": "Lethality",
+      "kind": "technique",
+      "region": "swiftblade",
+      "position": {
+        "x": 7.5,
+        "y": 6
+      },
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "lethality"
         }
       ],
       "connections": ["outer-swiftblade"]
+    },
+    {
+      "id": "technique-bulletTime",
+      "name": "Bullet Time",
+      "kind": "technique",
+      "region": "shadow-arts",
+      "position": {
+        "x": 4.5,
+        "y": -1.5
+      },
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "bulletTime"
+        }
+      ],
+      "connections": ["bridge-shadow-arts", "bulletTime-ii"]
+    },
+    {
+      "id": "bulletTime-ii",
+      "name": "Bullet Time: Stilled Breath",
+      "kind": "mastery",
+      "region": "shadow-arts",
+      "position": {
+        "x": 6,
+        "y": -2
+      },
+      "effects": [
+        {
+          "type": "skillModifier",
+          "skill": "bulletTime",
+          "field": "cost",
+          "amount": -40
+        }
+      ],
+      "connections": ["technique-bulletTime"]
+    },
+    {
+      "id": "technique-hiddenPower",
+      "name": "Hidden Power",
+      "kind": "technique",
+      "region": "iron-body",
+      "position": {
+        "x": -4.5,
+        "y": -1.5
+      },
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "hiddenPower"
+        }
+      ],
+      "connections": ["bridge-iron-body"]
+    },
+    {
+      "id": "stab-ii",
+      "name": "Stab: Deep Thrust",
+      "kind": "mastery",
+      "region": "warrior",
+      "position": {
+        "x": -6.5,
+        "y": 0
+      },
+      "effects": [
+        {
+          "type": "skillModifier",
+          "skill": "stab",
+          "field": "percent",
+          "amount": 30
+        }
+      ],
+      "connections": ["technique-stab"]
+    },
+    {
+      "id": "technique-stoneSkin",
+      "name": "Stone Skin",
+      "kind": "technique",
+      "region": "warrior",
+      "position": {
+        "x": -4.5,
+        "y": 6.5
+      },
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "stoneSkin"
+        }
+      ],
+      "connections": ["outer-warrior"]
+    },
+    {
+      "id": "technique-momentum",
+      "name": "Momentum",
+      "kind": "technique",
+      "region": "weapon-tempo",
+      "position": {
+        "x": 0.5,
+        "y": 6.5
+      },
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "momentum"
+        }
+      ],
+      "connections": ["bridge-weapon-tempo"]
+    },
+    {
+      "id": "technique-seaOfQi",
+      "name": "Sea of Qi",
+      "kind": "technique",
+      "region": "qi",
+      "position": {
+        "x": 0.5,
+        "y": -9
+      },
+      "effects": [
+        {
+          "type": "grantSkill",
+          "skill": "seaOfQi"
+        }
+      ],
+      "connections": ["technique-annihilate"]
     }
   ]
 }

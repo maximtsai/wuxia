@@ -7,7 +7,7 @@ import type { Player, Session } from './types';
 export type { Player, Session, Battle, Bottle } from './types';
 export { ENTRY_ENERGY, WOUNDED_PACE };
 
-export { criticalChance } from './combat/state';
+export { criticalChance, critMultiplier } from './combat/state';
 export {
   copyPlayer,
   entryReason,
@@ -45,10 +45,10 @@ export { walkSpeed, move } from './movement';
 export function newSession(): Session {
   const p: Player = {
     life: 75,
-    mana: 75,
+    mana: 30,
     energy: 50,
     maxLife: 75,
-    maxMana: 75,
+    maxMana: 30,
     maxEnergy: 50,
     classId: null,
     level: 1,
