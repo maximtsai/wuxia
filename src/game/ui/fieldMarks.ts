@@ -52,6 +52,7 @@ export function intentBadge(
   // a status or bites a shield carries that as its rider.
   const icon = intent.kind === 'buff' && buff ? buff : intentIcons[intent.kind];
   const effect =
+    (intent.redirected ? 'parry' : undefined) ??
     intent.status ??
     intent.selfStatus ??
     (intent.shieldBreak ? 'shield' : undefined) ??
@@ -92,11 +93,24 @@ const statusMarks = (fighter: { statuses: Fighter['statuses'] }): FieldMark[] =>
     }));
 
 /** Shield, Qi (for enemies that spend it), statuses and buff stacks. */
-export function enemyMarks(e: Fighter): FieldMark[] {
+export function enemyMarks(
+  e: Fighter,
+  borrowedForceTarget?: string,
+): FieldMark[] {
   const type = e.type ? (enemyTypes[e.type] as EnemyType) : undefined,
     spendsQi =
       !type || Object.values(type.moves).some((m) => (m.cost ?? 0) > 0);
   return [
+    ...(e.id === borrowedForceTarget
+      ? [
+          {
+            icon: 'parry' as const,
+            value: '',
+            name: 'Borrowed Force',
+            effect: 'Receives the next attack aimed at you.',
+          },
+        ]
+      : []),
     ...(e.shield > 0
       ? [
           {

@@ -51,7 +51,7 @@ breaker for the current language.
 New player-facing text goes into `src/text/en.js` with an id, and the code
 calls `t`. Build sentences from whole catalog entries with placeholders, not
 from fragments joined in code: other languages order words differently.
-Follow `docs/writing-style.md` and rule 11 of `gamedesign.md`.
+Follow `docs/writing-style.md`.
 
 ## Still English in place
 

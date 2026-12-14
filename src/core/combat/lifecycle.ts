@@ -207,6 +207,7 @@ export function returnToRoom(s: Session) {
   b.statuses = [];
   b.ward = b.playerShield = b.cleansed = b.extraTurns = 0;
   b.vicious = false;
+  delete b.borrowedForceTarget;
   b.shadow = null;
   b.usesSpent = {};
   b.cooldowns = {};

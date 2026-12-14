@@ -288,6 +288,7 @@ export function bindSceneInput(ctx: SceneInputContext) {
         b &&
         !b.disabled &&
         (b.getAttribute('aria-disabled') !== 'true' ||
+          b.dataset.command === 'use' ||
           b.dataset.command === 'buy-item' ||
           b.dataset.command === 'watch-supper')
       )

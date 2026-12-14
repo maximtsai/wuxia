@@ -114,6 +114,8 @@ export interface Intent {
   hits?: number;
   /** Extra shield-only damage against the player's shield. */
   shieldBreak?: number;
+  /** The attack was turned away from the player by Borrowed Force. */
+  redirected?: boolean;
   /** A status the mover puts on itself (taking aim leaves it Vulnerable). */
   selfStatus?: 'vulnerable' | 'veiled' | 'parry';
   /** A parry's riposte damage. */
@@ -154,6 +156,8 @@ export interface Battle {
   extraTurns: number;
   quickDraughtUsed: boolean;
   playerShield: number;
+  /** The foe marked to receive the next attack aimed at the player. */
+  borrowedForceTarget?: string;
   statuses: Status[];
   intents: Record<string, Intent>;
   selectedTarget: string | null;

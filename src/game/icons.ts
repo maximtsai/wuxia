@@ -240,6 +240,8 @@ export const skillIcons: Record<SkillId, IconKind> = {
   lethality: 'damage-up',
   bulletTime: 'fast',
   hiddenPower: 'cleave',
+  borrowedForce: 'parry',
+  burningMeridian: 'burn',
   stoneSkin: 'defense-up',
   momentum: 'wind',
   seaOfQi: 'qi',

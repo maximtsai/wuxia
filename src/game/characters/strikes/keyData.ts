@@ -88,7 +88,7 @@ export type StrikeData = {
 export type KeyData = Delta & { at: number; ease?: string };
 
 /** A pose from `motions.json` as offsets from the ready stance. */
-function pose({ near, far, ...body }: PoseData): Delta {
+export function pose({ near, far, ...body }: PoseData): Delta {
   const lean = body.lean ?? 0;
   const delta: Delta = {
     ...body,

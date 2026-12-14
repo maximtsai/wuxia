@@ -2,7 +2,7 @@
 
 Phases 0–3 are playable with simple, replaceable visuals. See [the TDD](tdd.md),
 [implemented rules](docs/technical-design.md), and [remaining work](docs/backlog.md).
-Recent design principles are summarized in [Game design](gamedesign.md).
+Design principles are in [Game design](GAMEDESIGN_README_LITE.md).
 
 Player-facing copy preferences are tracked in [Writing style](docs/writing-style.md).
 

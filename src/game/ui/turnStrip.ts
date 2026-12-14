@@ -86,7 +86,7 @@ export function turnStrip(
       const portrait = look
         ? enemyPortrait(look)
         : sprite(`portrait-${skin}`, 'turn-portrait');
-      return `<li class="turn-strip-slot" data-actor="${id}" ${index === 0 ? 'aria-current="step"' : ''} title="${escapeText(name)}">${portrait}<span>${escapeText(name)}</span></li>`;
+      return `<li class="turn-strip-slot" data-actor="${id}" ${index === 0 ? 'aria-current="step"' : ''}>${portrait}<span>${escapeText(name)}</span></li>`;
     })
     .join('')}</ol>`;
 }

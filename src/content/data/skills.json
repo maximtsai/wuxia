@@ -165,7 +165,7 @@
     "kind": "support",
     "target": "self",
     "hits": 0,
-    "power": 40,
+    "power": 25,
     "effect": "charge",
     "description": "Gathers Qi, past your usual amount.",
     "cooldown": 2
@@ -178,9 +178,9 @@
     "kind": "support",
     "target": "self",
     "hits": 0,
-    "power": 25,
+    "power": 50,
     "effect": "heal",
-    "description": "Restores 25% of your maximum Life."
+    "description": "Closes your wounds with Qi."
   },
   "shadowReplicate": {
     "name": "Shadow Replicate",
@@ -304,5 +304,32 @@
     "hits": 0,
     "power": 3,
     "description": "In a fight you can gather Qi up to three times your usual amount."
+  },
+  "borrowedForce": {
+    "name": "Borrowed Force",
+    "icon": "22",
+    "cost": 25,
+    "level": 5,
+    "kind": "support",
+    "target": "single",
+    "hits": 0,
+    "power": 0,
+    "effect": "borrowedForce",
+    "uses": 1,
+    "description": "Turn the next attack aimed at you against the enemy you choose."
+  },
+  "burningMeridian": {
+    "name": "Burning Meridian",
+    "icon": "23",
+    "cost": 0,
+    "lifeCost": 25,
+    "level": 5,
+    "kind": "support",
+    "target": "self",
+    "hits": 0,
+    "power": 70,
+    "effect": "burningMeridian",
+    "uses": 1,
+    "description": "Spend Life to recover a fixed amount of Qi."
   }
 }

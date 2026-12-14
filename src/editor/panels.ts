@@ -289,7 +289,8 @@ export function mountPanels(
           ${field('Qi cost', num('cost'))}
           ${field('Level', num('level'))}
           ${field('Hits', num('hits'))}
-          ${field(skill.effect === 'heal' ? 'Max Life restored (%)' : skill.effect === 'manaBomb' ? 'Spent Qi to damage (%)' : 'Power', num('power'))}
+          ${field(skill.effect === 'heal' ? 'Life restored' : skill.effect === 'charge' ? 'Qi restored (%)' : skill.effect === 'burningMeridian' ? 'Qi restored' : skill.effect === 'manaBomb' ? 'Spent Qi to damage (%)' : 'Power', num('power'))}
+          ${skill.effect === 'burningMeridian' ? field('Life cost', `<input ${data('lifeCost')} type="number" min="1" step="1" value="${skill.lifeCost ?? ''}">`) : ''}
           ${field('Uses per fight', `<input ${data('uses')} type="number" min="1" step="1" value="${skill.uses ?? ''}" placeholder="unlimited">`)}
           ${field('Cooldown', `<input ${data('cooldown')} type="number" min="1" step="1" value="${skill.cooldown ?? ''}" placeholder="none">`)}
           ${field('Percent', `<input ${data('percent')} type="number" min="0" step="1" value="${skill.percent ?? ''}" placeholder="none">`)}
@@ -516,6 +517,11 @@ export function mountPanels(
               else if (n === null || n < 0)
                 return 'Life percent must be a number of at least 0';
               else skill.percent = n;
+            } else if (skillField === 'lifeCost') {
+              const n = parseNumber(control);
+              if (n === null || !Number.isInteger(n) || n < 1)
+                return 'Life cost must be a whole number of at least 1';
+              skill.lifeCost = n;
             } else if (skillField === 'cooldown') {
               const n = parseNumber(control);
               if (!control.value.trim()) delete skill.cooldown;

@@ -103,6 +103,34 @@ export class Feedback {
     );
   }
   /**
+   * A refused press: the control shakes and a few words saying why rise off
+   * it, where the player is already looking.
+   */
+  refuse(target: HTMLElement | null, reason: string) {
+    if (!target) return;
+    this.shake(target);
+    this.layer.querySelector('.fx-refusal')?.remove();
+    const r = target.getBoundingClientRect();
+    const el = this.add('fx-token fx-refusal', null);
+    el.textContent = reason;
+    el.style.setProperty('--fx', TONE.deny);
+    Object.assign(el.style, {
+      left: `${r.left + r.width / 2}px`,
+      top: `${r.top - 12}px`,
+    });
+    el.animate(
+      reduced()
+        ? [{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }]
+        : [
+            { opacity: 0, transform: 'translate(-50%, -30%)' },
+            { opacity: 1, transform: 'translate(-50%, -50%)', offset: 0.12 },
+            { opacity: 1, transform: 'translate(-50%, -70%)', offset: 0.75 },
+            { opacity: 0, transform: 'translate(-50%, -110%)' },
+          ],
+      { duration: 1100, easing: 'ease-out' },
+    ).onfinish = () => el.remove();
+  }
+  /**
    * A small token (an icon and a number) that rises off a counter, or sinks
    * from it for a loss.
    */
@@ -282,7 +310,7 @@ export class Feedback {
   }
   /**
    * A boss's entrance: its name on a dark band across the field, held long
-   * enough to read before anyone moves (rule 17 of gamedesign.md).
+   * enough to read before anyone moves (section 16 of GAMEDESIGN_README_LITE.md).
    */
   bossBanner(stage: Element | null, label: string, name: string) {
     if (!stage) return;

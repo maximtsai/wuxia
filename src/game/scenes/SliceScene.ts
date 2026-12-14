@@ -33,6 +33,7 @@ import { language } from '../../text';
 import { CharacterStage } from '../characters/CharacterStage';
 import { reducedMotion } from '../characters/HumanoidRig';
 import { classSelection } from '../classSelection';
+import { TitleMark } from '../ui/titleMark';
 import { GamepadInput } from '../gamepad';
 import { itemIcon } from '../icons';
 import { Music } from '../music';
@@ -103,6 +104,10 @@ export class SliceScene extends Phaser.Scene {
 
   private graphics!: Phaser.GameObjects.Graphics;
   private labels: CanvasDecoration[] = [];
+  private titleMark = new TitleMark({
+    brush: (seconds, weight) => this.audio.brush(seconds, weight),
+    stamp: () => this.audio.stamp(),
+  });
   private titleObjects: (Phaser.GameObjects.Image | Phaser.GameObjects.Text)[] =
     [];
   private hoverLabel!: Phaser.GameObjects.Text;
@@ -318,6 +323,7 @@ export class SliceScene extends Phaser.Scene {
       this.fx.destroy();
       this.settings.destroy();
       this.hints.destroy();
+      this.titleMark.destroy();
       this.exitOverlay.remove();
       this.hoverLabel.destroy();
       for (const l of this.labels) l.destroy();
@@ -595,6 +601,7 @@ export class SliceScene extends Phaser.Scene {
       stageBox: this.panel.parentElement!,
       queueEffect: (effect) => this.feedback.queue(effect),
       markHandledSound: () => this.feedback.markHandledSound(),
+      play: (name) => this.play(name),
       clearMenus: () => {
         this.state.menu = null;
         this.state.interacting = null;
@@ -817,6 +824,7 @@ export class SliceScene extends Phaser.Scene {
         !wasSelecting,
       );
     else if (!b) {
+      this.titleMark.stop();
       this.panel.innerHTML =
         overworldHud(this.overworldView()) +
         (this.gift
@@ -839,6 +847,8 @@ export class SliceScene extends Phaser.Scene {
         activeAction: this.characters.activeAction(),
         touchHint: this.detail.touchHint,
       });
+
+    if (selecting) this.titleMark.mount(this.panel, !wasSelecting);
 
     const ready = this.combatReady;
     if (ready && !this.dockReady && !reducedMotion())

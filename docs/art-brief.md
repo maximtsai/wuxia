@@ -39,7 +39,7 @@ with identical framing. Complete only the room or batch requested by the user.
    Armoury, plus the Provision Hall counter-perspective correction. Show each
    before/after in the running game. Keep original files available for reverting.
 2. **Only edit these:** image files under `public/images/rooms/`, the table in
-   `src/content/roomArt.ts`, and the prompt log `docs/room-art-prompts.md`. Do not
+   `src/content/roomArt.ts`, and the prompt log `docs/prompts/room-art-prompts.md`. Do not
    change `SliceScene.ts`, `world.ts`, or any other code. If a room seems to need
    a code change or a moved object, stop and say so instead.
 3. **Never draw characters, text, UI, arrows or labels** into an image. The game
@@ -47,8 +47,8 @@ with identical framing. Complete only the room or batch requested by the user.
 4. **Keep `public/` to files the game loads.** Screenshots, previews and rejected
    attempts go in `references/`, never under `public/`: everything in `public/`
    ships to players.
-5. **Record every final prompt** in `docs/room-art-prompts.md`, in the same format
-   as `docs/market-art-prompts.md` (one heading per file, the full prompt below).
+5. **Record every final prompt** in `docs/prompts/room-art-prompts.md`, in the same format
+   as `docs/prompts/market-art-prompts.md` (one heading per file, the full prompt below).
 
 ## Style block
 
@@ -200,7 +200,7 @@ Until a room object has a prop, the game marks it with a plain gold ring. Settin
 - [ ] Props have real transparency and no stray halo or shadow.
 - [ ] Background under about 1.3 MB; each prop under about 1 MB.
 - [ ] `tests/unit/roomArt.test.ts` passes and the room looks right in the game.
-- [ ] Prompts recorded in `docs/room-art-prompts.md`.
+- [ ] Prompts recorded in `docs/prompts/room-art-prompts.md`.
 
 ## Rooms
 

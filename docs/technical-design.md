@@ -606,7 +606,7 @@ does. Nearby services have an
 accessible E/tap prompt; existing interaction cards and shop panels remain.
 Phones place controls below the room to keep text and touch targets readable.
 
-Art generation prompts are recorded in `docs/market-art-prompts.md`; the approved
+Art generation prompts are recorded in `docs/prompts/market-art-prompts.md`; the approved
 concept is saved at `references/market-ui-concept.png`.
 
 Reusable room dressing uses `RoomProp.shared` to resolve files from

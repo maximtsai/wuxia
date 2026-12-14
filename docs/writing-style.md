@@ -46,7 +46,7 @@ New text goes into the text catalog (`src/text/en.js`) and code reads it with
 ## Descriptions and numbers
 
 Outside combat, describe in words, not numbers: what a thing is for and how the
-player can affect it (rule 11 of `gamedesign.md`). In combat, where exact
+player can affect it. In combat, where exact
 mechanics decide a choice, the rest of this section applies.
 
 Explain the practical benefit alongside the rules that affect the decision.

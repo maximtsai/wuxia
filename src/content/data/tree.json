@@ -158,7 +158,8 @@
         "origin-qi",
         "capstone-qi",
         "technique-blastFire",
-        "technique-heal"
+        "technique-heal",
+        "technique-burningMeridian"
       ]
     },
     {
@@ -178,7 +179,8 @@
         "technique-shadowStrike",
         "technique-shadowReplicate",
         "technique-hiddenKnife",
-        "technique-lethality"
+        "technique-lethality",
+        "technique-borrowedForce"
       ]
     },
     {
@@ -388,7 +390,26 @@
           "skill": "charge"
         }
       ],
-      "connections": ["origin-qi"]
+      "connections": ["origin-qi", "charge-ii"]
+    },
+    {
+      "id": "charge-ii",
+      "name": "Gather Qi: Deep Breath",
+      "kind": "mastery",
+      "region": "qi",
+      "position": {
+        "x": 3,
+        "y": -2.5
+      },
+      "effects": [
+        {
+          "type": "skillModifier",
+          "skill": "charge",
+          "field": "power",
+          "amount": 10
+        }
+      ],
+      "connections": ["technique-charge"]
     },
     {
       "id": "technique-doubleStrike",
@@ -615,7 +636,7 @@
       "name": "Heal",
       "kind": "technique",
       "region": "qi",
-      "description": "Unlocks Heal. Restores 25% of your maximum Life.",
+      "description": "Unlocks Heal. Restores 50 Life.",
       "position": {
         "x": 2,
         "y": -5.5
@@ -642,7 +663,7 @@
           "type": "skillModifier",
           "skill": "heal",
           "field": "power",
-          "amount": 12
+          "amount": 25
         }
       ],
       "connections": ["technique-heal"]
@@ -916,6 +937,24 @@
         }
       ],
       "connections": ["bridge-weapon-tempo"]
+    },
+    {
+      "id": "technique-borrowedForce",
+      "name": "Borrowed Force",
+      "kind": "technique",
+      "region": "swiftblade",
+      "position": { "x": 6, "y": 5 },
+      "effects": [{ "type": "grantSkill", "skill": "borrowedForce" }],
+      "connections": ["outer-swiftblade"]
+    },
+    {
+      "id": "technique-burningMeridian",
+      "name": "Burning Meridian",
+      "kind": "technique",
+      "region": "qi",
+      "position": { "x": -1, "y": -4.5 },
+      "effects": [{ "type": "grantSkill", "skill": "burningMeridian" }],
+      "connections": ["outer-qi"]
     },
     {
       "id": "technique-seaOfQi",

@@ -70,6 +70,8 @@ export function finishTurn(s: Session) {
   answerParries(s);
   // Acceleration: the player goes again, with nothing ticking in between.
   if (b.actor === 'player' && b.extraTurns > 0) {
+    if (b.borrowedForceTarget && !alive(s, b.borrowedForceTarget))
+      delete b.borrowedForceTarget;
     b.extraTurns--;
     b.token++;
     if (settlement(s)) return;
@@ -117,6 +119,8 @@ export function finishTurn(s: Session) {
     targetFighter.statuses = list.filter((v) => v.turns > 0);
     tickBuffs(s, targetFighter);
   }
+  if (b.borrowedForceTarget && !alive(s, b.borrowedForceTarget))
+    delete b.borrowedForceTarget;
   b.token++;
   if (settlement(s)) return;
   const training = definition(s).training;

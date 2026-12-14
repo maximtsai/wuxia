@@ -96,6 +96,62 @@
         }
       }
     },
+    "speedStrike": {
+      "note": "Lean into the run at home, flash through the target and hold the extended thrust until the jump back.",
+      "timing": {
+        "wind": 0.96,
+        "snap": 0.06,
+        "stop": 0.65,
+        "follow": 0.08,
+        "interval": 0.6,
+        "recover": 0.84
+      },
+      "wind": {
+        "x": 16,
+        "y": 18,
+        "lean": 51,
+        "spine": 6,
+        "head": -34,
+        "twist": -19,
+        "fNX": 4,
+        "fFX": -28,
+        "fFY": -18,
+        "toeF": 38,
+        "near": [65, 89, 163],
+        "far": [49, 69]
+      },
+      "hit": {
+        "x": 14,
+        "y": 36,
+        "lean": 39,
+        "spine": 6,
+        "head": -32,
+        "twist": 14,
+        "fNX": 46,
+        "fFX": -55,
+        "fFY": -13,
+        "toeF": 36,
+        "near": [-110, -116, -114],
+        "far": [62, 88],
+        "stretch": 0.12,
+        "slash": 1,
+        "cloth": -12
+      },
+      "follow": {
+        "x": 17,
+        "y": 28,
+        "lean": 42,
+        "spine": 7,
+        "head": -25,
+        "twist": 12,
+        "fNX": 37,
+        "fFX": -47,
+        "fFY": -10,
+        "toeF": 28,
+        "near": [-81, -119, -111],
+        "far": [51, 73]
+      }
+    },
     "thrust": {
       "note": "Later thrusts draw back without giving up the ground already taken (laterWind).",
       "timing": {

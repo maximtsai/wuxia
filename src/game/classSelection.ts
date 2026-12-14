@@ -1,5 +1,4 @@
 import { classes, type ClassId } from '../content/phase2';
-import { sprite } from './ui/atlas';
 import { theme } from '../content/catalog';
 const portraits: Record<
   ClassId,
@@ -80,7 +79,7 @@ export function classSelection(
   enter = false,
 ) {
   const art = selected ? portraits[selected] : null;
-  return `<div class="class-screen${enter ? ' entering' : ''}"><div class="class-heading"><div class="game-brand">${sprite('title-emblem')}<div><p>${theme.title}</p><h1>Choose your path</h1></div></div>${continueButtons(saves)}</div><div class="class-columns" role="group" aria-label="Choose a class">${(
+  return `<div class="class-screen${enter ? ' entering' : ''}"><div class="class-heading"><div class="game-brand"><span class="brand-mark" aria-hidden="true"></span><div><p>${theme.title}</p><h1>Choose your path</h1></div></div>${continueButtons(saves)}</div><div class="class-columns" role="group" aria-label="Choose a class">${(
     ['warrior', 'caster', 'shadow', 'balanced'] as ClassId[]
   )
     .map((id) => {
@@ -89,7 +88,7 @@ export function classSelection(
     })
     .join(
       '',
-    )}</div><div class="class-decision"><p id="class-description" class="desc-in" aria-live="polite">${art ? art.description : 'Pick a class. All four share one skill tree.'}</p><button class="class-begin" data-command="class" data-value="${selected ?? ''}" ${selected ? '' : 'disabled'}>Begin journey</button></div><p id="notice" role="status">${notice}</p></div>`;
+    )}</div><div class="class-decision"><p id="class-description" class="desc-in" aria-live="polite">${art ? art.description : ''}</p><button class="class-begin" data-command="class" data-value="${selected ?? ''}" ${selected ? '' : 'disabled'}>Begin journey</button></div><p id="notice" role="status">${notice}</p></div>`;
 }
 
 /**

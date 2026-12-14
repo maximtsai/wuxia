@@ -175,6 +175,10 @@ export function applyKeys(
   const keys = isStrike(motion)
     ? strikeKeys(motion, hits)
     : scaledFractionKeys[motion];
+  applyPoseKeys(p, keys, time);
+}
+
+export function applyPoseKeys(p: PoseLike, keys: readonly Key[], time: number) {
   let i = 0;
   while (i < keys.length - 2 && time >= keys[i + 1][0]) i++;
   const [t0, a] = keys[i],

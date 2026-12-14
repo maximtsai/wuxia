@@ -173,7 +173,7 @@ export const encounters: Record<string, EncounterDefinition> = {
     training: { cost: 10, xp: 20 },
   },
 };
-export const EXPECTED_ACTIVE_SKILLS = 21;
+export const EXPECTED_ACTIVE_SKILLS = 23;
 export const EXPECTED_PASSIVE_SKILLS = 4;
 
 export function validateContent() {

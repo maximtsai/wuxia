@@ -200,6 +200,25 @@ steps. The workshop plays gaits in place at `IN_PLACE_CADENCE`. Transitions
 blend briefly; reduced motion holds a still mid-stride contact or standing pose
 and suppresses accessory/effect motion.
 
+## Combat timing
+
+For every combat animation, pick the pose the eye should remember. Get there
+quickly, ease almost to a stop, then snap out of it. Keep a little motion in
+the pose so the fighter still feels alive. Reserve a true freeze for impact.
+Shorten the transitions to pay for the longer anticipation. Check the rhythm
+at battle size and at both combat speeds before adding effects.
+
+Borrowed Force uses the same rhythm for three different movements.
+
+- Each projectile flows through the catch into a 160 ms windup. The elbow
+  straightens briefly at the peak, then bends again as the hand accelerates
+  forward. Slow motion ends at release. The shot returns at 1.5× speed.
+- To redirect a melee combo into another enemy, catch the runner once and
+  linger for 160 ms as their weight shifts. Snap through the push and let
+  the whole combo land at its usual speed.
+- When reflecting a combo back at the attacker, brush aside the early blows
+  quickly. Spend 120 ms gathering for the final palm strike.
+
 `CharacterStage.ts` consumes combat events without changing combat or saves.
 The renderer handles player, service NPC, enemies, and shadow ally. Each
 `action-used` event arrives in the same batch as its `damage` and

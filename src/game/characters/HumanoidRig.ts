@@ -24,6 +24,13 @@ import {
 } from './outfitMotion';
 import { blendPose } from './poses/blend';
 import {
+  CATCH,
+  TURN,
+  SHOT_REACH,
+  SHOT_RELEASE,
+  shotTurn,
+} from './poses/borrowedForce';
+import {
   applyStance,
   stanceShare,
   swordCock,
@@ -46,6 +53,7 @@ import {
 import {
   drawArmMultiples,
   drawBodyMultiples,
+  drawCarriedShot,
   drawPostRimEffects,
   drawShots,
   drawWeaponSmear,
@@ -53,6 +61,8 @@ import {
   SMEAR_MIN,
   SMEAR_SECONDS,
   SMEAR_STEPS,
+  type CarriedShot,
+  type ShotReturn,
 } from './rig/combatFx';
 import { ClothSim, DustEmitter } from './rig/dustAndCloth';
 import {
@@ -122,6 +132,7 @@ import {
   impactTimes,
   isStrike,
   melee,
+  strikeTiming,
   travelWindow,
 } from './strikes/timing';
 
@@ -218,13 +229,21 @@ type Travel = {
   start: number;
   end: number;
   from?: Point;
+  launched?: boolean;
 };
-type Segment = {
+export type Segment = {
   motion: Motion;
   hits?: number;
   travel?: Travel;
   ranges?: number[];
   duration?: number;
+  /** Temporary stage direction, e.g. when made to attack one's own side. */
+  facing?: number;
+  /** Glancing reactions which must not interrupt a continuing attack. */
+  recoils?: number[];
+  shotReturn?: ShotReturn;
+  carriedShot?: CarriedShot;
+  guiding?: HumanoidRig;
 };
 
 /** Procedural stick skeleton. The public interface is shared by combat and travel. */
@@ -233,6 +252,8 @@ export class HumanoidRig {
   private shade: Phaser.GameObjects.Ellipse;
   private rim: Phaser.GameObjects.Graphics;
   private ink: Phaser.GameObjects.Graphics;
+  private speedShade?: Phaser.GameObjects.Rectangle;
+  private speedEchoes: Phaser.GameObjects.Graphics[] = [];
   private pen: InkPen;
   private shieldSprite?: ShieldSprite;
   private outline: { shown: number; wanted: number } | null = null;
@@ -240,6 +261,11 @@ export class HumanoidRig {
   private hits = 1;
   private travel: Travel | undefined;
   private ranges: number[] = [];
+  private shotReturn?: ShotReturn;
+  private carriedShot?: CarriedShot;
+  private guiding?: HumanoidRig;
+  private recoils?: number[];
+  private flinch = Infinity;
   private span: number | undefined;
   private queue: Segment[] = [];
   private armed = false;
@@ -252,6 +278,7 @@ export class HumanoidRig {
   private alert = false;
   private aiming = false;
   private parrying = false;
+  private receiving = false;
   private smoke = false;
   private points?: {
     hips: Point;
@@ -263,9 +290,11 @@ export class HumanoidRig {
   };
   private running = false;
   private limping = false;
-  private pending: { delay: number; run: () => void }[] = [];
+  private pending: { delay: number; run: () => void; recovery?: number }[] = [];
   private origin: ClassId = 'balanced';
   private facing = 1;
+  private stageFacing = 1;
+  private segmentFacing?: number;
   private turn = { from: 1, age: Infinity };
   private placed = false;
   private back = false;
@@ -377,6 +406,9 @@ export class HumanoidRig {
   setParrying(on: boolean) {
     this.parrying = on;
   }
+  setReceiving(on: boolean) {
+    this.receiving = on;
+  }
   setLimp(on: boolean) {
     this.limping = on;
   }
@@ -462,7 +494,26 @@ export class HumanoidRig {
     };
   }
 
+  get accent() {
+    return this.look?.accent ?? characterSkins[this.origin].accent;
+  }
+
+  /** Sample the exact catch or release, even between rendered frames. */
+  handPosition(motion: Motion, time: number): Point {
+    const { hand } = reachOf(
+      samplePose(motion, time, this.origin),
+      shotTurn(motion, time),
+    );
+    return {
+      x: this.root.x + hand.x * this.root.scaleX * this.ink.scaleX,
+      y: this.root.y + hand.y * this.root.scaleY,
+    };
+  }
+
   leaveCombat() {
+    this.clearSpeedStrike();
+    this.guiding = undefined;
+    this.carriedShot = undefined;
     this.pending.length = 0;
     this.queue.length = 0;
     this.dust.clear();
@@ -471,6 +522,8 @@ export class HumanoidRig {
     this.lift = 0;
     this.dead = false;
     this.alert = false;
+    this.receiving = false;
+    this.segmentFacing = undefined;
     this.motion = 'idle';
     this.armed = false;
     this.blend('idle');
@@ -491,6 +544,12 @@ export class HumanoidRig {
     this.base = { x, y, depth: 10 + y / 1000 };
     this.root.setScale(scale);
     this.applyRoot();
+    this.stageFacing = facing;
+    this.face(this.segmentFacing ?? facing);
+    this.back = back;
+  }
+
+  private face(facing: number) {
     if (facing !== this.facing && this.placed) {
       const u = Math.min(1, this.turn.age / TURN_TIME);
       this.turn = {
@@ -500,7 +559,6 @@ export class HumanoidRig {
     } else if (!this.placed) this.ink.setScale(facing, 1);
     this.placed = true;
     this.facing = facing;
-    this.back = back;
   }
 
   locomotion(walking: boolean, distance?: number) {
@@ -528,6 +586,23 @@ export class HumanoidRig {
 
   hold(motion: Motion) {
     if (this.motion !== motion) this.play(motion);
+  }
+
+  /** A reflected finisher knocks the attacker home as it recoils. */
+  repel(delay: number) {
+    this.pending.push({
+      delay,
+      // Let the feet land before a fatal blow starts the fall, even if
+      // the scheduled contact was rounded up to the next frame.
+      recovery: durationOf('hit') + 0.08,
+      run: () =>
+        this.start([
+          {
+            motion: 'hit',
+            travel: { to: { x: 0, y: 0 }, start: 0.12, end: 0.88, arc: 33 },
+          },
+        ]),
+    });
   }
 
   rest(seconds: number) {
@@ -571,14 +646,30 @@ export class HumanoidRig {
         motion === 'thrust' ||
         motion === 'slice');
     const by = timid || step ? 'approach' : 'dash';
-    if (leap)
+    if (motion === 'speedStrike' && leap) {
+      const { wind, snap } = strikeTiming.speedStrike;
+      const span = durationOf(motion, hits);
       segments.push({
-        motion: by,
-        duration: step ? STEP_IN_SECONDS : undefined,
-        travel: { to: leap, ...travelWindow[by] },
+        motion,
+        hits,
+        travel: {
+          to: leap,
+          start: (wind - snap) / span,
+          end: wind / span,
+          arc: 0,
+        },
       });
-    segments.push({ motion, hits, ranges });
-    if (leap || away) segments.push(this.homeward(step));
+      segments.push(this.homeward());
+    } else {
+      if (leap)
+        segments.push({
+          motion: by,
+          duration: step ? STEP_IN_SECONDS : undefined,
+          travel: { to: leap, ...travelWindow[by] },
+        });
+      segments.push({ motion, hits, ranges });
+      if (leap || away) segments.push(this.homeward(step));
+    }
     if (delay > 0)
       this.pending.push({ delay, run: () => this.start(segments) });
     else this.start(segments);
@@ -613,7 +704,10 @@ export class HumanoidRig {
     if (dead && !this.dead)
       this.play(
         'defeat',
-        Math.max(0.3, ...this.pending.map((p) => p.delay + 0.25)),
+        Math.max(
+          0.3,
+          ...this.pending.map((p) => p.delay + (p.recovery ?? 0.25)),
+        ),
       );
     if (!dead && this.dead) {
       this.pending.length = 0;
@@ -648,17 +742,23 @@ export class HumanoidRig {
   private duration() {
     return this.span ?? durationOf(this.motion, this.hits);
   }
-  private start(segments: Segment[]) {
+  start(segments: Segment[]) {
     this.armed = segments.some((s) => melee.has(s.motion));
     this.queue = segments.slice(1);
     this.begin(segments[0]);
   }
   private begin(segment: Segment) {
     this.blend(segment.motion);
+    this.segmentFacing = segment.facing;
+    this.face(this.segmentFacing ?? this.stageFacing);
     this.motion = segment.motion;
     this.hits = segment.hits ?? 1;
     this.span = segment.duration;
     this.ranges = segment.ranges ?? [];
+    this.shotReturn = segment.shotReturn;
+    this.carriedShot = segment.carriedShot;
+    this.guiding = segment.guiding;
+    this.recoils = segment.recoils;
     this.travel = segment.travel && {
       ...segment.travel,
       from: segment.travel.from ?? { ...this.offset },
@@ -668,11 +768,17 @@ export class HumanoidRig {
   }
   private settle() {
     if (this.travel) this.offset = { ...this.travel.to };
+    this.segmentFacing = undefined;
+    this.face(this.stageFacing);
     this.motion = 'idle';
     this.hits = 1;
     this.span = undefined;
     this.travel = undefined;
     this.ranges = [];
+    this.shotReturn = undefined;
+    this.carriedShot = undefined;
+    this.guiding = undefined;
+    this.recoils = undefined;
     this.armed = false;
   }
   private blend(to: Motion) {
@@ -685,7 +791,13 @@ export class HumanoidRig {
       from === 'lounge' ||
       to === 'lounge'
         ? 0.45
-        : to === 'hit'
+        : to === 'hit' ||
+            to === 'brushIn' ||
+            to === 'brushOut' ||
+            to === 'sweepHigh' ||
+            to === 'sweepLow' ||
+            to === 'returnShot' ||
+            to === 'returnPalm'
           ? 0.07
           : to === 'walk' || to === 'idle' || to === 'run' || to === 'ready'
             ? 0.24
@@ -820,6 +932,7 @@ export class HumanoidRig {
 
     while (this.queue.length && this.elapsed >= this.duration()) {
       const over = this.elapsed - this.duration();
+      if (this.travel) this.offset = { ...this.travel.to };
       this.begin(this.queue.shift()!);
       this.elapsed = over;
     }
@@ -830,12 +943,14 @@ export class HumanoidRig {
       const u = clamp01(
         (this.elapsed / this.duration() - start) / (finish - start),
       );
-      const e = smooth(u);
+      // A palm launch starts at speed, then runs out into the first strike.
+      const e = this.travel.launched ? 1 - (1 - u) ** 2.5 : smooth(u);
       this.offset = {
         x: from!.x + (to.x - from!.x) * e,
         y: from!.y + (to.y - from!.y) * e,
       };
-      this.lift = u > 0 && u < 1 ? Math.sin(u * Math.PI) * arc : 0;
+      const flight = this.travel.launched ? e : u;
+      this.lift = u > 0 && u < 1 ? Math.sin(flight * Math.PI) * arc : 0;
     } else this.lift = 0;
     this.applyRoot();
 
@@ -870,9 +985,11 @@ export class HumanoidRig {
           : this.alert
             ? this.aiming
               ? 'aim'
-              : this.parrying
-                ? 'parry'
-                : 'ready'
+              : this.receiving
+                ? 'receive'
+                : this.parrying
+                  ? 'parry'
+                  : 'ready'
             : 'idle';
 
     if (motion === 'walk' || motion === 'run') {
@@ -984,6 +1101,34 @@ export class HumanoidRig {
           folding ? this.withLegs(target) : target,
           weight,
         );
+    if (this.lift > 0 && this.travel && isStrike(motion)) {
+      // A redirected wind-up is airborne. Tuck the leading knee and let
+      // the trailing foot drag back until the runner plants for contact.
+      const air = this.lift / this.travel.arc;
+      p.feet.near.y -= 26 * air;
+      p.feet.near.toe += 28 * air;
+      p.feet.far.x -= 36 * air;
+      p.feet.far.y -= 20 * air;
+      p.feet.far.toe += 32 * air;
+      p.lean += 21 * air;
+    }
+    if (this.guiding && render && !still && this.elapsed <= CATCH + TURN)
+      this.guideShoulder(p, this.guiding);
+    this.flinch = Infinity;
+    if (!still && this.recoils) {
+      for (const time of this.recoils) {
+        const age = this.elapsed - time;
+        if (age >= 0 && age < 0.16) {
+          this.flinch = age;
+          const kick = Math.sin((Math.PI * age) / 0.16);
+          p.x -= 14 * kick;
+          p.lean -= 17 * kick;
+          p.head -= 10 * kick;
+          p.arms.near.upper += 24 * kick;
+          break;
+        }
+      }
+    }
     if (still) p.cloth = p.slash = p.glow = 0;
 
     if (
@@ -1042,7 +1187,79 @@ export class HumanoidRig {
     }
     this.before = this.elapsed;
     this.dust.step(dt, visible, this.base.depth + 0.6, render);
-    if (render) this.draw(p, still, showOutline);
+    if (render) {
+      if (motion === 'speedStrike' && this.travel && !still)
+        this.speedStrikeEffects(this.travel.to);
+      else if (this.speedShade) this.clearSpeedStrike();
+      this.draw(p, still, showOutline);
+    }
+  }
+
+  private clearSpeedStrike() {
+    this.speedShade?.destroy();
+    this.speedShade = undefined;
+    for (const echo of this.speedEchoes) echo.destroy();
+    this.speedEchoes.length = 0;
+  }
+
+  private speedStrikeEffects(to: Point) {
+    const { wind, snap } = strikeTiming.speedStrike;
+    const age = this.elapsed - (wind - snap);
+    const scene = this.root.scene;
+    if (age >= snap + 0.22) {
+      if (this.speedShade) this.clearSpeedStrike();
+      return;
+    }
+    this.speedShade ??= scene.add
+      .rectangle(800, 450, 1600, 900, 0x101424)
+      .setDepth(-1);
+    this.speedShade.setAlpha(
+      0.21 * smooth(this.elapsed / 0.24) * (1 - smooth(age / 0.14)),
+    );
+    if (age < 0) return;
+    // Freeze the last drawn lean before draw() clears the fighter's ink.
+    // Space echoes by distance so a skipped frame cannot erase the trail.
+    if (!this.speedEchoes.length) {
+      for (const fraction of [0, 0.36, 0.72]) {
+        const echo = scene.add
+          .graphics()
+          .setPosition(
+            this.base.x + to.x * fraction,
+            this.base.y + to.y * fraction,
+          )
+          .setScale(this.root.scaleX * this.ink.scaleX, this.root.scaleY)
+          .setDepth(this.base.depth - 0.1);
+        echo.commandBuffer = this.ink.commandBuffer.slice();
+        this.speedEchoes.push(echo);
+      }
+    }
+    this.speedEchoes.forEach((echo, i) => {
+      const t = age - (i * snap) / 3;
+      echo.setAlpha(t < 0 ? 0 : (0.32 + i * 0.06) * (1 - smooth(t / 0.21)));
+    });
+  }
+
+  /** Reach the near edge of the turning shoulder, including its vertical dip. */
+  private guideShoulder(p: RigPose, runner: HumanoidRig) {
+    const weight = smooth(1 + (this.elapsed - CATCH) / 0.035);
+    if (!weight) return;
+    const { shoulder, scale } = runner.anchors();
+    const { origin } = reachOf(p);
+    const x =
+      (shoulder.x - 12 * scale - this.root.x) / this.root.scaleX - origin.x;
+    const y = (shoulder.y - this.root.y) / this.root.scaleY - origin.y;
+    const reach = Math.hypot(x, y) / (UPPER_ARM + FOREARM);
+    p.stretch += weight * Math.max(0, Math.min(0.22, reach - 0.98) - p.stretch);
+    // Mirror the two-bone solution so the elbow folds down.
+    const { thigh, shin } = solveLeg(
+      -x,
+      y,
+      UPPER_ARM * (1 + p.stretch),
+      FOREARM * (1 + p.stretch),
+    );
+    const arm = p.arms.near;
+    arm.upper += angleDelta(arm.upper, -thigh - p.lean) * weight;
+    arm.lower += angleDelta(arm.lower, -shin) * weight;
   }
 
   private random = () => {
@@ -1054,9 +1271,18 @@ export class HumanoidRig {
     const look = this.look;
     const f = pose.legs ? 0 : this.front,
       p = f > 0.001 ? faceViewer(pose, f, this.motion, this.raise) : pose;
+    const angle = shotTurn(this.motion, this.elapsed);
+    const profile = angle ? Math.cos(angle) : 1;
+    const depth = angle ? Math.sin(angle) : 0;
+    const sinceCatch = this.elapsed - SHOT_REACH;
+    const carried =
+      sinceCatch >= 0 && sinceCatch < SHOT_RELEASE
+        ? this.carriedShot
+        : undefined;
     const alpha = p.alpha * (look?.alpha ?? 1);
     const struck =
-      this.motion === 'hit' && this.elapsed < HIT_STOP + 0.015 && !still;
+      (this.motion === 'hit' ? this.elapsed : this.flinch) < HIT_STOP + 0.015 &&
+      !still;
     const size = Math.abs(this.root.scaleX) || 1;
     this.rim
       .clear()
@@ -1098,7 +1324,7 @@ export class HumanoidRig {
     const banded =
       this.outfit?.kind === 'armour' ? this.outfit.band : undefined;
     const accent = banded ?? look?.cloth ?? characterSkins[this.origin].cloth,
-      light = look?.accent ?? characterSkins[this.origin].accent;
+      light = this.accent;
     const stroke = (a: Point, b: Point, w: number, color = black) =>
       g.capsule(a.x, a.y, b.x, b.y, w, color);
 
@@ -1121,6 +1347,7 @@ export class HumanoidRig {
         this.ranges,
         this.root.scaleX,
         light,
+        this.shotReturn,
       );
       return;
     }
@@ -1135,6 +1362,7 @@ export class HumanoidRig {
         this.ranges,
         this.root.scaleX,
         light,
+        this.shotReturn,
       );
       return;
     }
@@ -1266,6 +1494,7 @@ export class HumanoidRig {
       rear,
       f,
       p.legs?.far,
+      profile,
     );
     // A staff is held in both hands, but for a fall.
     const farArm =
@@ -1329,7 +1558,7 @@ export class HumanoidRig {
         [farShoulder, farArm, backHand, width(14, 12, false) * bulk.arm],
       ]);
     const restingHand =
-      this.motion === 'watch' && !sleeved
+      (this.motion === 'watch' || depth < 0) && !sleeved
         ? drawArm(
             g,
             nearShoulder,
@@ -1338,8 +1567,11 @@ export class HumanoidRig {
             p.stretch,
             width(14, 12, true),
             black,
+            angle,
           )
         : null;
+    if (carried && restingHand)
+      drawCarriedShot(g, carried, restingHand, sinceCatch, depth);
     const held = this.shown(),
       cracks = this.cracks(),
       fallen = Math.abs(p.lean) > 55;
@@ -1363,10 +1595,12 @@ export class HumanoidRig {
       black,
       f,
       p.legs?.near,
+      profile,
     );
     const girth = 1 - p.squash * 0.7;
     stroke(hips, chest, 21 * girth * bulk.belly, body);
     stroke(chest, shoulder, 20 * girth * bulk.chest, body);
+    if (angle) stroke(farShoulder, nearShoulder, 16, body);
     stroke(shoulder, head, 11 * bulk.neck, body);
     if (smith) {
       stroke(
@@ -1395,7 +1629,7 @@ export class HumanoidRig {
       look?.accessory === 'tallhat';
     const showTails = !headwear && !robe && !watch && !dealer;
     const showSash = !!smith || (!robe && !dealer);
-    const knot = { x: head.x - 17 * (1 - f), y: head.y };
+    const knot = { x: head.x - 17 * (1 - f) * profile, y: head.y };
     let upperTail = knot,
       lowerTail = knot,
       sashEnd = hips;
@@ -1411,15 +1645,15 @@ export class HumanoidRig {
       [upperTail, lowerTail, sashEnd] = this.clothSim.drag(
         [
           lerp(
-            { x: head.x - 42, y: head.y + 7 + flutter },
+            { x: head.x - 42 * profile, y: head.y + 7 + flutter },
             { x: head.x - 11, y: head.y + 25 },
           ),
           lerp(
-            { x: head.x - 37, y: head.y + 17 - flutter },
+            { x: head.x - 37 * profile, y: head.y + 17 - flutter },
             { x: head.x + 11, y: head.y + 25 },
           ),
           lerp(
-            { x: hips.x - 25, y: hips.y + 16 + flutter },
+            { x: hips.x - 25 * profile, y: hips.y + 16 + flutter },
             { x: hips.x + 13, y: hips.y + 19 },
           ),
         ],
@@ -1512,6 +1746,7 @@ export class HumanoidRig {
             p.stretch,
             width(14, 12, true) * bulk.arm,
             black,
+            angle,
           ));
     if (armour)
       drawArmourOverArms(g, armour, shoulder, p.lean, p.stretch, [
@@ -1539,7 +1774,8 @@ export class HumanoidRig {
       stroke(knot, upperTail, 4, accent);
       stroke(knot, lowerTail, 3, accent);
     };
-    if (showTails && f >= 0.5) drawTails();
+    const tailsBehind = f >= 0.5 || depth > 0;
+    if (showTails && tailsBehind) drawTails();
     g.fillStyle(ink, 1).fillCircle(head.x, head.y, 21);
     if (smith)
       g.fillStyle(ink, 1).fillTriangle(
@@ -1560,7 +1796,7 @@ export class HumanoidRig {
         7,
         accent,
       );
-      if (f < 0.5) drawTails();
+      if (!tailsBehind) drawTails();
     }
     drawAccessory(g, look?.accessory, head, accent, light, black);
     if (!sashUnderArm) drawSash();
@@ -1614,6 +1850,8 @@ export class HumanoidRig {
       this.age,
       still,
     );
+    if (carried && !restingHand)
+      drawCarriedShot(g, carried, hand, sinceCatch, depth);
     drawShots(
       g,
       this.motion,
@@ -1622,10 +1860,12 @@ export class HumanoidRig {
       this.ranges,
       this.root.scaleX,
       light,
+      this.shotReturn,
     );
   }
 
   destroy() {
+    this.clearSpeedStrike();
     this.pending.length = 0;
     this.dust.destroy();
     this.legLayer?.root.destroy(true);

@@ -1,6 +1,19 @@
 import type { ClassId } from '../../../content/phase2';
 import { clamp01, rise, smooth } from '../kinematics';
-import { applyKeys } from '../strikes/evaluator';
+import { applyKeys, applyPoseKeys } from '../strikes/evaluator';
+import {
+  BRUSH,
+  CATCH,
+  PUSH,
+  SHOT_REACH,
+  SHOT_TURN,
+  TURN,
+  forcePoses,
+  isForceMotion,
+  shotTurn,
+  turnWithShot,
+  type ForceMotion,
+} from './borrowedForce';
 import {
   contactTimes,
   fixedDuration,
@@ -40,7 +53,7 @@ type PosedMotion =
   | 'roar'
   | 'spin'
   | 'rise';
-export type Motion = PosedMotion | KeyedMotion;
+export type Motion = PosedMotion | KeyedMotion | ForceMotion;
 
 const motionDuration: Record<PosedMotion, number> = {
   idle: Infinity,
@@ -74,8 +87,11 @@ const motionDuration: Record<PosedMotion, number> = {
 };
 
 /** How long `motion` runs; keyed strikes lengthen with each extra blow. */
-export const durationOf = (motion: Motion, hits = 1) =>
-  isKeyed(motion) ? keyedDuration(motion, hits) : motionDuration[motion];
+export const durationOf = (motion: Motion, hits = 1) => {
+  if (isForceMotion(motion))
+    return motion === 'receive' ? Infinity : forcePoses[motion].at(-1)![0];
+  return isKeyed(motion) ? keyedDuration(motion, hits) : motionDuration[motion];
+};
 
 export const characterSkins: Record<
   ClassId,
@@ -138,6 +154,20 @@ export function groundCues(motion: Motion, hits = 1): readonly GroundCue[] {
       where: i % 2 ? 'far' : 'near',
       size: 0.4,
     }));
+  } else if (
+    motion === 'guide' ||
+    motion === 'returnPalm' ||
+    motion === 'returnShot'
+  ) {
+    cues = [
+      {
+        at: motion === 'guide' ? CATCH + TURN : BRUSH + PUSH,
+        where: 'near',
+        size: 0.9,
+      },
+    ];
+  } else if (motion === 'sweepHigh' || motion === 'sweepLow') {
+    cues = [{ at: SHOT_REACH + SHOT_TURN, where: 'near', size: 0.9 }];
   } else if (motion === 'hit') {
     cues = [{ at: HIT_STOP, where: 'far', size: 0.7 }];
   } else if (motion === 'defeat') {
@@ -345,6 +375,12 @@ export function samplePose(
     p.lean = 4 * up;
     p.spine -= up * 2;
     p.y += breathe * 0.4;
+  } else if (isForceMotion(motion)) {
+    applyPoseKeys(p, forcePoses[motion], time);
+    if (motion === 'sweepHigh' || motion === 'sweepLow')
+      turnWithShot(p, time, shotTurn(motion, time));
+    p.palm = motion !== 'pivot';
+    if (motion === 'receive') p.breath += breathe * 1.5;
   } else if (motion === 'parry') {
     // En garde: side-on and low, the blade held out level and the free arm
     // curled up behind, weight sitting back ready to answer.
@@ -584,7 +620,7 @@ export function stanceShare(
   length: number,
   hits = 1,
 ) {
-  if (!Number.isFinite(length)) return 0;
+  if (!Number.isFinite(length) || isForceMotion(motion)) return 0;
   let from = length * 0.6,
     leave = 0;
   if (isStrike(motion)) {

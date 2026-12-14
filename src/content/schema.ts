@@ -23,6 +23,8 @@ export const skillEffects = [
   'avenger',
   'heal',
   'charge',
+  'burningMeridian',
+  'borrowedForce',
   'summon',
   'enemyLife',
 ] as const;
@@ -31,6 +33,8 @@ export interface Skill {
   name: string;
   icon: string;
   cost: number;
+  /** Life spent on use. The technique must leave the user alive. */
+  lifeCost?: number;
   level: number;
   kind: (typeof skillKinds)[number];
   target: (typeof skillTargets)[number];
@@ -391,6 +395,30 @@ export function validateSkillData(
     if (!includes(skillTargets, raw.target)) issue('unknown target');
     if (raw.effect !== undefined && !includes(skillEffects, raw.effect))
       issue('unknown effect');
+    if (
+      raw.lifeCost !== undefined &&
+      (raw.effect !== 'burningMeridian' ||
+        !Number.isInteger(raw.lifeCost) ||
+        (raw.lifeCost as number) < 1)
+    )
+      issue('Life cost is a positive whole number for Burning Meridian');
+    if (
+      raw.effect === 'burningMeridian' &&
+      (raw.kind !== 'support' ||
+        raw.target !== 'self' ||
+        raw.hits !== 0 ||
+        raw.lifeCost === undefined ||
+        !Number.isInteger(raw.power) ||
+        (raw.power as number) <= 0)
+    )
+      issue('Burning Meridian needs a Life cost and positive flat Qi recovery');
+    if (
+      raw.effect === 'borrowedForce' &&
+      (raw.kind !== 'support' || raw.target !== 'single' || raw.hits !== 0)
+    )
+      issue(
+        'Borrowed Force must be a support technique that selects one enemy',
+      );
     if (
       raw.uses !== undefined &&
       (!Number.isInteger(raw.uses) || (raw.uses as number) < 1)

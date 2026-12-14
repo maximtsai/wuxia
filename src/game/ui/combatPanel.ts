@@ -107,13 +107,15 @@ export function combatPanel(view: CombatView): string {
     const pips = (left: number, max: number) =>
       `<span class="pips${bottle ? ` potion-pips potion-${bottle.type}` : ''}" aria-hidden="true">${'<i class="on"></i>'.repeat(left)}${'<i></i>'.repeat(Math.max(0, max - left))}</span>`;
     const cost = a.cost;
-    // The Qi cost sits as a tag on the button's top-right corner.
+    // The resource cost sits on the button's top-right corner.
     const costTag =
       quick && potionSlot
         ? '<span class="action-cost" aria-hidden="true">Quick</span>'
-        : cost
-          ? `<span class="action-cost${why === 'Not enough Qi' ? ' short' : ''}">${icon('qi', 'Qi cost ')}${cost}</span>`
-          : '';
+        : a.lifeCost
+          ? `<span class="action-cost life-cost${p.life <= a.lifeCost ? ' short' : ''}">${icon('life', 'Life cost ')}${a.lifeCost}</span>`
+          : cost
+            ? `<span class="action-cost${why === 'Not enough Qi' ? ' short' : ''}">${icon('qi', 'Qi cost ')}${cost}</span>`
+            : '';
     const meta = [
       bottle ? pips(bottle.charges, potions[bottle.type].charges) : '',
       a.uses ? pips(a.uses.left, a.uses.max) : '',
@@ -232,7 +234,12 @@ export function combatPanel(view: CombatView): string {
   const markLayer = !done
     ? `<div class="mark-spots">${spots(playerMarks(b), 325)}${b.enemies
         .map((e, i) =>
-          e.life > 0 ? spots(enemyMarks(e), enemyX(i, b.enemies.length)) : '',
+          e.life > 0
+            ? spots(
+                enemyMarks(e, b.borrowedForceTarget),
+                enemyX(i, b.enemies.length),
+              )
+            : '',
         )
         .join('')}</div>`
     : '';
@@ -269,8 +276,9 @@ export function combatPanel(view: CombatView): string {
     .join('<br>');
   const retry = b.turn === 'defeat' && b.preparation;
   // While the fight is on, whose turn it is shows on the field (a ring
-  // under the player when they can act) and in the greyed buttons; the
-  // title stays for screen readers and for Paused, Victory and Defeat.
+  // under the player when they can act), in the turn strip and in the greyed
+  // buttons; the words stay for screen readers and for Paused, Victory and
+  // Defeat.
   const fighting = !view.paused && !done;
   const turn = view.settling && b.turn === 'player' ? 'Resolving' : title;
   return `<div class="combat-head"><h2${fighting ? ' class="visually-hidden"' : ''}>${title}</h2>${
@@ -292,7 +300,7 @@ export function combatPanel(view: CombatView): string {
           ],
           false,
         )
-  }</div>${fighting ? turnStrip(s, view.activeAction) : ''}${fighting ? `<div class="combat-turn${turn === 'Your turn' ? ' turn-ready' : ''}" role="status" aria-live="polite">${turn}</div>` : ''}<div class="stats combat-stats">${strip}</div>${effects}${markLayer}${intentLayer}${pendingXP}${
+  }</div>${fighting ? turnStrip(s, view.activeAction) : ''}${fighting ? `<div class="combat-turn visually-hidden" role="status" aria-live="polite">${turn}</div>` : ''}<div class="stats combat-stats">${strip}</div>${effects}${markLayer}${intentLayer}${pendingXP}${
     view.paused
       ? button(t('menu.resume'), 'resume')
       : done

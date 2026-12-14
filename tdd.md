@@ -5,14 +5,13 @@
 This is the canonical design for the successor game. It describes what the game
 **should** be. Other documents cover everything else:
 
-| Document                                             | Purpose                                                            |
-| ---------------------------------------------------- | ------------------------------------------------------------------ |
-| [abilities.md](abilities.md)                         | Shared tree, techniques, Disciplines, Vows, and per-ability detail |
-| [docs/reference-sinjid.md](docs/reference-sinjid.md) | Research on the original _Sinjid: Shadow of the Warrior_           |
-| [docs/technical-design.md](docs/technical-design.md) | What the running build currently implements                        |
-| [docs/decisions.md](docs/decisions.md)               | Implementation choices actually made                               |
-| [docs/backlog.md](docs/backlog.md)                   | Unimplemented work                                                 |
-| [docs/history.md](docs/history.md)                   | Completed phase acceptance records (historical, not instructions)  |
+| Document                                             | Purpose                                                  |
+| ---------------------------------------------------- | -------------------------------------------------------- |
+| [abilities.md](abilities.md)                         | Unbuilt ability ideas: techniques, Disciplines, Vows     |
+| [docs/reference-sinjid.md](docs/reference-sinjid.md) | Research on the original _Sinjid: Shadow of the Warrior_ |
+| [docs/technical-design.md](docs/technical-design.md) | What the running build currently implements              |
+| [docs/decisions.md](docs/decisions.md)               | Implementation choices actually made                     |
+| [docs/backlog.md](docs/backlog.md)                   | Unimplemented work                                       |
 
 Every rule carries one of these statuses:
 
@@ -117,7 +116,7 @@ Retain internal IDs `balanced`, `warrior`, `caster`, `shadow`, `mana`, `maxMana`
 | Split                   | Cut Down        |
 
 Original names may remain in research citations and internal keys only. The full
-naming map is in [abilities.md](abilities.md).
+naming map is in [docs/reference-sinjid.md](docs/reference-sinjid.md).
 
 ## 2. Campaign structure and core loop
 
@@ -255,7 +254,7 @@ before the popup; dismissing it or loading the autosave must not grant it again.
 
 ### 3.3 Shared tree — Approved
 
-The full specification is in [abilities.md](abilities.md). Structural rules:
+Structural rules:
 
 **Topology**
 
@@ -313,8 +312,8 @@ turn (§6.2).
 **Open:** Whether further fundamentals sit between the specialist directions.
 Unchosen candidate ideas are listed in `abilities.md`.
 
-**Candidate:** Node counts, named techniques, effects, coefficients, Disciplines,
-Vows, evolutions, and masteries described in `abilities.md`.
+**Candidate:** The techniques, Disciplines, Vows and evolutions described in
+`abilities.md`.
 
 ### 3.4 Skill Point spending
 
@@ -516,6 +515,22 @@ Keep a readable, bounded log explaining damage, crits, mitigation, recovery, res
 costs, use limits, buffs/debuffs and expiration, and named causes for Avoided attacks.
 Place it outside the main action area, expandable or scrollable. Presentation reports
 resolved rules; it never calculates separate results.
+
+### 4.10 Combat animation timing — Approved
+
+Give every player and enemy action the same anime-inspired rhythm. Move quickly
+into the pose that tells the player what is about to happen, linger there with
+a little movement, then accelerate sharply through the release. A guard can
+snap into place and hold on contact. A throw can hang at full extension before
+the hand whips forward.
+
+Make the key moment clear through timing alone, even with the sound off and
+the camera still. Take the extra time for anticipation from the surrounding
+movement so turns stay brisk. In a flurry, keep each contact readable and
+save the longest hold for the decisive beat. Keep reactions, sound and damage
+numbers aligned with the visible hit.
+
+See [Combat timing](docs/character-rig.md#combat-timing) for the animation guide.
 
 ## 5. World activities
 
@@ -779,86 +794,10 @@ Validate content references. Avoid a schema library until data justifies one.
 - No API keys or secrets in browser environment variables.
 - 1600×900 logical resolution, `Phaser.Scale.FIT`, `Phaser.Scale.CENTER_BOTH`.
 
-## 10. Testing strategy
+## 10. Testing
 
-Tests validate meaningful behavior; do not manufacture coverage. Use controlled
-randomness. Keep visual polish checks separate from rule correctness. **Do not maintain
-automated balance or build-viability simulations while mechanics are in flux.**
-
-### 10.1 Unit
-
-- Invalid actions spend no Qi or uses; valid actions spend each exactly once.
-- Limited-use techniques become unavailable at zero uses, reset each encounter, and are
-  restored by Retry prepared.
-- The opening side follows the Speed rule; turn order then stays fixed.
-- Ordinary attacks never miss; crit chance follows the bounded Speed formula.
-- Single-target actions cannot affect invalid targets; multi-target and multi-hit
-  actions hit the intended targets and counts.
-- Healing cannot exceed maximum Life. Shield damage resolves separately from Life.
-- Statuses expire on the intended boundary.
-- Enemy AI stays within its authored cadence; randomness varies only legal choices.
-- Stacking buffs add exactly once per use; one-and-done buffs become ineligible; retries
-  clear both.
-- Passives modify intended calculations without spending Qi.
-- Scaling abilities use identical math against bosses and non-bosses.
-- All classes receive identical per-level growth, and level-ups offer no stat choice.
-- Tree allocation enforces connectivity and mastery exclusivity.
-- Training Ward awards 3/5/20 EXP before shield depletion and doubles afterward without
-  changing Energy cost; non-damaging actions cost no Energy.
-- Starting Energy is 50/50; non-paid activities cost none; entry spends 10 once;
-  insufficient Energy rejects entry; turns, settlement, and retries never charge again.
-- Rewards cannot be claimed twice; deterministic item rewards settle at most once and
-  persist; no reward path rolls drop rates.
-- Cleared Human Gateway stages cannot be entered again.
-- Purchases cannot produce negative gold.
-- Save migrations preserve class, progression, resources, inventory, and equipment.
-- The ending unlocks after Human stage 20.
-
-### 10.2 Potions
-
-- At most two bottles equipped; one bottle cannot fill both slots.
-- A valid drink spends one turn and one charge; repeated or invalid input spends nothing.
-- With Quick Draught, only the first valid drink per encounter keeps the turn; it still
-  spends a charge, does not tick statuses or enemy cadence, and resets on retry.
-- Hybrid recovery clamps each resource independently and applies eligible buffs once;
-  one full resource does not block other effects.
-- Empty bottles cannot be drunk. Returning from any gate outcome refills all owned
-  bottles to capacity; training exits never refill, even with a level-up.
-- Rejected returns, battle entry, Keeper recovery, save/load and swaps never refill;
-  retry restores entry counts.
-- Swaps and save/load preserve charges and slot assignments.
-- Buff duration and stacking follow selected rules; purchases enforce gold and
-  ownership; legacy migration preserves documented value.
-
-### 10.3 Integration
-
-- Content IDs resolve for classes, techniques, passives, tree nodes, items, equipment,
-  shields, enemies, portals, Training Ward variants, rooms, and quests.
-- Tree links reference existing nodes, are bidirectional, and reach every node from each
-  origin; cycles are valid.
-- Encounter results update progression correctly.
-- Human stage 20 unlocks the ending and Dark Rift; Monster Portal remains optional.
-- Save/load restores expected state, including carried Life, Qi, and Energy.
-- Local and platform adapters satisfy the same contract.
-
-### 10.4 Browser
-
-- Boots without application errors; layouts survive resizing at desktop, tablet, and
-  phone sizes.
-- Mouse, keyboard, and touch selection work; one- and two-enemy layouts stay readable.
-- Unavailable actions, including exhausted limited-use techniques, explain their state.
-- Target selection prevents invalid attacks; repeated input never duplicates actions;
-  overlays block background actions.
-- Walking is unrestricted at zero Energy; paid entry explains insufficient Energy.
-- Training Ward shield depletion visibly changes EXP without changing cost.
-- Entry decreases Energy by 10 once; retry restores the snapshot without duplicate
-  rewards.
-- Gates open the correct preview without spending Energy; backing out changes nothing;
-  confirming creates exactly the displayed encounter once; cleared Human stages are not
-  offered.
-- Enemy intent is visible before action selection, never secretly rerolled, and the log
-  explains results. Persistent self-buffs change declared stats, appear in UI and logs,
-  and reset on reconstruction.
+See `CLAUDE.md`: no new tests unless asked, and remaining tests read balance
+values from content data.
 
 ## 11. Roadmap
 
@@ -871,46 +810,9 @@ automated balance or build-viability simulations while mechanics are in flux.**
 | 3.5   | In progress    | Shared tree, final techniques, enemy rosters, previews, item rewards |
 | 4     | Not authorized | CrazyGames adapter, persistence, asset budgets, submission, release  |
 
-Acceptance records for completed phases are in [docs/history.md](docs/history.md).
-
-**Phase 3.5 — implemented so far:**
-
-- Shared-tree content lives in `src/content/data/tree.json` and `skills.json`. Both
-  are validated at startup and editable in the dev-only content editor
-  (`npm run editor`). Tree nodes can carry stat, stat-percentage, grant-skill,
-  skill-modifier, and flag effects that apply in combat and derived stats.
-- Each class earns its first Skill Point at level 2. The overworld **Skills**
-  screen allocates connected nodes from the class origin. Techniques unlock
-  through the tree and masteries modify specific effects.
-- All classes share automatic stat growth. Skill Point spending is permanent
-  (§3.4).
-- Quick Draught is on the inner Windstep path. Retry prepared restores the
-  post-entry snapshot and resets encounter effects, including Quick Draught
-  and limited technique uses (§4.8).
-- Limited-use techniques (§4.4), first applied to Avenger: 0 Qi, 2 uses, and base
-  power equal to 250% of missing Life. The `technique-avenger` node grants it, and its
-  child mastery adds a third use.
-- Split is renamed **Cut Down**: 30 Qi and one hit for 20% of the target's current
-  Life, and it cannot crit. The `technique-cut-down` node grants it, and its child
-  mastery raises the damage to 25%.
-- Saves on the current schema record a content hash so they can refund
-  disconnected or removed nodes after content edits.
-
-**Phase 3.5 — approved, not yet implemented:**
-
-- Finalize the shared tree and technique roster, and narrow starting-stat differences.
-- Tree node gradient: stat nodes between abilities, fundamental center nodes (Qi
-  recovery toward Cultivator and Life recovery toward Warrior), extreme edge
-  nodes with drawbacks.
-- Tree text search and filters (§3.3).
-- Limited-use counts for techniques beyond Avenger, and showing uses in the action
-  preview.
-- Non-replayable Human Gateway stages.
-- Removal of boss-specific damage caps.
-- Mini-quests with delivery fallback.
-- Gate encounter previews and the preparation return flow.
-- Pattern-driven enemy rosters with stacking and one-and-done self-buffs.
-- Deterministic stage item rewards and save v6.
+What the running build implements is in
+[docs/technical-design.md](docs/technical-design.md); unimplemented work is in
+[docs/backlog.md](docs/backlog.md).
 
 ## 12. Open questions
 

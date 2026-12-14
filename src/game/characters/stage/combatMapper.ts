@@ -57,7 +57,7 @@ const actionMotions: Record<string, Motion> = {
   stab: 'thrust',
   shuriken: 'throw',
   doubleStrike: 'attack',
-  speedStrike: 'thrust',
+  speedStrike: 'speedStrike',
   energyShot: 'bolt',
   blastFire: 'burst',
   verticalStrike: 'chop',
@@ -69,6 +69,7 @@ const actionMotions: Record<string, Motion> = {
   execution: 'attack',
   hiddenKnife: 'throw',
   hiddenPower: 'uppercut',
+  borrowedForce: 'gatherForce',
   Strike: 'attack',
   'Retargeted strike': 'attack',
   'Heavy strike': 'chop',
@@ -114,6 +115,7 @@ export function impactCue(
 
 const PLAYER_SKILL_BURSTS: Record<string, BurstKind> = {
   charge: 'qiVortex',
+  burningMeridian: 'qiVortex',
   heal: 'heal',
   bulletTime: 'accelerate',
   stoneSkin: 'ironShirt',

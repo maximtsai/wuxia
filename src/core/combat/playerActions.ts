@@ -29,7 +29,9 @@ import {
   criticalChance,
   definition,
   gainQi,
+  gatherAmount,
   healAmount,
+  nameOf,
   qiLimit,
   recover,
 } from './state';
@@ -40,6 +42,7 @@ export interface ActionInfo {
   name: string;
   detail: string;
   cost: number;
+  lifeCost?: number;
   target: Skill['target'];
   /** Present for limited-use techniques; `left` counts the current encounter. */
   uses?: { left: number; max: number };
@@ -79,11 +82,16 @@ export function actionInfo(s: Session, id: CombatAction): ActionInfo {
     target,
     s.battle?.buffs,
   );
+  const qiRecovery =
+    d.effect === 'burningMeridian'
+      ? `Spend ${d.lifeCost} Life to recover up to ${d.power} Qi.`
+      : '';
   return {
     name: d.name,
     detail:
-      `${d.description}${d.cooldown ? (d.cooldown >= 99 ? ' Once per fight.' : ` ${d.cooldown}-turn cooldown.`) : ''}${d.percent !== undefined && d.effect !== undefined && d.effect !== 'finisher' ? ` Deals ${d.percent}% of ${d.effect === 'avenger' ? 'your missing Life' : d.effect === 'attackScale' ? "a normal attack's damage" : "the target's current Life"}.` : ''}${d.noCrit ? ' Cannot critically strike.' : ''}${d.hits ? ` Power ${Math.floor(power)} per hit before defense and critical.` : ''}${d.effect === 'heal' ? ` Restores ${healAmount(s.player, d)} Life.` : ''}${d.effect === 'charge' ? ` Restores ${d.power} Qi.` : ''}`.trim(),
+      `${qiRecovery || d.description}${d.cooldown ? (d.cooldown >= 99 ? ' Once per fight.' : ` ${d.cooldown}-turn cooldown.`) : ''}${d.percent !== undefined && d.effect !== undefined && d.effect !== 'finisher' ? ` Deals ${d.percent}% of ${d.effect === 'avenger' ? 'your missing Life' : d.effect === 'attackScale' ? "a normal attack's damage" : "the target's current Life"}.` : ''}${d.noCrit ? ' Cannot critically strike.' : ''}${d.hits ? ` Power ${Math.floor(power)} per hit before defense and critical.` : ''}${d.effect === 'heal' ? ` Restores ${healAmount(d)} Life.` : ''}${d.effect === 'charge' ? ` Restores ${gatherAmount(s.player, d)} Qi.` : ''}`.trim(),
     cost: d.effect === 'manaBomb' ? s.player.mana : d.cost,
+    ...(d.lifeCost && { lifeCost: d.lifeCost }),
     target: d.target,
     // Once-per-fight techniques (cooldown 99) just stay unavailable.
     cooldown:
@@ -129,13 +137,21 @@ export function unavailable(
     if (d.effect === 'avenger' && p.life === p.maxLife)
       return 'No missing Life';
     if (p.mana < d.cost) return 'Not enough Qi';
+    if (d.lifeCost && p.life <= d.lifeCost)
+      return `Needs more than ${d.lifeCost} Life`;
     // Silence stops every technique that costs Qi; free ones still work.
     if (
       b.statuses.some((v) => v.kind === 'silence') &&
       (d.cost > 0 || d.effect === 'manaBomb')
     )
       return 'Silenced';
-    if (d.effect === 'charge' && p.mana >= qiLimit(p)) return 'Qi is full';
+    if (
+      (d.effect === 'charge' || d.effect === 'burningMeridian') &&
+      p.mana >= qiLimit(p)
+    )
+      return 'Qi is full';
+    if (d.effect === 'borrowedForce' && b.borrowedForceTarget)
+      return 'Borrowed Force is already waiting for an attack';
     if (d.effect === 'heal' && p.life === p.maxLife) return 'Life is full';
     if (d.effect === 'summon' && b.shadow && b.shadow.life > 0)
       return 'Shadow already active';
@@ -197,6 +213,17 @@ export function act(
     if (d.cooldown && id !== 'attack') b.cooldowns[id] = d.cooldown;
     const mana = p.mana;
     p.mana -= d.cost;
+    if (d.lifeCost) {
+      p.life -= d.lifeCost;
+      recordCombatEvent(b, {
+        type: 'resource-changed',
+        actorId: 'player',
+        resource: 'life',
+        amount: -d.lifeCost,
+        source: 'life-cost',
+      });
+      log(s, `${d.name}: spent ${d.lifeCost} Life.`);
+    }
     if (d.effect === 'manaBomb') p.mana = 0;
     if (d.uses !== undefined) {
       const spent = (b.usesSpent[id as SkillId] ?? 0) + 1;
@@ -206,10 +233,18 @@ export function act(
         `${d.name}: ${d.uses - spent}/${d.uses} uses left this encounter.`,
       );
     }
-    log(s, `${d.name}: ${d.effect === 'manaBomb' ? mana : d.cost} Qi spent.`);
-    if (d.effect === 'heal') recover(s, healAmount(p, d), 0);
-    else if (d.effect === 'charge') recover(s, 0, d.power);
-    else if (d.effect === 'extraTurns') {
+    if (d.cost || d.effect !== 'burningMeridian')
+      log(s, `${d.name}: ${d.effect === 'manaBomb' ? mana : d.cost} Qi spent.`);
+    if (d.effect === 'heal') recover(s, healAmount(d), 0);
+    else if (d.effect === 'charge') recover(s, 0, gatherAmount(p, d));
+    else if (d.effect === 'burningMeridian') gainQi(s, d.power, d.name);
+    else if (d.effect === 'borrowedForce') {
+      b.borrowedForceTarget = targetIds[0];
+      log(
+        s,
+        `${d.name}: your next incoming attack will hit ${nameOf(s, targetIds[0])}.`,
+      );
+    } else if (d.effect === 'extraTurns') {
       b.extraTurns += d.power;
       log(s, `${d.name}: you act ${d.power} more times.`);
     } else if (d.effect === 'buff') {

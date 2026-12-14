@@ -32,12 +32,12 @@ export function damageNote(event: CombatEvent): DamageNote | null {
       tone: event.channel === 'qi' ? 'qi' : 'hit',
     };
   }
-  if (
-    event.type === 'resource-changed' &&
-    event.resource === 'life' &&
-    event.amount > 0
-  )
-    return { text: `+${event.amount}`, tone: 'heal', icon: 'life' };
+  if (event.type === 'resource-changed' && event.resource === 'life') {
+    if (event.amount > 0)
+      return { text: `+${event.amount}`, tone: 'heal', icon: 'life' };
+    if (event.amount < 0 && event.source === 'life-cost')
+      return { text: `−${Math.abs(event.amount)}`, tone: 'hit', icon: 'life' };
+  }
   return null;
 }
 

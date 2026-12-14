@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { enemyTypes, type EnemyType } from '../../content/enemies';
 import { nearestInteractable, roomObjects } from '../../content/world';
 import type { CombatEvent } from '../../core/combat/events';
-import { frameSeconds } from '../../core/time';
+import { frameSeconds, MAX_FRAME_SECONDS } from '../../core/time';
 import type { Battle, Player, Session } from '../../core/types';
 import { t } from '../../text';
 import { enemyScale, enemyX, FIGHTER_SCALE, FIGHTER_Y } from '../battleLayout';
@@ -12,6 +12,7 @@ import { FloatingNotes, type PopupGroup } from './FloatingNotes';
 import { HumanoidRig, reducedMotion } from './HumanoidRig';
 import { npcPresentation } from './npcPresentation';
 import type { Motion } from './poses/stances';
+import { borrowedForce } from './stage/borrowedForce';
 import {
   collectAuras,
   HEAVY_HIT,
@@ -23,11 +24,12 @@ import {
   type Landed,
   type LiveIntent,
 } from './stage/combatMapper';
+import { Interception } from './stage/interception';
 import { TimedQueue } from './stage/timeline';
 
 type HitTotal = PopupGroup & { amount: number; crit: boolean };
 type ImpactTotals = { damage: HitTotal; block: HitTotal };
-import { isStrike, melee } from './strikes/timing';
+import { isStrike, melee, strikeTiming } from './strikes/timing';
 
 export { HEAVY_HIT, type CombatCue, type Landed };
 
@@ -76,6 +78,8 @@ export class CharacterStage {
   }>();
   private liveIntents = new Map<string, LiveIntent>();
   private acting: { actorId: string; sequence: number } | null = null;
+  private redirecting = false;
+  private interception?: Interception;
   private floating: FloatingNotes;
   private buffs: BuffEffects;
   private auraScratch = new Map<string, Aura[]>();
@@ -144,6 +148,9 @@ export class CharacterStage {
       this.intentFrames.clear();
       this.liveIntents.clear();
       this.acting = null;
+      this.redirecting = false;
+      this.interception?.reset();
+      this.interception = undefined;
       this.floating.clear();
       this.fallen.clear();
     } else if (!s.battle && this.room && s.world.room !== this.room) {
@@ -163,6 +170,7 @@ export class CharacterStage {
       player.setWeapon(s.player.weapon ?? 'none');
       if (s.battle) {
         const b = s.battle;
+        player.setReceiving(!!b.borrowedForceTarget);
         player.place(325, FIGHTER_Y, 1.05 * FIGHTER_SCALE, 1);
         player.locomotion(false);
         b.enemies.forEach((e, i) => {
@@ -306,6 +314,14 @@ export class CharacterStage {
           )
             break;
           if (next.type === 'damage' || next.type === 'attack-avoided') {
+            // An end-of-turn Burn can follow the attack in this same batch.
+            // It must not become another deflection or interrupt the return.
+            if (
+              event.intent?.redirected &&
+              (next.targetId !== event.intent.target ||
+                impacts.length >= (event.intent.hits ?? 1))
+            )
+              break;
             impacts.push(next);
             handled.add(next);
           }
@@ -333,8 +349,15 @@ export class CharacterStage {
           this.actors.get(event.targetId)?.play('guard', settled + 0.05);
           this.note(event, event.targetId, settled + 0.05);
         }
-        if (event.type === 'resource-changed')
+        if (event.type === 'resource-changed') {
+          if (event.resource === 'life' && event.source === 'life-cost')
+            this.landing.push({
+              id: event.actorId,
+              amount: -event.amount,
+              at: this.clock + settled + 0.1,
+            });
           this.note(event, event.actorId, settled + 0.1);
+        }
         if (event.type === 'status-applied') this.cue('status', settled + 0.05);
         if (
           event.type === 'resource-changed' &&
@@ -362,7 +385,10 @@ export class CharacterStage {
     const qi =
       motion === 'bolt' ||
       impacts.some((e) => e.type === 'damage' && e.channel === 'qi');
-    if (isStrike(motion)) this.onSound?.(qi ? 'qi-cast' : 'swing');
+    if (motion === 'speedStrike') {
+      const { wind, snap } = strikeTiming.speedStrike;
+      this.cue('swing', delay + wind - snap);
+    } else if (isStrike(motion)) this.onSound?.(qi ? 'qi-cast' : 'swing');
 
     const burst = resolveBuffBurst(event, this.player, this.battle);
     // The smash's steam goes off as it lands, below, not as it winds up.
@@ -374,9 +400,12 @@ export class CharacterStage {
         burst.delay ?? BURST_LEAD[burst.kind] ?? 0.05,
       );
 
+    const redirected = event.intent?.redirected;
     const ids = [
       ...new Set([...event.targetIds, ...impacts.map((e) => e.targetId)]),
-    ].filter((id) => id !== event.actorId && this.actors.has(id));
+    ].filter(
+      (id) => (redirected || id !== event.actorId) && this.actors.has(id),
+    );
     const blows = ids.map((id) => impacts.filter((e) => e.targetId === id));
     const totals = blows.map((list): ImpactTotals | undefined =>
       list.length > 1
@@ -402,30 +431,63 @@ export class CharacterStage {
     const first = homes[0];
     // A riposte strikes where it stands: the attacker is still in its face.
     const reach =
-      first && melee.has(motion) && !event.riposte
-        ? {
-            x:
-              Math.sign(first.x - from.x) *
-              Math.max(
-                0,
-                Math.abs(first.x - from.x) - STAND_OFF * actor.root.scaleX,
-              ),
-            y: first.y - from.y,
-          }
-        : undefined;
+      first && motion === 'speedStrike'
+        ? // Reserve room for the extended arm and blade at the right edge.
+          { x: Math.min(first.x + 62, 1324) - from.x, y: first.y - from.y }
+        : first && melee.has(motion) && !event.riposte
+          ? {
+              x:
+                Math.sign(first.x - from.x) *
+                Math.max(
+                  0,
+                  Math.abs(first.x - from.x) - STAND_OFF * actor.root.scaleX,
+                ),
+              y: first.y - from.y,
+            }
+          : undefined;
     const ranged = !melee.has(motion);
     const heavy =
       motion === 'chop' ||
       motion === 'uppercut' ||
       motion === 'burst' ||
       motion === 'shatter';
-    const times = actor.perform(motion, {
-      hits,
-      reach,
-      ranges: ranged ? homes.map((h) => Math.abs(h.x - from.x)) : [],
-      delay,
-      grounded: event.actionId === 'attack',
-    });
+    const still = reducedMotion();
+    const redirect =
+      redirected && ids.length
+        ? borrowedForce(
+            this.actors.get('player')!,
+            actor,
+            this.actors.get(ids[0])!,
+            motion,
+            blows[0],
+            STAND_OFF * actor.root.scaleX,
+            still,
+          )
+        : undefined;
+    if (redirect) {
+      this.redirecting = true;
+      if (!still) {
+        const player = this.actors.get('player')!;
+        this.interception = new Interception(
+          this.scene.cameras.main,
+          redirect.catches,
+          redirect.interception,
+          player.home.x + 84 * player.root.scaleX,
+          player.home.y - 148 * player.root.scaleY,
+        );
+      }
+      for (const at of redirect.catches) this.cue('block', at);
+      if (redirect.release !== undefined) this.cue('swing', redirect.release);
+    }
+    const times = redirect
+      ? [redirect.lands]
+      : actor.perform(motion, {
+          hits,
+          reach,
+          ranges: ranged ? homes.map((h) => Math.abs(h.x - from.x)) : [],
+          delay,
+          grounded: event.actionId === 'attack',
+        });
     if (burst?.kind === 'enrage') {
       const at = times[0]?.[0] ?? 0.3;
       this.buffs.burst('enrage', event.actorId, [], at);
@@ -438,8 +500,15 @@ export class CharacterStage {
       const lands = times[ranged ? i : 0] ?? [];
       list.forEach((e, k) => {
         const at = lands[Math.min(k, lands.length - 1)] ?? 0.24;
+        const reflected = redirect && e.targetId === event.actorId;
+        const reaction =
+          reflected && k < list.length - 1
+            ? 'continue'
+            : reflected && !ranged && !still
+              ? 'repel'
+              : 'normal';
         if (event.intent) contacts[k] = Math.max(contacts[k] ?? 0, at);
-        this.react(e, at, heavy, totals[i]);
+        this.react(e, at, heavy, totals[i], reaction);
         last = Math.max(last, at);
         if (event.shieldBreak && !k && e.targetId === 'player')
           this.shieldBreak(at);
@@ -469,7 +538,7 @@ export class CharacterStage {
       last || times[0]?.at(-1) || 0.24,
     );
     this.falls(ids, last);
-    return last;
+    return redirect?.settled ?? last;
   }
 
   private animateIntent(
@@ -503,12 +572,13 @@ export class CharacterStage {
     at: number,
     heavy = false,
     totals?: ImpactTotals,
+    reaction: 'normal' | 'continue' | 'repel' = 'normal',
   ) {
     const target = this.actors.get(event.targetId);
     if (event.type === 'attack-avoided') {
       const parried = event.source === 'parried',
         early = Math.max(0.01, at - (parried ? 0.06 : 0.12));
-      target?.play('guard', early);
+      if (reaction !== 'continue') target?.play('guard', early);
       this.cue(parried ? 'block' : 'dodge', parried ? at : early);
       this.note(event, event.targetId, at);
       if (parried) this.shakes.push({ at: this.clock + at, strength: 0.6 });
@@ -518,8 +588,11 @@ export class CharacterStage {
         event.amount <= 0 &&
         event.shieldAbsorbed > 0 &&
         !!target?.carriesShield();
-      if (blocked) target?.play('guard', Math.max(0.01, at - 0.12));
-      else target?.play('hit', Math.max(0.01, at));
+      if (reaction === 'repel') target?.repel(at);
+      else if (reaction === 'normal') {
+        if (blocked) target?.play('guard', Math.max(0.01, at - 0.12));
+        else target?.play('hit', Math.max(0.01, at));
+      }
       this.soak(event, at);
       this.landing.push({
         id: event.targetId,
@@ -710,6 +783,7 @@ export class CharacterStage {
   }
 
   engaged() {
+    if (this.redirecting) return true;
     if (this.landing.length > 0 || this.notes.length > 0) return true;
     for (const rig of this.actors.values())
       if (rig.root.visible && rig.striking()) return true;
@@ -734,7 +808,13 @@ export class CharacterStage {
    * redrawing Phaser vector Graphics on the final substep.
    */
   tick(delta: number, steps = 1) {
-    const dt = frameSeconds(delta);
+    let frame = frameSeconds(delta);
+    // The redirect can accelerate both rigs. Split long frames before a
+    // rig's frame cap can clip the push and leave the hit cues ahead of it.
+    if (this.interception && frame > MAX_FRAME_SECONDS / 2) {
+      frame /= 2;
+      steps *= 2;
+    }
     const still = reducedMotion();
     const showOutline = document.documentElement.dataset.outline !== 'false';
     const allowShake =
@@ -745,6 +825,8 @@ export class CharacterStage {
 
     for (let s = 0; s < steps; s++) {
       const render = s === steps - 1;
+      const focus = this.interception;
+      const dt = focus ? focus.advance(frame, allowShake) : frame;
       this.clock += dt;
       this.sounds.flush(this.clock, (item) => this.onSound?.(item.cue));
       this.impacts.flush(this.clock, (item) => this.onLanded?.(item.landed));
@@ -766,7 +848,8 @@ export class CharacterStage {
         else if (rig) {
           const away = rig.home.x < 800 ? -1 : 1;
           this.floating.show(
-            rig.home.x + away * 88 * rig.root.scaleX,
+            (this.redirecting ? rig.root.x : rig.home.x) +
+              away * 88 * rig.root.scaleX,
             rig.home.y - 150 * rig.root.scaleY,
             n.note,
             still,
@@ -787,13 +870,21 @@ export class CharacterStage {
       this.soaking.expire(this.clock);
       readoutChanged ||= pending !== this.landing.length + this.soaking.length;
       if (this.battle) this.showShields(this.battle);
-      for (const r of this.actors.values())
-        r.tick(delta, render, still, showOutline);
+      const player = focus && this.actors.get('player');
+      // The guiding palm follows the runner's shoulder on this same frame.
+      for (const r of this.actors.values()) {
+        if (r !== player) r.tick(dt * 1000, render, still, showOutline);
+      }
+      if (focus && player)
+        player.tick(focus.playerStep * 1000, render, still, showOutline);
+      if (focus?.done) this.interception = undefined;
+      if (this.redirecting && !this.settling()) this.redirecting = false;
     }
     return readoutChanged || active !== this.activeAction();
   }
 
   destroy() {
+    this.interception?.reset();
     this.landing.clear();
     this.soaking.clear();
     this.sounds.clear();

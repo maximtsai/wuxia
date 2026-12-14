@@ -140,6 +140,8 @@ export function hit(
   pierce = false,
   /** Past the target's shield, straight to Life (the Shade's hits). */
   skipShield = false,
+  /** For redirected attacks, preserve the original attacker and their gear. */
+  attackerId = 'player',
 ) {
   const b = s.battle!,
     p = s.player,
@@ -167,7 +169,9 @@ export function hit(
       : undefined;
   if (parry) {
     e!.statuses = e!.statuses.filter((v) => v !== parry);
-    (b.ripostes ??= []).push({ id, power: parry.power });
+    // An enemy can still parry a redirected blow without countering the player.
+    if (attackerId === 'player')
+      (b.ripostes ??= []).push({ id, power: parry.power });
     recordCombatEvent(b, {
       type: 'attack-avoided',
       targetId: id,
@@ -200,7 +204,10 @@ export function hit(
     // A Shieldbreaker's physical hits do more to an enemy's shield; whatever
     // breaks through goes on at the normal amount.
     breaker =
-      id !== 'player' && kind === 'physical' && !pierce
+      attackerId === 'player' &&
+      id !== 'player' &&
+      kind === 'physical' &&
+      !pierce
         ? 1 + heldWeapon(p).shieldBreak / 100
         : 1;
   let through = whole;

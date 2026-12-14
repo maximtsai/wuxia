@@ -361,7 +361,8 @@ export function drawCanvas(view: CanvasView) {
         e.maxLife,
         (enemyReach(b.enemies.length) * 2 - 14) / k,
       );
-      if (e.life) fieldMarksArt(view, enemyMarks(e), x, MARKS_Y);
+      if (e.life)
+        fieldMarksArt(view, enemyMarks(e, b.borrowedForceTarget), x, MARKS_Y);
       grow(theirs, x);
       const live = view.liveIntent(e.id);
       const intent = live?.intent ?? b.intents[e.id];

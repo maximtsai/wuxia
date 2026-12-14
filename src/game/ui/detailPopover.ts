@@ -113,6 +113,12 @@ export class DetailPopover {
           '[data-detail]',
         );
         if (e.pointerType !== 'touch' || !el) return;
+        // Something that only explains itself opens on a tap, not a hold.
+        if (el.hasAttribute('data-tap-detail')) {
+          this.showDetail(el);
+          this.pinnedDetail = true;
+          return;
+        }
         this.pressStart = { x: e.clientX, y: e.clientY };
         window.clearTimeout(this.pressTimer);
         this.pressTimer = window.setTimeout(() => {

@@ -6,6 +6,7 @@ import {
   type RigPose,
 } from '../poses/stances';
 import { HIP_HEIGHT } from '../poses/gaits';
+import type { returnFlight } from '../stage/interception';
 import { contactTimes, isStrike, projectileSpeed } from '../strikes/timing';
 import { end, INK, pair, PAPER, type InkPen } from './pen';
 import type { ReachSnapshot } from './skeleton';
@@ -277,6 +278,20 @@ export function drawPostRimEffects(
   }
 }
 
+export const SHOT_SPIN = 28;
+
+/** Return leg in scene units along the caster's facing axis. */
+export type ShotReturn = {
+  hold: number;
+  flights: ReturnType<typeof returnFlight>[];
+  to: number;
+  palmHeight: number;
+  sweep?: {
+    origin: Point;
+    release: [Point, Point];
+  };
+};
+
 /** Blades, qi bolts, bullets and ground waves in flight toward their targets. */
 export function drawShots(
   g: InkPen,
@@ -286,6 +301,7 @@ export function drawShots(
   ranges: number[],
   scale: number,
   color: number,
+  bounce?: ShotReturn,
 ) {
   if (!isStrike(motion) || !ranges.length) return;
   const speed = projectileSpeed[motion];
@@ -301,33 +317,134 @@ export function drawShots(
   for (let k = 0; k < contacts.length; k++) {
     const c = contacts[k];
     for (const r of targets) {
-      const f = (elapsed - c) / (r / speed);
-      if (f < 0 || f > 1) continue;
-      const x = launch.x + (r / scale - launch.x) * f,
-        y = launch.y;
-      if (motion === 'throw') {
-        const spin = elapsed * 28 + k;
-        g.lineStyle(4.5, 0xd8dde2, 1);
-        for (let j = 0; j < 4; j++) {
-          const a = spin + (j * Math.PI) / 2;
-          g.lineBetween(x, y, x + Math.cos(a) * 20, y + Math.sin(a) * 20);
+      const since = elapsed - c,
+        caught = since - r / speed;
+      if (
+        since < 0 ||
+        caught > (bounce ? bounce.hold + bounce.flights[k].duration : 0)
+      )
+        continue;
+      const f = Math.min(1, since / (r / speed));
+      let x = launch.x + (r / scale - launch.x) * f,
+        y = launch.y,
+        direction = 1;
+      if (bounce) {
+        const at = bounce.palmHeight / scale;
+        const out = bounce.flights[k].progress(caught - bounce.hold);
+        y += (at - y) * f;
+        if (bounce.sweep && caught >= 0) {
+          if (caught < bounce.hold) continue;
+          const { origin, release } = bounce.sweep;
+          const grip = release[k % 2];
+          x = ((origin.x - grip.x) * (1 - out) + bounce.to * out) / scale;
+          y = ((grip.y - origin.y) / scale) * (1 - out) + launch.y * out;
+          direction = -1;
+        } else if (caught >= 0) {
+          // Draw the same shot throughout the catch and its outward flight.
+          const pull = Math.min(1, caught / bounce.hold);
+          const curl = Math.sin(Math.PI * pull);
+          x +=
+            40 * curl -
+            52 * pull ** 4 * (1 - out) +
+            ((bounce.to - r) * out) / scale;
+          y += 30 * curl + (launch.y - at) * out - 22 * Math.sin(Math.PI * out);
+          direction = out > 0 ? -1 : 0;
         }
-        g.fillStyle(0x101316, 1).fillCircle(x, y, 6);
-      } else if (motion === 'fire') {
-        g.lineStyle(9, 0xffd88a, 0.35).lineBetween(x - 260, y, x, y);
-        g.lineStyle(4, 0xfff3d6, 0.95).lineBetween(x - 180, y, x, y);
-        g.fillStyle(0x2e3136, 1).fillCircle(x, y, 5);
-      } else if (motion === 'bolt') {
-        g.lineStyle(6, color, 0.35).lineBetween(x - 48, y, x, y);
-        g.fillStyle(color, 0.25).fillCircle(x, y, 24);
-        g.fillStyle(color, 1).fillCircle(x, y, 16);
-      } else {
-        g.lineStyle(8, color, 1 - f * 0.6);
-        g.beginPath();
-        g.arc(x - 51, -45, 66, -0.9, 0.9);
-        g.strokePath();
-        g.lineStyle(4, color, 0.4 * (1 - f)).lineBetween(x - 90, -2, x, -2);
       }
+      drawProjectile(
+        g,
+        motion,
+        color,
+        x,
+        y,
+        direction,
+        elapsed * SHOT_SPIN + k,
+        !!bounce,
+        f,
+      );
     }
+  }
+}
+
+export type CarriedShot = {
+  motion: Motion;
+  color: number;
+  phase: number;
+  scale: number;
+};
+
+/** The catching rig draws the projectile between contact and release so
+ * the torso can actually pass in front of the hand on the far arc. */
+export function drawCarriedShot(
+  g: InkPen,
+  shot: CarriedShot,
+  hand: Point,
+  sinceCatch: number,
+  depth: number,
+) {
+  const rim = g.rimming;
+  g.rimming = false;
+  drawProjectile(
+    g,
+    shot.motion,
+    shot.color,
+    hand.x,
+    hand.y,
+    0,
+    -shot.phase - sinceCatch * SHOT_SPIN,
+    true,
+    1,
+    shot.scale * (1 + 0.1 * depth),
+  );
+  g.rimming = rim;
+}
+
+function drawProjectile(
+  g: InkPen,
+  motion: Motion,
+  color: number,
+  x: number,
+  y: number,
+  direction: number,
+  spin: number,
+  bounce: boolean,
+  f: number,
+  size = 1,
+) {
+  if (motion === 'throw') {
+    g.lineStyle(4.5, 0xd8dde2, 1);
+    for (let j = 0; j < 4; j++) {
+      const a = spin + (j * Math.PI) / 2;
+      g.lineBetween(
+        x,
+        y,
+        x + Math.cos(a) * 20 * size,
+        y + Math.sin(a) * 20 * size,
+      );
+    }
+    g.fillStyle(0x101316, 1).fillCircle(x, y, 6 * size);
+  } else if (motion === 'fire') {
+    g.lineStyle(9, 0xffd88a, 0.35).lineBetween(x - 260 * direction, y, x, y);
+    g.lineStyle(4, 0xfff3d6, 0.95).lineBetween(x - 180 * direction, y, x, y);
+    g.fillStyle(0x2e3136, 1).fillCircle(x, y, 5 * size);
+  } else if (motion === 'bolt') {
+    g.lineStyle(6, color, 0.35).lineBetween(x - 48 * direction, y, x, y);
+    g.fillStyle(color, 0.25).fillCircle(x, y, 24 * size);
+    if (bounce) g.fillStyle(INK, 0.85).fillCircle(x, y, 19 * size);
+    g.fillStyle(color, 1).fillCircle(x, y, 16 * size);
+    if (bounce)
+      g.fillStyle(PAPER, 1).fillCircle(x, y, (direction < 0 ? 11 : 7) * size);
+  } else {
+    const angle = direction < 0 ? Math.PI : 0;
+    g.lineStyle(8, color, 1 - f * 0.6);
+    g.beginPath();
+    g.arc(x - 51 * direction, y - 45, 66, angle - 0.9, angle + 0.9);
+    g.strokePath();
+    g.lineStyle(4, color, 0.4 * (1 - f)).lineBetween(
+      x - 90 * direction,
+      y - 2,
+      x,
+      y - 2,
+    );
   }
 }

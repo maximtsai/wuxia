@@ -94,9 +94,12 @@ export function gainQi(s: Session, amount: number, source: string) {
   log(s, `${source}: restored ${gained} Qi.`);
 }
 
-export function healAmount(p: Player, skill: Skill) {
-  return Math.floor((p.maxLife * Math.min(100, skill.power)) / 100);
-}
+/** Heal restores a flat amount of Life: the skill's power. */
+export const healAmount = (skill: Skill) => skill.power;
+
+/** Gather Qi restores a share of your usual Qi: the skill's power, in percent. */
+export const gatherAmount = (p: Player, skill: Skill) =>
+  Math.floor((p.maxMana * skill.power) / 100);
 
 export function bankExperience(s: Session, amount: number) {
   s.battle!.earned.xp += amount;

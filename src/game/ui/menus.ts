@@ -39,6 +39,7 @@ import {
 import { CRIT_CAP, DELIVERY_PAY } from '../../content/balance';
 import { basicAttack, calculateActionPower } from '../../core/combat/actions';
 import { treeScreen } from '../treeScreen';
+import { detailAttributes } from './combatDetails';
 import { button } from './controls';
 import { fieldNotes } from './fieldNotes';
 import type { Session } from '../../core/session';
@@ -86,11 +87,11 @@ const mapCells: Record<RoomId, [number, number]> = {
 };
 /** The contents of whichever menu panel is open. */
 /** One token per opponent, marked with its fighting style. */
-const foeStyle: Record<FoeStyle, [IconKind, string]> = {
-  striker: ['blade', 'Brawler'],
-  caster: ['qi', 'Qi user'],
-  healer: ['mend', 'Mender'],
-  ward: ['ward', 'Guardian'],
+const foeStyle: Record<FoeStyle, [IconKind, string, string]> = {
+  striker: ['blade', 'Brawler', 'Fights with blows.'],
+  caster: ['qi', 'Qi user', 'Fights with Qi.'],
+  healer: ['mend', 'Mender', 'Heals its allies.'],
+  ward: ['ward', 'Guardian', 'Shields itself or its allies.'],
 };
 /**
  * A stage in the encounter list: opponents, warnings, entry cost and rewards.
@@ -100,8 +101,9 @@ function gateOffer(view: MenuView, id: string, d: EncounterDefinition) {
     why = entryReason(view.session, id);
   const foes = look.foes
     .map((style) => {
-      const [kind, word] = foeStyle[style];
-      return `<span class="foe foe-${style}" role="img" aria-label="${word}" title="${word}">${icon(kind)}</span>`;
+      const [kind, word, effect] = foeStyle[style];
+      // Named on hover, focus or tap: a native title never opens on touch.
+      return `<span class="foe foe-${style}" role="img" tabindex="0" aria-label="${word}" data-float-detail data-tap-detail ${detailAttributes({ name: word, effect })}>${icon(kind)}</span>`;
     })
     .join('');
   const reward = d.training
@@ -172,7 +174,7 @@ export function menuMarkup(view: MenuView): string {
           return `<line x1="${ax - 0.5}" y1="${ay - 0.5}" x2="${bx - 0.5}" y2="${by - 0.5}" class="${locked(a as RoomId) || locked(b as RoomId) ? 'locked' : ''}${exits.includes(b as RoomId) && a === here ? ' near' : exits.includes(a as RoomId) && b === here ? ' near' : ''}" vector-effect="non-scaling-stroke"/>`;
         })
         .join('');
-    return `<h2>Temple map</h2><p class="muted">Select a neighbouring room to travel there.</p><div class="temple-map"><svg viewBox="0 0 3 6" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${(
+    return `<h2>Temple map</h2><div class="temple-map"><svg viewBox="0 0 3 6" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${(
       Object.keys(rooms) as RoomId[]
     )
       .map((id) => {

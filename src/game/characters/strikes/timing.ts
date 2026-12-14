@@ -12,6 +12,7 @@ import motions from '../../../content/data/motions.json' with { type: 'json' };
 export type StrikeMotion =
   | 'attack'
   | 'thrust'
+  | 'speedStrike'
   | 'jab'
   | 'smack'
   | 'slice'
@@ -58,6 +59,7 @@ export const travelWindow = {} as Record<
 export const melee = new Set<string>([
   'attack',
   'thrust',
+  'speedStrike',
   'jab',
   'smack',
   'slice',
@@ -69,7 +71,7 @@ export const melee = new Set<string>([
 /**
  * Screen pixels per second; a ranged blow lands when its projectile arrives.
  * Projectiles are fast and violent; the time goes on the wind-up and the
- * aftermath instead (see rule 9 of gamedesign.md).
+ * aftermath instead (see section 8 of GAMEDESIGN_README_LITE.md).
  */
 export const projectileSpeed: Partial<Record<StrikeMotion, number>> = {};
 
@@ -131,7 +133,14 @@ export function impactTimes(
     ranges = [],
   }: { leap?: boolean; by?: TravelMotion; ranges?: number[] } = {},
 ) {
-  const lead = leap ? fixedDuration[by] : 0,
+  // Speed Strike passes through during the snap. The impact comes a beat
+  // later, while the attacker is holding the finishing pose.
+  const lead =
+      motion === 'speedStrike'
+        ? Math.min(0.18, strikeTiming.speedStrike.stop)
+        : leap
+          ? fixedDuration[by]
+          : 0,
     speed = projectileSpeed[motion],
     contacts = contactTimes(motion, hits);
   return (ranges.length ? ranges : [0]).map((r) =>

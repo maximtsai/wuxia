@@ -48,6 +48,9 @@ body.in-combat #interface {
   display: flex;
   gap: 8px;
 }
+#interface .skill-button .action-cost.life-cost {
+  color: #f8a391;
+}
 body.in-combat #interface .combat-dock .skill-grid {
   display: grid;
   grid-template-columns: repeat(var(--skill-columns), var(--combat-tile));
@@ -206,27 +209,9 @@ body.in-combat #interface .combat-dock > * {
   opacity: 1;
   transform: none;
 }
-body.in-combat .combat-turn {
-  position: absolute;
-  top: 3%;
-  left: 50%;
-  transform: translateX(-50%);
-  margin: 0;
-  padding: 5px 16px;
-  font:
-    clamp(14px, 1.5cqw, 21px) 'Marcellus',
-    serif;
-  color: var(--text-muted);
-  background: #171a14b8;
-  pointer-events: none;
-}
-body.in-combat .combat-turn.turn-ready {
-  color: #f2d58a;
-  animation: turn-arrives 2s ease both;
-}
 .turn-strip {
   position: absolute;
-  top: calc(3% + clamp(28px, 3.1cqw, 48px));
+  top: 3%;
   left: 50%;
   z-index: 1;
   display: flex;
@@ -263,18 +248,6 @@ body.in-combat .combat-turn.turn-ready {
 .turn-strip-slot .turn-portrait {
   width: clamp(17px, 1.8cqw, 29px);
   height: clamp(17px, 1.8cqw, 29px);
-}
-@keyframes turn-arrives {
-  0% {
-    opacity: 0;
-  }
-  12%,
-  70% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
 }
 .combat-touch-hint {
   display: none;
@@ -411,15 +384,9 @@ body.in-combat #interface > .intent-spots {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  body.in-combat .combat-turn.turn-ready {
-    animation: none;
-  }
   body.in-combat #interface .combat-dock .skill-button {
     transition: none;
   }
-}
-.reduced-motion body.in-combat .combat-turn.turn-ready {
-  animation: none;
 }
 .reduced-motion body.in-combat #interface .combat-dock .skill-button {
   transition: none;

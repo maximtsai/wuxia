@@ -63,7 +63,9 @@ export function actionDetail(
         ? `All remaining Qi (${s.player.mana})`
         : a.cost
           ? `${a.cost} Qi`
-          : 'No Qi cost',
+          : a.lifeCost
+            ? `${a.lifeCost} Life`
+            : 'No Qi cost',
       `Target: ${target}`,
       ...(a.uses ? [`${a.uses.left}/${a.uses.max} uses left`] : []),
     ],
@@ -133,6 +135,9 @@ export function intentDetail(
     }[intent.status];
   const extra = [
     kind,
+    intent.redirected
+      ? `Borrowed Force turned this attack on ${ally?.name ?? 'the marked enemy'}.`
+      : '',
     status,
     intent.shieldBreak ? 'Deals extra damage to shields.' : '',
     intent.selfStatus === 'vulnerable'
@@ -146,7 +151,7 @@ export function intentDetail(
     intent.selfStatus === 'parry'
       ? `Parries until its next turn: your next physical blow is turned aside and answered with a riposte for ${intent.riposte ?? 0}. Qi attacks get through.`
       : '',
-    intent.throughShield ? 'Slips past your shield, straight to Life.' : '',
+    intent.throughShield ? 'Bypasses the target’s shield.' : '',
     move?.spendsAnger ? 'Spends all its Anger.' : '',
     intent.finisher
       ? `Deals ${Math.round((intent.finisher - 1) * 100)}% more to a target below half Life.`

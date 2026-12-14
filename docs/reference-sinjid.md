@@ -4,8 +4,7 @@ Research on _Sinjid: Shadow of the Warrior_. Everything here is **Reference**
 behavior: it informs the successor design in [../tdd.md](../tdd.md) but does not
 require reproduction. Where the successor differs, the TDD wins.
 
-Detailed per-skill formulas and the successor ability design are in
-[../abilities.md](../abilities.md).
+Unbuilt successor ability ideas are in [../abilities.md](../abilities.md).
 
 ## Sources and confidence
 

@@ -1134,6 +1134,14 @@
   --sprite-size: 18px;
   margin: 0;
 }
+/* Why a press was refused, rising off the control that refused it. */
+.fx-refusal {
+  padding: 3px 9px;
+  font-size: 14px;
+  background: #181a14f2;
+  border: 1px solid var(--fx);
+  border-radius: 2px;
+}
 .fx-reward {
   font-size: 20px;
 }

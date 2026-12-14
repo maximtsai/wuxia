@@ -35,7 +35,7 @@ import { currencyText, goldAmount } from './currency';
 
 const stat = (kind: IconKind, amount: number, name: string) =>
   amount
-    ? `<span title="${name}">${icon(kind, name + ' ')}+${amount}</span>`
+    ? `<span tabindex="0" data-float-detail data-tap-detail ${detailAttributes({ name, effect: `+${amount}` })}>${icon(kind, name + ' ')}+${amount}</span>`
     : '';
 
 /** Charge pips in the colours the combat dock uses. */

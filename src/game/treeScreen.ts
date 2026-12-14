@@ -8,7 +8,11 @@ import {
   type TreeNodeDefinition,
 } from '../content/schema';
 import { originNodeByClass, treeNodeById, treeNodes } from '../content/tree';
-import { freeSkillPoints, treeNodeReason } from '../core/progression';
+import {
+  effectiveSkill,
+  freeSkillPoints,
+  treeNodeReason,
+} from '../core/progression';
 import { reachableTreeNodes } from '../core/tree/allocation';
 import { treeModifiers } from '../core/tree/effects';
 import type { Player } from '../core/types';
@@ -59,7 +63,9 @@ function modifierText(skill: string, field: string, amount: number) {
         : field;
   if (field === 'percent') return `${signed(amount)}% Life scaling`;
   if (field === 'power' && skills[skill as SkillId]?.effect === 'heal')
-    return `${signed(amount)}% of max Life restored`;
+    return `${signed(amount)} Life restored`;
+  if (field === 'power' && skills[skill as SkillId]?.effect === 'charge')
+    return `${signed(amount)}% of Qi restored`;
   return `${signed(amount)} ${label}`;
 }
 const flagText = (flag: string) =>
@@ -196,18 +202,27 @@ export function treeScreen(p: Player, selected: string | null) {
         : `<button data-command="tree-allocate" data-value="${esc(focus.id)}"${reason ? ' disabled' : ''}>Allocate ${esc(focus.name)}</button><small>${esc(reason ?? 'Spends 1 Skill Point')}</small>`;
 
   const free = freeSkillPoints(p);
+  const learned = focus.effects.find((effect) => effect.type === 'grantSkill');
+  const skill = learned ? effectiveSkill(p, learned.skill as SkillId) : null;
+  const description =
+    focus.description ??
+    (skill?.effect === 'burningMeridian'
+      ? `Spend ${skill.lifeCost} Life to recover up to ${skill.power} Qi. Once per fight.`
+      : skill?.effect === 'borrowedForce'
+        ? `${skill.description} Once per fight.`
+        : '');
   return `<div class="tree-head"><h2>Skill tree</h2><p>${plural(free, 'Skill Point')}</p><div class="controls"><button data-command="skills" data-value="">Close skills</button></div></div>
   <ul class="tree-legend">${(['allocated', 'available', 'reachable', 'locked'] as NodeState[]).map((state) => `<li class="${state}"><span aria-hidden="true"></span>${stateLabels[state]}</li>`).join('')}</ul>
   <div class="tree-layout">
     <div class="tree-canvas"><div class="tree-board" style="aspect-ratio:${width.toFixed(2)} / ${height.toFixed(2)}"><svg viewBox="${minX} ${minY} ${width} ${height}" preserveAspectRatio="none" aria-hidden="true">${edges}</svg>${nodes}</div></div>
     <aside class="tree-details" aria-live="polite">
       <h3>${esc(focus.name)}</h3>
-      ${focus.description ? `<p>${esc(focus.description)}</p>` : ''}
+      ${description ? `<p>${esc(description)}</p>` : ''}
       ${focus.effects.length ? `<ul class="tree-effects">${focus.effects.map((effect) => `<li>${esc(describeTreeEffect(effect))}</li>`).join('')}</ul>` : ''}
       ${action}
       <h3>Your tree bonuses</h3>
       ${bonusSummary(p)}
-      <p class="muted tree-hint">Spend Skill Points on nodes next to your path. The Mentor can refund them.</p>
+      <p class="muted tree-hint">Spend Skill Points on nodes next to your path.</p>
     </aside>
   </div>`;
 }

@@ -4,8 +4,23 @@
   gap: 12px;
   align-items: center;
 }
-.game-brand > .ui-sprite {
-  --sprite-size: 48px;
+/* The emblem, painted live by titleMark.ts in the heading's own colour. */
+.brand-mark {
+  flex: none;
+  width: 88px;
+  height: 88px;
+  color: var(--text);
+}
+.brand-mark > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+@media (max-width: 640px) {
+  .brand-mark {
+    width: 64px;
+    height: 64px;
+  }
 }
 .game-brand p {
   margin: 0 0 4px;

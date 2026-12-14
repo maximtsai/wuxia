@@ -12,6 +12,7 @@ import {
   beginBattle,
   nextSeal,
   returnToRoom,
+  unavailable,
   type Session,
 } from '../../core/session';
 import { frameSeconds } from '../../core/time';
@@ -21,7 +22,8 @@ import { enemyReach, enemyX, INTENT_Y, NAME_Y } from '../battleLayout';
 import type { CharacterStage } from '../characters/CharacterStage';
 import { reducedMotion } from '../characters/HumanoidRig';
 import type { PhaseAudio } from '../phaseAudio';
-import { BOSS_BEAT_MS, type Feedback } from '../ui/feedback';
+import type { SoundName } from '../sfx';
+import { BOSS_BEAT_MS, type Feedback, visible } from '../ui/feedback';
 import type { Hints } from '../ui/hints';
 
 export class CombatController {
@@ -157,6 +159,7 @@ export class CombatController {
       stageBox: HTMLElement;
       queueEffect(effect: () => void): void;
       markHandledSound(): void;
+      play(name: SoundName): void;
       clearMenus(): void;
       setNotice(text: string): void;
       pushGifts(items: ItemId[]): void;
@@ -225,6 +228,22 @@ export class CombatController {
     }
 
     if (command === 'use') {
+      // A press that cannot work answers on the button itself: the refusal
+      // sound, a shake and the reason. Waiting for a turn stays quiet.
+      const why =
+        s.battle?.turn === 'player' && !ctx.characters.settling()
+          ? unavailable(s, value as CombatAction, s.battle.selectedTarget)
+          : null;
+      if (why) {
+        ctx.play('ui-denied');
+        ctx.queueEffect(() =>
+          ctx.fx.refuse(
+            visible(`.skill-button[data-value="${value}"]`),
+            why.startsWith('Ready in') ? 'Cooldown' : why,
+          ),
+        );
+        return 'handled';
+      }
       if (
         s.battle &&
         !ctx.characters.settling() &&

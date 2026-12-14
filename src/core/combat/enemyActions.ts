@@ -72,6 +72,20 @@ export function enemyAct(s: Session, random: () => number = Math.random) {
     }
     const t: EnemyType = enemyTypes[e.type ?? 'brawler'],
       move = intent.move ? t.moves[intent.move] : undefined;
+    const redirect = b.borrowedForceTarget;
+    if (
+      redirect &&
+      alive(s, redirect) &&
+      intent.target === 'player' &&
+      (intent.kind === 'physical' || intent.kind === 'magic')
+    ) {
+      delete b.borrowedForceTarget;
+      intent = { ...intent, target: redirect, redirected: true };
+      log(
+        s,
+        `Borrowed Force turns ${e.name}’s ${intent.name} on ${nameOf(s, redirect)}.`,
+      );
+    }
     if (intent.kind !== 'rest')
       recordCombatEvent(b, {
         type: 'action-used',
@@ -135,6 +149,8 @@ export function enemyAct(s: Session, random: () => number = Math.random) {
       const warded = intent.target === 'player' && b.ward > 0;
       // A finisher hits harder at a target already below half its Life.
       const struck = fighter(s, intent.target),
+        targetShield =
+          intent.target === 'player' ? b.playerShield : (struck?.shield ?? 0),
         finish =
           intent.finisher &&
           (intent.target === 'player'
@@ -143,26 +159,28 @@ export function enemyAct(s: Session, random: () => number = Math.random) {
             ? intent.finisher
             : 1;
       if (finish > 1) log(s, `${e.name} goes for the finish.`);
-      for (let i = 0; i < (intent.hits ?? 1) && alive(s, intent.target); i++)
-        hit(
+      let landed = false;
+      for (let i = 0; i < (intent.hits ?? 1) && alive(s, intent.target); i++) {
+        const connected = hit(
           s,
           intent.target,
           intent.power * (crit ? CRIT_MULTIPLIER : 1) * weak * finish,
           intent.kind,
-          // Shield-breaking moves bite the player's shield on the first hit.
-          i === 0 && intent.target === 'player' && b.playerShield > 0
-            ? (intent.shieldBreak ?? 0)
-            : 0,
+          // Shield-breaking moves bite the shield on the first hit.
+          i === 0 && targetShield > 0 ? (intent.shieldBreak ?? 0) : 0,
           crit,
           warded,
           false,
           !!intent.throughShield,
+          intent.redirected ? e.id : undefined,
         );
+        landed ||= connected;
+      }
       if (warded) {
         b.ward--;
         log(s, `Ward: ${b.ward} attacks remain.`);
       }
-      if (intent.status && alive(s, intent.target))
+      if (landed && intent.status && alive(s, intent.target))
         status(s, intent.target, intent.status, 0, intent.statusTurns);
       // The smash vents its anger: it starts riling up from nothing again.
       if (move?.spendsAnger && spendBuff(e, 'Anger'))

@@ -146,6 +146,75 @@ export class PhaseAudio {
     source.stop(at + duration + 0.02);
   }
 
+  /** A sound-effect voice can start: audio is unlocked and effects are on. */
+  private effects() {
+    const ctx = this.context;
+    return ctx &&
+      ctx.state === 'running' &&
+      !this.disposed &&
+      this.preferences.soundEffects > 0
+      ? ctx
+      : null;
+  }
+
+  /**
+   * A brush drawn across paper for `seconds`: hissing noise that swells with
+   * the sweep and turns thin and scratchy as the bristles dry. `weight`
+   * (about 0.5 to 1) is how broad the stroke is.
+   */
+  brush(seconds: number, weight = 1) {
+    const ctx = this.effects();
+    if (!ctx) return;
+    const source = ctx.createBufferSource(),
+      band = ctx.createBiquadFilter(),
+      gain = ctx.createGain(),
+      at = ctx.currentTime,
+      peak = this.preferences.soundEffects * 0.07 * weight;
+    source.buffer = this.noiseBuffer();
+    band.type = 'bandpass';
+    band.Q.value = 0.8;
+    band.frequency.setValueAtTime(520 + 260 * (1 - weight), at);
+    band.frequency.exponentialRampToValueAtTime(3200, at + seconds);
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.linearRampToValueAtTime(peak, at + seconds * 0.4);
+    gain.gain.linearRampToValueAtTime(peak * 0.45, at + seconds * 0.8);
+    gain.gain.linearRampToValueAtTime(0.0001, at + seconds + 0.12);
+    source.connect(band).connect(gain).connect(ctx.destination);
+    this.track(source, [band, gain]);
+    source.start(at, Math.random());
+    source.stop(at + seconds + 0.15);
+  }
+
+  /** A seal pressed onto paper: a soft, low knock with a papery tick. */
+  stamp() {
+    const ctx = this.effects();
+    if (!ctx) return;
+    const at = ctx.currentTime,
+      volume = this.preferences.soundEffects * 0.16,
+      knock = ctx.createOscillator(),
+      body = ctx.createGain(),
+      tick = ctx.createBufferSource(),
+      muffle = ctx.createBiquadFilter(),
+      paper = ctx.createGain();
+    knock.frequency.setValueAtTime(170, at);
+    knock.frequency.exponentialRampToValueAtTime(62, at + 0.14);
+    body.gain.setValueAtTime(volume, at);
+    body.gain.exponentialRampToValueAtTime(0.0001, at + 0.2);
+    knock.connect(body).connect(ctx.destination);
+    this.track(knock, [body]);
+    knock.start(at);
+    knock.stop(at + 0.22);
+    tick.buffer = this.noiseBuffer();
+    muffle.type = 'lowpass';
+    muffle.frequency.value = 1100;
+    paper.gain.setValueAtTime(volume * 0.5, at);
+    paper.gain.exponentialRampToValueAtTime(0.0001, at + 0.06);
+    tick.connect(muffle).connect(paper).connect(ctx.destination);
+    this.track(tick, [muffle, paper]);
+    tick.start(at, Math.random());
+    tick.stop(at + 0.08);
+  }
+
   returnCue(victory: boolean) {
     if (this.phase !== 'peace') return;
     const volume = this.preferences.soundEffects * 0.035;
