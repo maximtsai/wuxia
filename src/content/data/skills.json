@@ -102,7 +102,7 @@
     "hits": 1,
     "power": 0,
     "effect": "avenger",
-    "description": "Strike one enemy based on your missing Life. Costs no Qi.",
+    "description": "Strike one enemy based on your missing Life.",
     "uses": 2,
     "percent": 250
   },

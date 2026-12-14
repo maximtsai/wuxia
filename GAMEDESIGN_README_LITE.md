@@ -189,6 +189,10 @@ what they love about finished games, not what made those games work.
   - A status or hint line may stay empty. Fill it only with what the player can't see: a refusal's reason, a result,
     a count, a goal.
   - A heading's subtitle doesn't restate the heading or the list under it ("Pick a date" over a list of dates).
+  - Say what a thing does, not what it doesn't. Players assume nothing happens beyond what is listed, so "Doesn't
+    end your turn", "No cost", "Doesn't stack" and "No requirements" are filler. Write "Take another action", and
+    leave out a cost, limit or requirement that isn't there. Keep a "not" only when it is the effect itself ("Enemies
+    can't heal") or a refusal's reason (entry 12, "Not enough gold").
   - Put the detail of a rule where it's asked for. Use a tooltip on hover or tap, the result of the first use, or How
     to Play. A "Tea +35s" button with the tip "Keeps guests patient a while longer" is enough, and the first tap shows
     the result.

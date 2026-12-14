@@ -53,13 +53,12 @@ export interface OverworldView extends MenuView {
   /** Seconds since the line began typing; Infinity once it is all there. */
   talkTyped?: number;
 }
-/** Key caps for keyboards and mice; a tap icon on touch screens. */
+/** Key caps for keyboards and mice; touch screens get no walking hint. */
 function walkHintMarkup() {
   const caps = (top: string, row: string[]) =>
     `<span class="key-cluster"><kbd>${top}</kbd><span>${row.map((k) => `<kbd>${k}</kbd>`).join('')}</span></span>`;
   const mouse = icon('mouse');
-  const tap = icon('tap');
-  return `<div class="walk-hint glass" role="note"><span class="visually-hidden">${t('walk.hint')}</span><span class="walk-hint-row kbd-only" aria-hidden="true">${caps('W', ['A', 'S', 'D'])}<span class="hint-or">${t('walk.or')}</span>${caps('↑', ['←', '↓', '→'])}<span class="hint-or">${t('walk.or')}</span>${mouse}</span><span class="walk-hint-row touch-only" aria-hidden="true">${tap}</span><span class="hint-label" aria-hidden="true">${t('walk.toWalk')}</span></div>`;
+  return `<div class="walk-hint glass" role="note"><span class="visually-hidden">${t('walk.hint')}</span><span class="walk-hint-row" aria-hidden="true">${caps('W', ['A', 'S', 'D'])}<span class="hint-or">${t('walk.or')}</span>${caps('↑', ['←', '↓', '→'])}<span class="hint-or">${t('walk.or')}</span>${mouse}</span><span class="hint-label" aria-hidden="true">${t('walk.toWalk')}</span></div>`;
 }
 /** The overworld HUD laid over the room: resources, prompts, menus. */
 export function overworldHud(view: OverworldView): string {
@@ -208,7 +207,9 @@ export function overworldHud(view: OverworldView): string {
 export function keepCardOnStage(panel: HTMLElement, margin = 6) {
   const card = panel.querySelector<HTMLElement>('.interact-card');
   if (!card) return;
-  // The card is lifted by its own height (translate -100%), so its top edge sits there.
-  const top = card.offsetTop - card.offsetHeight;
-  if (top < margin) card.style.top = `${card.offsetHeight + margin}px`;
+  // The card is lifted by its own height (translate -100%), so its top edge
+  // sits there. It is drawn scaled (--hud-scale), so measure what is shown.
+  const height = card.getBoundingClientRect().height;
+  const top = card.offsetTop - height;
+  if (top < margin) card.style.top = `${height + margin}px`;
 }

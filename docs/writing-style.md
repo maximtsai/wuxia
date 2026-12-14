@@ -57,6 +57,12 @@ For techniques and equipment, explain their role or useful situation before
 listing secondary details. For upgrades, show what changes. For irreversible
 choices, state the consequence before the player commits.
 
+Say what a thing does, not what it doesn't. Players assume nothing happens
+beyond what is listed, so "Doesn't end your turn", "No cost", "Doesn't stack"
+and "No requirements" are filler. Write "Take another action", and leave out a
+cost, limit or requirement that isn't there. Keep a "not" only when it is the
+effect itself ("Enemies can't heal") or a refusal's reason ("Not enough gold").
+
 Use the game's established names consistently: Life, Qi, Energy and the current
 class and technique names. A bottle is the reusable item; charges are its
 remaining uses. Avoid switching to mana or calling bottles disposable potions

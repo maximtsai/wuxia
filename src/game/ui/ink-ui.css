@@ -36,8 +36,19 @@
   pointer-events: none;
 }
 .doorway-signs button.doorway-sign {
-  --plaque-x: clamp(76px, var(--sign-x), calc(100cqw - 76px));
-  --plaque-y: clamp(16px, var(--sign-y), calc(100cqh - 16px));
+  /* Room for the plaque at the stage's edges, at its scaled size. */
+  --plaque-edge-x: calc(76px * var(--hud-scale, 1));
+  --plaque-edge-y: calc(16px * var(--hud-scale, 1));
+  --plaque-x: clamp(
+    var(--plaque-edge-x),
+    var(--sign-x),
+    calc(100cqw - var(--plaque-edge-x))
+  );
+  --plaque-y: clamp(
+    var(--plaque-edge-y),
+    var(--sign-y),
+    calc(100cqh - var(--plaque-edge-y))
+  );
   position: absolute;
   left: var(--plaque-x);
   top: var(--plaque-y);
@@ -245,6 +256,18 @@
     .class-begin
   ):active:not(:disabled) {
   border-image-source: var(--ui-primary-pressed);
+}
+/* Begin with no class chosen: it looks locked and answers neither hover nor
+   press, but a click still tells the player to pick a path. */
+#interface button.class-begin[aria-disabled='true']:not(:disabled),
+#interface button.class-begin[aria-disabled='true']:not(:disabled):hover,
+#interface button.class-begin[aria-disabled='true']:not(:disabled):active {
+  border-image-source: var(--ui-button-disabled);
+  color: #6f6552;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+  cursor: default;
 }
 
 /* Compact HUD: resources first, identity beside energy, potions underneath. */
@@ -1043,38 +1066,6 @@
 }
 .overworld .world-tools .options-menu {
   top: calc(100% + 18px);
-}
-@media (max-width: 1000px) {
-  .overworld #interface > .player-hud {
-    width: 30%;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-  }
-  .player-hud .portrait-sprite {
-    display: none;
-  }
-  .player-hud .bottle-dock {
-    gap: 4px;
-  }
-  .player-hud .bottle-slot {
-    min-width: 0;
-    flex: 1;
-    gap: 5px;
-    padding: 5px;
-  }
-  .player-hud .charge-pips {
-    gap: 3px;
-  }
-  .player-hud .charge-pips .ui-sprite {
-    --sprite-size: 9px;
-  }
-  .player-hud .potion-sprite {
-    --sprite-size: 20px;
-  }
-  .player-hud .charge-pips i {
-    width: 6px;
-    height: 6px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   #interface button {

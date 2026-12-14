@@ -59,13 +59,13 @@ export function actionDetail(
     name: bottle ? potions[bottle.type].name : a.name.replace(/^Slot \d: /, ''),
     effect: a.detail.replace(/ · /g, '. '),
     meta: [
-      allQi
-        ? `All remaining Qi (${s.player.mana})`
+      ...(allQi
+        ? [`All remaining Qi (${s.player.mana})`]
         : a.cost
-          ? `${a.cost} Qi`
+          ? [`${a.cost} Qi`]
           : a.lifeCost
-            ? `${a.lifeCost} Life`
-            : 'No Qi cost',
+            ? [`${a.lifeCost} Life`]
+            : []),
       `Target: ${target}`,
       ...(a.uses ? [`${a.uses.left}/${a.uses.max} uses left`] : []),
     ],
@@ -73,13 +73,14 @@ export function actionDetail(
   };
 }
 
-/** How often a buff can stack, from its cap (none means no limit). */
+/** How often a buff can stack, from its cap (none means no limit), with a
+ * leading space; nothing when it cannot stack. */
 export const stacking = (cap?: number) =>
   cap === undefined
-    ? 'Stacks without limit.'
+    ? ' Stacks without limit.'
     : cap <= 1
-      ? 'Does not stack.'
-      : `Stacks up to ${cap} times.`;
+      ? ''
+      : ` Stacks up to ${cap} times.`;
 
 /**
  * Describe the announced move; never reveal a damage forecast or future moves.
@@ -115,10 +116,10 @@ export function intentDetail(
     // A buff with known numbers says what it strengthens below.
     buff: buff ? '' : 'Strengthens itself.',
     drain: 'Takes the enemy’s Qi and adds it to its own.',
-    rest: 'Takes no action this turn.',
-    aim: 'Takes aim. Does nothing else this turn.',
+    rest: 'Rests this turn.',
+    aim: 'Takes aim.',
     focus: 'Its next attack is a sure critical hit.',
-    stance: 'Takes a stance. Does nothing else this turn.',
+    stance: 'Takes a stance.',
   }[intent.kind];
   // How long a status it applies lasts, as its move sets it.
   const forTurns = (n = STATUS_TURNS) => `for ${n} turn${n === 1 ? '' : 's'}`,
@@ -158,7 +159,7 @@ export function intentDetail(
       : '',
     move?.selfShield ? 'Rebuilds its shield after acting.' : '',
     buff
-      ? `+${buff.stat === 'damage' ? `${Math.round(buff.amount * 100)}% damage` : `${buff.amount} Physical Defense`} to ${buff.allies ? 'self and allies' : 'self'} ${buff.turns ? `${forTurns(buff.turns)} of its own, renewed by each use` : 'for the rest of the fight'}. ${stacking(buff.cap)}`
+      ? `+${buff.stat === 'damage' ? `${Math.round(buff.amount * 100)}% damage` : `${buff.amount} Physical Defense`} to ${buff.allies ? 'self and allies' : 'self'} ${buff.turns ? `${forTurns(buff.turns)} of its own, renewed by each use` : 'for the rest of the fight'}.${stacking(buff.cap)}`
       : '',
     move?.once ? 'Used once per fight.' : '',
   ]

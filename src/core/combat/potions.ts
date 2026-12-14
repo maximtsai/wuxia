@@ -42,9 +42,7 @@ export function potionDescription(type: PotionId) {
     d.effect === 'cleanse'
       ? `Clears Burn, Silence, Weaken and Vulnerable and blocks them for ${CLEANSE_TURNS} turns`
       : '',
-    d.effect === 'accelerate'
-      ? 'Does not use your turn, and you act twice before the enemies'
-      : '',
+    d.effect === 'accelerate' ? 'You act twice before the enemies' : '',
     d.effect === 'fire'
       ? `Deals ${FIERY_DAMAGE} damage to all enemies and Burns them for ${FIERY_BURN_TURNS} turns`
       : '',

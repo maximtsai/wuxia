@@ -30,8 +30,20 @@ body.in-combat #interface .combat-head .options-toggle:focus-visible::before {
 body.in-combat #interface .combat-head .options-toggle:active::before {
   border-image-source: var(--ui-button-pressed);
 }
+/* Fight UI grows with the stage at 3/4 its rate, like the room HUD
+   (--hud-scale, set by SliceScene). The action dock is drawn at its 1600-wide
+   size and zoomed as a whole, so icons, cost tags and tiles keep together
+   at every screen size, phones included. */
 body.in-combat #interface {
-  --combat-tile: clamp(44px, 5.2cqw, 76px);
+  --combat-tile: 76px;
+  font-size: calc(15px * var(--hud-scale, 1));
+}
+body.in-combat #interface > .combat-dock {
+  zoom: var(--hud-scale, 1);
+}
+body.in-combat .combat-head .options {
+  scale: var(--hud-scale, 1);
+  transform-origin: top right;
 }
 .combat-dock,
 .offensive-actions,
@@ -158,7 +170,7 @@ body.in-combat #interface > .last-log {
 body.in-combat #interface > .last-log.showing-detail {
   display: block;
   z-index: 12;
-  width: 310px;
+  width: calc(310px * var(--hud-scale, 1));
   max-width: calc(100cqw - 20px);
   max-height: calc(100svh - 20px);
   height: auto;
@@ -169,9 +181,10 @@ body.in-combat #interface > .last-log.showing-detail {
   pointer-events: none;
 }
 body.in-combat #interface > .last-log.showing-detail > .combat-detail {
+  --detail-size: var(--hud-scale, 1);
   display: grid;
-  gap: 7px;
-  padding: 13px 15px;
+  gap: calc(7px * var(--detail-size));
+  padding: calc(13px * var(--detail-size)) calc(15px * var(--detail-size));
   background: #181a14f7;
   border: 1px solid #a18e69;
   border-radius: 2px;
@@ -179,16 +192,17 @@ body.in-combat #interface > .last-log.showing-detail > .combat-detail {
   text-align: left;
   color: var(--text);
 }
+/* --detail-size is the fight's HUD scale inside a fight tag, 1 elsewhere. */
 .detail-name {
   font:
-    21px 'Marcellus',
+    calc(21px * var(--detail-size, 1)) 'Marcellus',
     serif;
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
 .detail-effect {
   color: #c6c4b7;
-  font-size: 12px;
+  font-size: calc(12px * var(--detail-size, 1));
 }
 .detail-meta {
   display: flex;
@@ -196,11 +210,11 @@ body.in-combat #interface > .last-log.showing-detail > .combat-detail {
   gap: 5px 16px;
   padding-top: 7px;
   border-top: 1px solid #645c47;
-  font-size: 12px;
+  font-size: calc(12px * var(--detail-size, 1));
 }
 .detail-reason {
   color: #f0a18a;
-  font-size: 12px;
+  font-size: calc(12px * var(--detail-size, 1));
 }
 body.in-combat #interface > .combat-dock {
   pointer-events: auto;
@@ -215,8 +229,10 @@ body.in-combat #interface .combat-dock > * {
   left: 50%;
   z-index: 1;
   display: flex;
-  gap: clamp(4px, 0.5cqw, 8px);
+  gap: 8px;
   translate: -50% 0;
+  scale: var(--hud-scale, 1);
+  transform-origin: top center;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -226,13 +242,13 @@ body.in-combat #interface .combat-dock > * {
   display: grid;
   justify-items: center;
   gap: 2px;
-  width: clamp(44px, 5cqw, 76px);
+  width: 76px;
   padding: 2px 3px;
   border: 1px solid #a98b575c;
   border-radius: 4px;
   background: #171a14dc;
   color: #e2d5b6;
-  font-size: clamp(9px, 0.84cqw, 13px);
+  font-size: 13px;
 }
 .turn-strip-slot[aria-current='step'] {
   border-color: #e2bc70;
@@ -246,8 +262,8 @@ body.in-combat #interface .combat-dock > * {
   white-space: nowrap;
 }
 .turn-strip-slot .turn-portrait {
-  width: clamp(17px, 1.8cqw, 29px);
-  height: clamp(17px, 1.8cqw, 29px);
+  width: 29px;
+  height: 29px;
 }
 .combat-touch-hint {
   display: none;
@@ -293,96 +309,6 @@ body.in-combat #interface > .intent-spots {
   outline: 2px solid var(--gold, #e7c367);
 }
 
-/* Compact landscape: smaller action tiles and detail boxes. The field draws
-   the same Life bars and marks as on a large screen. */
-@media (max-width: 999px), (max-height: 600px) {
-  body.in-combat #interface {
-    padding-bottom: 1%;
-  }
-  body.in-combat .combat-dock {
-    gap: 16px;
-    min-width: 0;
-  }
-  .combat-dock .offensive-actions {
-    flex: 1 1 auto;
-    min-width: 0;
-    gap: 6px;
-  }
-  .combat-dock .basic-actions,
-  .combat-dock .potion-actions {
-    flex: 0 0 auto;
-    gap: 6px;
-  }
-  body.in-combat #interface .combat-dock .skill-grid {
-    display: flex;
-    flex: 1 1 auto;
-    min-width: 0;
-    gap: 6px;
-    /* Room for the cost tags that sit over each button's corner. */
-    padding: 8px 7px 4px 0;
-    margin: -8px 0 -4px;
-    overflow-x: auto;
-    scrollbar-width: thin;
-    scrollbar-color: #a18e69 #191d17;
-  }
-  #interface .combat-dock .skill-button .action-icon {
-    --sprite-size: 26px;
-  }
-  #interface .combat-dock .skill-button {
-    gap: 2px;
-    padding: 3px 4px;
-  }
-  #interface .combat-dock .potion-actions .action-icon {
-    --sprite-size: 18px;
-  }
-  .combat-dock .action-meta {
-    font-size: 10px;
-    gap: 3px;
-  }
-  #interface .combat-dock .skill-button .action-cost {
-    top: -6px;
-    right: -6px;
-    padding: 1px 3px 1px 2px;
-    font-size: 10px;
-  }
-  .combat-dock .pips {
-    gap: 2px;
-  }
-  .combat-dock .pips i {
-    width: 6px;
-    height: 6px;
-  }
-  body.in-combat #interface > .last-log.showing-detail {
-    width: 280px;
-  }
-  body.in-combat #interface > .last-log.showing-detail > .combat-detail {
-    padding: 9px 11px;
-    gap: 5px;
-  }
-  .detail-name {
-    font-size: 18px;
-  }
-  .detail-effect,
-  .detail-meta {
-    font-size: 11px;
-  }
-  body.in-combat #interface > .training-exp {
-    bottom: auto;
-    top: 12%;
-    left: 3%;
-    font-size: 10px;
-  }
-  body.in-combat #interface > #notice {
-    white-space: normal;
-    max-width: 70%;
-    text-align: center;
-    font-size: 11px;
-  }
-  body.in-combat .combat-head .options,
-  body.in-combat #interface > details {
-    font-size: 12px;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   body.in-combat #interface .combat-dock .skill-button {
     transition: none;

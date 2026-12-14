@@ -4,7 +4,8 @@
  * after ink-ui.css and service-scenes.css, so it wins ties.
  *
  * Landscape: everything sits over the 16:9 stage and scales with it through
- * --ui-scale (stage width / 1600, set by SliceScene). Portrait: the panel
+ * --ui-scale (from stage width / 1600, set by SliceScene; the corner HUD
+ * uses --hud-scale, which grows at 3/4 the stage's rate). Portrait: the panel
  * under the stage keeps its own layout from ink-ui.css.
  */
 
@@ -51,6 +52,27 @@
 }
 .fx-enter-down {
   animation: fx-enter-down 0.18s ease-out;
+}
+
+/* ---------- The HUD pops in a piece at a time when a game starts ----------
+   SliceScene sets --intro-t (time since it began) on every redraw, so a piece
+   redrawn mid-way keeps its place in the sequence. Gold and the menu are
+   there from the start; the walking hint is last. */
+@keyframes hud-pop {
+  from {
+    opacity: 0;
+    scale: calc(var(--pop-size, 1) * 0.8);
+  }
+}
+#interface.hud-intro > :is(.player-hud, .walk-hint) {
+  animation: hud-pop 0.32s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 0.4s - var(--intro-t, 0ms));
+}
+#interface.hud-intro > .walk-hint {
+  --i: 1;
+}
+#interface.hud-intro > :is(.player-hud, .walk-hint) {
+  --pop-size: var(--hud-scale, 1);
 }
 
 /* ---------- Effects layer pieces (src/game/ui/feedback.ts) ---------- */
@@ -170,7 +192,7 @@
   padding: 8px 14px 9px 9px;
   border-image: none;
   isolation: isolate;
-  scale: var(--ui-scale, 1);
+  scale: var(--hud-scale, 1);
   transform-origin: top left;
 }
 /* Mute the atlas frame without dimming the bars or their focus highlights. */
@@ -388,7 +410,7 @@
   right: 1%;
   gap: 8px;
   padding: 6px 7px 6px 12px;
-  scale: var(--ui-scale, 1);
+  scale: var(--hud-scale, 1);
   transform-origin: top right;
 }
 .overworld .world-tools .gold-counter {
@@ -405,18 +427,20 @@
   line-height: 1;
 }
 
-/* The menu as a drawer down the stage's right edge. */
+/* The menu as a drawer down the stage's right edge, sized with the corner
+   HUD whose ☰ opens it. */
 .overworld #interface > .options-drawer-wrap {
   position: absolute;
   inset: 0 0 0 auto;
-  width: calc(260px * var(--ui-scale, 1));
+  width: calc(260px * var(--hud-scale, 1));
   z-index: 6;
 }
 .overworld .options-drawer {
   position: absolute;
   inset: 0;
   min-width: 0;
-  padding: calc(70px * var(--ui-scale, 1)) 16px 16px;
+  zoom: var(--hud-scale, 1);
+  padding: 70px 16px 16px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -438,7 +462,7 @@
   background: #17110ce6;
   box-shadow: 0 6px 18px #0008;
   text-align: center;
-  scale: var(--ui-scale, 1);
+  scale: var(--hud-scale, 1);
   transform-origin: top center;
 }
 
@@ -736,6 +760,7 @@ body.low-life #game::after {
 .overworld .doorway-plaque {
   font-size: 15px;
   max-width: min(230px, 46cqw);
+  scale: var(--hud-scale, 1);
 }
 .overworld .doorway-hint {
   max-width: min(200px, 46cqw);
@@ -747,6 +772,16 @@ body.low-life #game::after {
 }
 .overworld .context-prompt {
   font-size: 15px;
+}
+/* Sized like the corner HUD. Scaling from each one's own top-left corner
+   keeps the point it is anchored to (its bottom or top centre, which its
+   translate puts at left/top) in place. */
+.overworld #interface > :is(.context-prompt, .interact-card, .walk-hint) {
+  scale: var(--hud-scale, 1);
+  transform-origin: 0 0;
+}
+.overworld #interface > .context-prompt:active:not(:disabled) {
+  scale: calc(var(--hud-scale, 1) * 0.96);
 }
 .overworld .interact-card {
   max-width: 26%;

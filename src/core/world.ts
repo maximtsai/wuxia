@@ -118,8 +118,7 @@ export function campaignReason(s: Session, id: string) {
   if (stage.stage > s.world.cleared[stage.portal] + 1)
     return 'Clear the previous stage first';
   // Every portal is a steady climb: each stage is cleared once, in order.
-  if (stage.stage <= s.world.cleared[stage.portal])
-    return 'Cleared · stages cannot be replayed';
+  if (stage.stage <= s.world.cleared[stage.portal]) return 'Cleared';
   return null;
 }
 export function completeStage(s: Session, id: string) {

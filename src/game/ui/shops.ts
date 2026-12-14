@@ -186,9 +186,7 @@ function itemTile(s: Session, seller: string | null, id: ItemId) {
     name,
     effect: `${itemSummary(id)}.`,
     meta: [
-      need
-        ? `Needs ${need} Strength (you have ${p.strength})`
-        : 'No Strength needed',
+      ...(need ? [`Needs ${need} Strength (you have ${p.strength})`] : []),
       owned ? 'Owned' : `${price} gold`,
     ],
     reason: why && why !== 'Owned' ? why : undefined,

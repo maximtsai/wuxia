@@ -215,7 +215,7 @@ describe('temple and campaign', () => {
       cleared: true,
       nextStage: 'human-2',
     });
-    expect(entryReason(s, 'human-1')).toMatch(/cannot be replayed/);
+    expect(entryReason(s, 'human-1')).toBe('Cleared');
     expect(beginBattle(s, 'human-1')).toBe(false);
     expect(beginBattle(s, 'human-2')).toBe(true);
   });
@@ -223,7 +223,7 @@ describe('temple and campaign', () => {
     const s = ready();
     s.world.room = 'monster';
     s.world.cleared.monster = 1;
-    expect(entryReason(s, 'monster-1')).toMatch(/cannot be replayed/);
+    expect(entryReason(s, 'monster-1')).toBe('Cleared');
     expect(entryReason(s, 'monster-3')).toMatch(/previous stage/);
     expect(entryReason(s, 'monster-2')).toBeNull();
     expect(beginBattle(s, 'monster-2')).toBe(true);

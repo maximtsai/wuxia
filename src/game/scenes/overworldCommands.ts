@@ -82,7 +82,7 @@ import {
 } from '../../platform/save';
 import { t } from '../../text';
 import type { CharacterStage } from '../characters/CharacterStage';
-import { previewClassInPlace } from '../classSelection';
+import { previewClassInPlace, promptClassChoice } from '../classSelection';
 import type { SoundName } from '../sfx';
 import type { Hints } from '../ui/hints';
 import type { ItemFlights } from '../ui/itemFlights';
@@ -152,6 +152,8 @@ export interface OverworldCommandHost {
   play(name: SoundName, options?: { volume?: number; detune?: number }): void;
   queueEffect(effect: () => void): void;
   showReason(selector: string, shake?: boolean): void;
+  /** The hiss of a quick brush stroke lasting `seconds`. */
+  brushSound(seconds: number): void;
   stopMovement(): void;
   walkTo(spot: { x: number; y: number }): void;
   command(command: string, value?: string, token?: number): void;
@@ -284,12 +286,22 @@ export function handleOverworldCommand(
   if (command === 'preview-class' && !p.classId && value && value in classes) {
     st.previewClass = value as ClassId;
     host.play(CLASS_SOUNDS[st.previewClass]);
-    if (!previewClassInPlace(host.panel, st.previewClass)) host.render();
+    if (
+      !previewClassInPlace(host.panel, st.previewClass, (seconds) =>
+        host.brushSound(seconds),
+      )
+    )
+      host.render();
     host.panel
       .querySelector<HTMLButtonElement>(
         `[data-command="preview-class"][data-value="${value}"]`,
       )
       ?.focus({ preventScroll: true });
+    return 'done';
+  }
+  // Begin pressed before a class is chosen: say what is missing.
+  if (command === 'class' && !p.classId && !st.previewClass) {
+    if (promptClassChoice(host.panel)) host.play('ui-denied');
     return 'done';
   }
   if (

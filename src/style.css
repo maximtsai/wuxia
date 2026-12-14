@@ -897,14 +897,99 @@ html.reduced-motion *::after {
   line-height: 1.6;
 }
 .class-begin {
+  user-select: none;
+  -webkit-user-select: none;
   min-width: 220px;
   background: linear-gradient(var(--primary-top), var(--primary-bottom));
   border-color: var(--primary-edge);
   padding: 15px 28px;
   font-weight: 700;
 }
-.class-begin:disabled {
+.class-begin[aria-disabled='true'] {
   background: transparent;
+}
+/* Once a class is chosen: a thin inked point springs out from each side of
+   Begin, and beginFlourish.ts flicks a brush stroke under it. All three take
+   the button edge's pale gold. */
+.begin-wrap {
+  position: relative;
+  display: inline-flex;
+  color: var(--gold-bright);
+}
+.begin-wrap::before,
+.begin-wrap::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 96px;
+  height: 9px;
+  margin-top: -4.5px;
+  pointer-events: none;
+  transition:
+    transform 0.26s cubic-bezier(0.2, 1.7, 0.4, 1),
+    opacity 0.12s ease-out;
+}
+/* Edges a little uneven and tips running dry, like a brushed mark. */
+.begin-wrap::before {
+  right: calc(100% + 12px);
+  background: linear-gradient(to left, currentColor 45%, transparent 108%);
+  clip-path: polygon(
+    0 52%,
+    28% 36%,
+    61% 24%,
+    100% 0,
+    97% 48%,
+    100% 100%,
+    66% 80%,
+    33% 68%
+  );
+  transform-origin: right center;
+}
+.begin-wrap::after {
+  left: calc(100% + 12px);
+  background: linear-gradient(to right, currentColor 45%, transparent 108%);
+  clip-path: polygon(
+    100% 48%,
+    70% 33%,
+    37% 20%,
+    0 0,
+    3% 52%,
+    0 100%,
+    36% 78%,
+    68% 64%
+  );
+  transform-origin: left center;
+}
+.begin-wrap:has(.class-begin[aria-disabled='true'])::before,
+.begin-wrap:has(.class-begin[aria-disabled='true'])::after {
+  opacity: 0;
+  transform: scaleX(0);
+}
+/* Hover leans the points outward; a press dips the button. */
+.begin-wrap:has(.class-begin:hover:not([aria-disabled='true']))::before {
+  transform: translateX(-6px);
+}
+.begin-wrap:has(.class-begin:hover:not([aria-disabled='true']))::after {
+  transform: translateX(6px);
+}
+#interface .class-begin:hover:not([aria-disabled='true']) {
+  transform: translateY(-1px);
+}
+#interface .class-begin:active:not([aria-disabled='true']) {
+  transform: translateY(2px);
+}
+.begin-stroke {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: -5%;
+  right: -5%;
+  height: 18px;
+  pointer-events: none;
+}
+.begin-stroke > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 /* The selected card lists its strengths, weaknesses and starting technique. */
 .class-traits {
@@ -974,6 +1059,17 @@ html.reduced-motion *::after {
   }
   .class-begin {
     width: 100%;
+  }
+  .begin-wrap {
+    align-self: stretch;
+  }
+  .begin-wrap::before,
+  .begin-wrap::after {
+    display: none;
+  }
+  .begin-stroke {
+    left: 0;
+    right: 0;
   }
   .class-traits {
     font-size: 11px;
@@ -1109,14 +1205,6 @@ body.in-overworld {
   padding: 1px 5px;
   margin-right: 8px;
   border-radius: 2px;
-}
-@media (max-width: 1000px) {
-  .player-hud {
-    width: 30%;
-  }
-  .portrait {
-    display: none;
-  }
 }
 
 /* Combat read-outs sit in a recessed strip; the log toggle reads as a control. */
@@ -1318,6 +1406,14 @@ body.in-combat .skill-grid {
     display: none !important;
   }
 }
+@media (pointer: coarse) {
+  .overworld .walk-hint {
+    display: none;
+  }
+}
+.touch-input .overworld .walk-hint {
+  display: none;
+}
 @media (hover: hover), (pointer: fine) {
   .touch-only {
     display: none !important;
@@ -1337,7 +1433,7 @@ kbd {
   border-radius: 4px;
   box-shadow: 0 2px 0 #7b5b38;
 }
-/* First-steps hint: WASD, arrows and a click, or a tap on touch. */
+/* First-steps hint: WASD, arrows and a click. Not on touch screens. */
 .overworld .walk-hint {
   position: absolute;
   left: 50%;

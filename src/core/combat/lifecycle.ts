@@ -134,7 +134,7 @@ export function retryPrepared(s: Session, token: number) {
   if (!b?.preparation || b.turn !== 'defeat' || b.token !== token) return false;
   Object.assign(s.player, copyPlayer(b.preparation));
   newBattle(s, b.encounterId, b.preparation, b.token + 1);
-  s.log[0] = 'Retry prepared. No extra Energy spent.';
+  s.log[0] = 'Retry prepared.';
   return true;
 }
 

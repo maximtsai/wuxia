@@ -1,3 +1,4 @@
+import { beginFlourish } from './ui/beginFlourish';
 import { classes, type ClassId } from '../content/phase2';
 import { theme } from '../content/catalog';
 const portraits: Record<
@@ -79,7 +80,7 @@ export function classSelection(
   enter = false,
 ) {
   const art = selected ? portraits[selected] : null;
-  return `<div class="class-screen${enter ? ' entering' : ''}"><div class="class-heading"><div class="game-brand"><span class="brand-mark" aria-hidden="true"></span><div><p>${theme.title}</p><h1>Choose your path</h1></div></div>${continueButtons(saves)}</div><div class="class-columns" role="group" aria-label="Choose a class">${(
+  return `<div class="class-screen${enter ? ' entering' : ''}"><div class="class-heading"><div class="game-brand"><div><p>${theme.title}</p><h1>Choose your path</h1></div></div>${continueButtons(saves)}</div><div class="class-columns" role="group" aria-label="Choose a class">${(
     ['warrior', 'caster', 'shadow', 'balanced'] as ClassId[]
   )
     .map((id) => {
@@ -88,7 +89,7 @@ export function classSelection(
     })
     .join(
       '',
-    )}</div><div class="class-decision"><p id="class-description" class="desc-in" aria-live="polite">${art ? art.description : ''}</p><button class="class-begin" data-command="class" data-value="${selected ?? ''}" ${selected ? '' : 'disabled'}>Begin journey</button></div><p id="notice" role="status">${notice}</p></div>`;
+    )}</div><div class="class-decision"><p id="class-description" class="desc-in" aria-live="polite">${art ? art.description : ''}</p><span class="begin-wrap"><button class="class-begin" data-command="class" data-value="${selected ?? ''}" aria-disabled="${!selected}">Begin journey</button><span class="begin-stroke" aria-hidden="true"></span></span></div><p id="notice" role="status">${notice}</p></div>`;
 }
 
 /**
@@ -96,7 +97,11 @@ export function classSelection(
  * card, traits, description and button animate. Returns false when the screen
  * is not on the page (the caller then renders it normally).
  */
-export function previewClassInPlace(root: HTMLElement, selected: ClassId) {
+export function previewClassInPlace(
+  root: HTMLElement,
+  selected: ClassId,
+  onFlick?: (seconds: number) => void,
+) {
   const screen = root.querySelector('.class-screen');
   if (!screen) return false;
   for (const card of screen.querySelectorAll<HTMLElement>('.class-column')) {
@@ -116,10 +121,28 @@ export function previewClassInPlace(root: HTMLElement, selected: ClassId) {
   }
   const begin = screen.querySelector<HTMLButtonElement>('.class-begin');
   if (begin) {
-    if (begin.disabled) begin.classList.add('ready');
-    begin.disabled = false;
+    const first = begin.getAttribute('aria-disabled') === 'true';
+    if (first) begin.classList.add('ready');
+    begin.setAttribute('aria-disabled', 'false');
     begin.dataset.value = selected;
+    beginFlourish(root, first, onFlick);
   }
   screen.classList.remove('entering');
+  return true;
+}
+
+/**
+ * Begin pressed with no class chosen: the description line says what is
+ * missing. Returns false when the screen is not on the page.
+ */
+export function promptClassChoice(root: HTMLElement) {
+  const description = root.querySelector<HTMLElement>(
+    '.class-screen #class-description',
+  );
+  if (!description) return false;
+  description.textContent = 'Pick a path first';
+  description.classList.remove('desc-in');
+  void description.offsetWidth;
+  description.classList.add('desc-in');
   return true;
 }

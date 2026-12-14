@@ -34,7 +34,7 @@ import { CharacterStage } from '../characters/CharacterStage';
 import { SPEED_STILL, strikeTiming } from '../characters/strikes/timing';
 import { reducedMotion } from '../characters/HumanoidRig';
 import { classSelection } from '../classSelection';
-import { TitleMark } from '../ui/titleMark';
+import { beginFlourish } from '../ui/beginFlourish';
 import { GamepadInput } from '../gamepad';
 import { itemIcon } from '../icons';
 import { Music } from '../music';
@@ -72,6 +72,12 @@ import { RoomAtmosphere } from './RoomAtmosphere';
 import { SceneFeedback } from './SceneFeedback';
 import { bindSceneInput } from './SceneInput';
 
+/** How long the HUD's pop-in lasts: two pieces 0.4 s apart, plus the last
+ * one's pop (see .hud-intro in overworld-modern.css). */
+const HUD_INTRO_MS = 800;
+/** How much bigger than its designed size the HUD is drawn (see --hud-scale). */
+const HUD_SIZE = 1.2;
+
 export class SliceScene extends Phaser.Scene {
   private state: OverworldCommandState = {
     session: newSession(),
@@ -105,16 +111,15 @@ export class SliceScene extends Phaser.Scene {
 
   private graphics!: Phaser.GameObjects.Graphics;
   private labels: CanvasDecoration[] = [];
-  private titleMark = new TitleMark({
-    brush: (seconds, weight) => this.audio.brush(seconds, weight),
-    stamp: () => this.audio.stamp(),
-  });
   private titleObjects: (Phaser.GameObjects.Image | Phaser.GameObjects.Text)[] =
     [];
   private hoverLabel!: Phaser.GameObjects.Text;
   private actionPreview!: ActionPreview;
   private inspectedAction: HTMLButtonElement | null = null;
   private dockReady = false;
+  /** When the overworld HUD began popping in, piece by piece (see render). */
+  private hudIntroAt = -Infinity;
+  private hudIntroPlayed = false;
   private nextAfterRewards: { session: Session; encounter: string } | null =
     null;
   private panel!: HTMLElement;
@@ -259,6 +264,13 @@ export class SliceScene extends Phaser.Scene {
           Math.max(0.6, Math.min(1.25, Math.sqrt(width / 1600))) * this.uiSize,
         ),
       );
+      // The HUD (room and fight) grows with the stage at 3/4 the rate:
+      // smaller than its share on a big screen, but still growing. It is
+      // drawn HUD_SIZE times its designed size throughout.
+      stageBox.style.setProperty(
+        '--hud-scale',
+        String(Math.max(0.4, (width / 1600) ** 0.75) * HUD_SIZE * this.uiSize),
+      );
       stageBox.style.setProperty(
         '--panel-scale',
         String(Math.max(0.45, Math.min(1, width / 1280)) * this.uiSize),
@@ -331,7 +343,6 @@ export class SliceScene extends Phaser.Scene {
       this.fx.destroy();
       this.settings.destroy();
       this.hints.destroy();
-      this.titleMark.destroy();
       this.exitOverlay.remove();
       this.hoverLabel.destroy();
       for (const l of this.labels) l.destroy();
@@ -461,6 +472,7 @@ export class SliceScene extends Phaser.Scene {
           if (shake) this.fx.shake(el);
           this.detail.floatDetail(el);
         }),
+      brushSound: (seconds) => this.audio.brush(seconds, 0.7),
       stopMovement: () => this.movement.stop(),
       walkTo: (spot) => (this.movement.target = spot),
       command: (cmd, val, tok) => this.command(cmd, val, tok),
@@ -824,6 +836,20 @@ export class SliceScene extends Phaser.Scene {
     }
     this.movement.syncDoorwayHints(s.position);
 
+    // The first time the HUD shows (a new game or a loaded save) its pieces
+    // pop in one at a time. Each redraw passes on how far along that is, so
+    // a redraw in the middle doesn't start the pieces over.
+    if (selecting) this.hudIntroPlayed = false;
+    else if (!b && !this.hudIntroPlayed) {
+      this.hudIntroPlayed = true;
+      if (!reducedMotion()) this.hudIntroAt = performance.now();
+    }
+    const introT = performance.now() - this.hudIntroAt,
+      intro = !selecting && !b && introT < HUD_INTRO_MS;
+    this.panel.classList.toggle('hud-intro', intro);
+    if (intro)
+      this.panel.style.setProperty('--intro-t', `${Math.round(introT)}ms`);
+
     if (selecting)
       this.panel.innerHTML = classSelection(
         this.state.notice,
@@ -832,7 +858,6 @@ export class SliceScene extends Phaser.Scene {
         !wasSelecting,
       );
     else if (!b) {
-      this.titleMark.stop();
       this.panel.innerHTML =
         overworldHud(this.overworldView()) +
         (this.gift
@@ -856,7 +881,7 @@ export class SliceScene extends Phaser.Scene {
         touchHint: this.detail.touchHint,
       });
 
-    if (selecting) this.titleMark.mount(this.panel, !wasSelecting);
+    if (selecting) beginFlourish(this.panel, false);
 
     const ready = this.combatReady;
     if (ready && !this.dockReady && !reducedMotion())

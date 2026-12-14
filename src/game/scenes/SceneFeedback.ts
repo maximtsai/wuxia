@@ -18,6 +18,7 @@ import type { Menu } from '../ui/menus';
 /** The state the sound cues compare between renders. */
 interface Heard {
   session: Session;
+  classed: boolean;
   room: RoomId;
   battle: boolean;
   level: number;
@@ -211,6 +212,7 @@ export class SceneFeedback {
     const p = s.player;
     const now: Heard = {
       session: s,
+      classed: !!p.classId,
       room: s.world.room,
       battle: !!s.battle,
       level: p.level,
@@ -232,8 +234,9 @@ export class SceneFeedback {
       card: !!now.card && now.card !== was?.card,
       notice: false,
     };
-    // Nothing on the first render, a loaded save, or the class screen.
-    if (!was || was.session !== s || !p.classId) return;
+    // Nothing on the first render, a loaded save, the class screen, or the
+    // render that leaves it (stats fill in then, which is no gain).
+    if (!was || was.session !== s || !now.classed || !was.classed) return;
     if (now.battle && !was.battle) this.play('portal');
     else if (now.room !== was.room) this.play('door-slide');
     if (now.level > was.level) {

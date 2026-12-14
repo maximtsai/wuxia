@@ -6,6 +6,17 @@ import { vibrationEnabled } from './preferences';
  * Each is optional; a browser without it simply skips it.
  */
 export function setupDevice() {
+  // Marks the page while the last press was a finger, for touch-only CSS
+  // that a phone's media queries don't always catch (see .walk-hint).
+  window.addEventListener(
+    'pointerdown',
+    (event) =>
+      document.documentElement.classList.toggle(
+        'touch-input',
+        event.pointerType === 'touch',
+      ),
+    { capture: true, passive: true },
+  );
   // Browsers allow full screen only from a gesture, so the first tap asks.
   window.addEventListener('pointerdown', function first(event) {
     if (event.pointerType !== 'touch') return;
