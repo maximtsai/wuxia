@@ -11,6 +11,7 @@ import {
 } from './keyData';
 import {
   contactTimes,
+  firstWindup,
   fixedDuration,
   isStrike,
   loadTiming,
@@ -58,7 +59,7 @@ function strikeKeys(motion: StrikeMotion, hits: number): readonly Key[] {
   contacts.forEach((c, k) => {
     const b = blow(motion, k, previous);
     const from = k ? contacts[k - 1] + stop + follow : 0,
-      coiled = from + (c - snap - from) * (k ? 0.7 : 0.5);
+      coiled = k ? from + (c - snap - from) * 0.7 : firstWindup(motion);
     keys.push(
       [coiled, { ...b.wind, ...(gathers && { charge: 0.5 }), ...tell }, 'out'],
       [
@@ -72,7 +73,11 @@ function strikeKeys(motion: StrikeMotion, hits: number): readonly Key[] {
       [c, b.hit, 'in'],
     );
     if (stop) keys.push([c + stop, b.hit]);
-    keys.push([c + stop + follow, b.follow, 'out']);
+    keys.push([
+      c + stop + follow,
+      b.follow,
+      motion === 'speedStrike' ? 'inout' : 'out',
+    ]);
     previous = b;
   });
   const last = contacts[contacts.length - 1],

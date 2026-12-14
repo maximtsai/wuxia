@@ -31,6 +31,7 @@ import {
 } from '../../platform/save';
 import { language } from '../../text';
 import { CharacterStage } from '../characters/CharacterStage';
+import { SPEED_STILL, strikeTiming } from '../characters/strikes/timing';
 import { reducedMotion } from '../characters/HumanoidRig';
 import { classSelection } from '../classSelection';
 import { TitleMark } from '../ui/titleMark';
@@ -230,7 +231,14 @@ export class SliceScene extends Phaser.Scene {
     );
     this.characters = new CharacterStage(
       this,
-      (cue) => this.sfx.play(cue),
+      (cue) => {
+        if (cue === 'speed-rise' || cue === 'speed-cut') {
+          const { wind, snap } = strikeTiming.speedStrike;
+          const seconds =
+            cue === 'speed-rise' ? wind - snap - SPEED_STILL : 0.105;
+          this.audio.speedStrike(cue, seconds / this.combatSpeed);
+        } else this.sfx.play(cue);
+      },
       (landed) =>
         this.feedback.landed(landed, (id) => this.characters.where(id)),
     );

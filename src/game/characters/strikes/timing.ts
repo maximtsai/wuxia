@@ -10,6 +10,8 @@ import motions from '../../../content/data/motions.json' with { type: 'json' };
  * fixed rhythm, so the rig can tell the stage exactly when every blow lands.
  */
 export type StrikeMotion =
+  | 'basicCut'
+  | 'basicRise'
   | 'attack'
   | 'thrust'
   | 'speedStrike'
@@ -45,6 +47,9 @@ export type StrikeTiming = MotionData['strikes'][StrikeMotion]['timing'];
  */
 export const strikeTiming = {} as Record<StrikeMotion, StrikeTiming>;
 
+/** The last part of Speed Strike's windup is completely still and silent. */
+export const SPEED_STILL = 0.12;
+
 export const fixedDuration = {} as Record<TravelMotion | GestureMotion, number>;
 
 /**
@@ -57,6 +62,8 @@ export const travelWindow = {} as Record<
 >;
 
 export const melee = new Set<string>([
+  'basicCut',
+  'basicRise',
   'attack',
   'thrust',
   'speedStrike',
@@ -76,6 +83,17 @@ export const melee = new Set<string>([
 export const projectileSpeed: Partial<Record<StrikeMotion, number>> = {};
 
 export const isStrike = (m: string): m is StrikeMotion => m in strikeTiming;
+export const isBasicSwing = (
+  motion: string,
+): motion is 'basicCut' | 'basicRise' =>
+  motion === 'basicCut' || motion === 'basicRise';
+
+/** The first windup key is already reached when a basic attack lands. */
+export function firstWindup(motion: StrikeMotion) {
+  const { wind, snap } = strikeTiming[motion];
+  return (wind - snap) * 0.5;
+}
+
 export const isKeyed = (m: string): m is KeyedMotion =>
   isStrike(m) || m in fixedDuration;
 
@@ -137,9 +155,10 @@ export function impactTimes(
   // later, while the attacker is holding the finishing pose.
   const lead =
       motion === 'speedStrike'
-        ? Math.min(0.18, strikeTiming.speedStrike.stop)
+        ? Math.min(0.3, strikeTiming.speedStrike.stop)
         : leap
-          ? fixedDuration[by]
+          ? fixedDuration[by] -
+            (by === 'dash' && isBasicSwing(motion) ? firstWindup(motion) : 0)
           : 0,
     speed = projectileSpeed[motion],
     contacts = contactTimes(motion, hits);

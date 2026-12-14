@@ -29,7 +29,7 @@ import { TimedQueue } from './stage/timeline';
 
 type HitTotal = PopupGroup & { amount: number; crit: boolean };
 type ImpactTotals = { damage: HitTotal; block: HitTotal };
-import { isStrike, melee, strikeTiming } from './strikes/timing';
+import { isBasicSwing, isStrike, melee, strikeTiming } from './strikes/timing';
 
 export { HEAVY_HIT, type CombatCue, type Landed };
 
@@ -70,7 +70,13 @@ export class CharacterStage {
   /** Camera shakes waiting for the blow that causes them. */
   private shakes = new TimedQueue<{ at: number; strength: number }>();
   /** Blows waiting to land, for `onLanded`. */
-  private impacts = new TimedQueue<{ at: number; landed: Landed }>();
+  private impacts = new TimedQueue<{
+    at: number;
+    landed: Landed;
+    speedStrike?: boolean;
+  }>();
+  private speedStop = 0;
+  private clearFlash?: () => void;
   private intentFrames = new TimedQueue<{
     at: number;
     id: string;
@@ -79,6 +85,7 @@ export class CharacterStage {
   private liveIntents = new Map<string, LiveIntent>();
   private acting: { actorId: string; sequence: number } | null = null;
   private redirecting = false;
+  private nextBasic: 'basicCut' | 'basicRise' = 'basicCut';
   private interception?: Interception;
   private floating: FloatingNotes;
   private buffs: BuffEffects;
@@ -139,12 +146,16 @@ export class CharacterStage {
       this.glances.clear();
       this.battle = s.battle;
       this.sequence = 0;
+      this.nextBasic = 'basicCut';
       this.landing.clear();
       this.soaking.clear();
       this.sounds.clear();
       this.shakes.clear();
       this.notes.clear();
       this.impacts.clear();
+      this.speedStop = 0;
+      this.clearFlash?.();
+      this.clearFlash = undefined;
       this.intentFrames.clear();
       this.liveIntents.clear();
       this.acting = null;
@@ -380,15 +391,25 @@ export class CharacterStage {
     if (!actor) return 0;
     if (!event.riposte)
       this.acting = { actorId: event.actorId, sequence: event.sequence };
-    const motion =
+    let motion =
       (event.motion as Motion | undefined) ?? motionFor(event.actionId);
+    if (
+      event.actorId === 'player' &&
+      event.actionId === 'attack' &&
+      motion === 'attack'
+    ) {
+      motion = this.nextBasic;
+      this.nextBasic = motion === 'basicCut' ? 'basicRise' : 'basicCut';
+    }
     const qi =
       motion === 'bolt' ||
       impacts.some((e) => e.type === 'damage' && e.channel === 'qi');
     if (motion === 'speedStrike') {
       const { wind, snap } = strikeTiming.speedStrike;
-      this.cue('swing', delay + wind - snap);
-    } else if (isStrike(motion)) this.onSound?.(qi ? 'qi-cast' : 'swing');
+      this.cue('speed-rise', delay);
+      this.cue('speed-cut', delay + wind - snap);
+    } else if (isStrike(motion) && !isBasicSwing(motion))
+      this.onSound?.(qi ? 'qi-cast' : 'swing');
 
     const burst = resolveBuffBurst(event, this.player, this.battle);
     // The smash's steam goes off as it lands, below, not as it winds up.
@@ -486,8 +507,10 @@ export class CharacterStage {
           reach,
           ranges: ranged ? homes.map((h) => Math.abs(h.x - from.x)) : [],
           delay,
-          grounded: event.actionId === 'attack',
+          grounded: event.actionId === 'attack' && !isBasicSwing(motion),
         });
+    if (isBasicSwing(motion))
+      this.cue('swing', times[0][0] - strikeTiming[motion].snap);
     if (burst?.kind === 'enrage') {
       const at = times[0]?.[0] ?? 0.3;
       this.buffs.burst('enrage', event.actorId, [], at);
@@ -508,7 +531,7 @@ export class CharacterStage {
               ? 'repel'
               : 'normal';
         if (event.intent) contacts[k] = Math.max(contacts[k] ?? 0, at);
-        this.react(e, at, heavy, totals[i], reaction);
+        this.react(e, at, heavy, totals[i], reaction, motion === 'speedStrike');
         last = Math.max(last, at);
         if (event.shieldBreak && !k && e.targetId === 'player')
           this.shieldBreak(at);
@@ -573,6 +596,7 @@ export class CharacterStage {
     heavy = false,
     totals?: ImpactTotals,
     reaction: 'normal' | 'continue' | 'repel' = 'normal',
+    speedStrike = false,
   ) {
     const target = this.actors.get(event.targetId);
     if (event.type === 'attack-avoided') {
@@ -599,10 +623,15 @@ export class CharacterStage {
         amount: event.amount,
         at: this.clock + at,
       });
-      this.cue(impactCue(event, target?.carriedShield()), at);
+      const speedHit = speedStrike && event.amount > 0;
+      this.cue(
+        speedHit ? 'hit-heavy' : impactCue(event, target?.carriedShield()),
+        at,
+      );
       this.note(event, event.targetId, at, totals);
       this.impacts.push({
         at: this.clock + at,
+        speedStrike: speedHit,
         landed: {
           targetId: event.targetId,
           amount: event.amount,
@@ -726,6 +755,24 @@ export class CharacterStage {
     this.notes.push({ at: this.clock + at, id, note, group });
   }
 
+  private speedImpact() {
+    this.speedStop = 0.08;
+    const camera = this.scene.cameras.main;
+    if ('gl' in this.scene.game.renderer) {
+      const filters = camera.filters.internal;
+      const flash = filters.addColorMatrix();
+      flash.colorMatrix.saturate(-0.62).brightness(1.1, true);
+      this.clearFlash = () => filters.remove(flash, true);
+    } else {
+      const canvas = this.scene.game.canvas;
+      const original = canvas.style.filter;
+      canvas.style.filter = 'saturate(38%) brightness(110%)';
+      this.clearFlash = () => {
+        canvas.style.filter = original;
+      };
+    }
+  }
+
   private cue(cue: CombatCue, at: number) {
     this.sounds.push({ at: this.clock + at, cue });
   }
@@ -808,6 +855,9 @@ export class CharacterStage {
    * redrawing Phaser vector Graphics on the final substep.
    */
   tick(delta: number, steps = 1) {
+    // The flash lasts one rendered frame, even in Fast Combat.
+    this.clearFlash?.();
+    this.clearFlash = undefined;
     let frame = frameSeconds(delta);
     // The redirect can accelerate both rigs. Split long frames before a
     // rig's frame cap can clip the push and leave the hit cues ahead of it.
@@ -826,10 +876,17 @@ export class CharacterStage {
     for (let s = 0; s < steps; s++) {
       const render = s === steps - 1;
       const focus = this.interception;
-      const dt = focus ? focus.advance(frame, allowShake) : frame;
+      const paused = Math.min(this.speedStop, frame);
+      this.speedStop -= paused;
+      const dt = focus
+        ? focus.advance(frame - paused, allowShake)
+        : frame - paused;
       this.clock += dt;
       this.sounds.flush(this.clock, (item) => this.onSound?.(item.cue));
-      this.impacts.flush(this.clock, (item) => this.onLanded?.(item.landed));
+      this.impacts.flush(this.clock, (item) => {
+        if (item.speedStrike && !still) this.speedImpact();
+        this.onLanded?.(item.landed);
+      });
       this.intentFrames.flush(this.clock, ({ id, live }) => {
         if (live) this.liveIntents.set(id, live);
         else this.liveIntents.delete(id);
@@ -884,6 +941,7 @@ export class CharacterStage {
   }
 
   destroy() {
+    this.clearFlash?.();
     this.interception?.reset();
     this.landing.clear();
     this.soaking.clear();

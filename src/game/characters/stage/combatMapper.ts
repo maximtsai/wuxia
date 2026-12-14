@@ -19,6 +19,8 @@ export interface LiveIntent {
 
 /** Combat moments that make a sound; see src/game/sfx.ts for the files. */
 export type CombatCue =
+  | 'speed-rise'
+  | 'speed-cut'
   | 'swing'
   | 'qi-cast'
   | 'hit'

@@ -10,6 +10,114 @@
     "Travel and gesture keys are raw offsets from the ready stance (arms as aNU, aNL, aFU, aFL), at fractions of the motion (at), with an optional ease."
   ],
   "strikes": {
+    "basicCut": {
+      "note": "Land the jump, draw the sword over the shoulder and cut down across the target.",
+      "timing": {
+        "wind": 0.3,
+        "snap": 0.045,
+        "stop": 0.065,
+        "follow": 0.115,
+        "interval": 0.45,
+        "recover": 0.3
+      },
+      "wind": {
+        "x": -17,
+        "y": 7,
+        "lean": -21,
+        "spine": -9,
+        "head": 16,
+        "twist": -22,
+        "fNX": 9,
+        "fFX": -12,
+        "near": [139, 102, 174],
+        "far": [-73, -101],
+        "stretch": -0.06,
+        "squash": -0.06
+      },
+      "hit": {
+        "x": 21,
+        "y": 9,
+        "lean": 20,
+        "spine": 6,
+        "head": -11,
+        "twist": 16,
+        "fNX": 21,
+        "fFX": -11,
+        "slash": 1,
+        "near": [-78, -75, -80],
+        "far": [47, 7],
+        "stretch": 0.16,
+        "squash": 0.05
+      },
+      "follow": {
+        "x": 27,
+        "y": 21,
+        "lean": 34,
+        "spine": 9,
+        "head": -21,
+        "twist": 19,
+        "fNX": 21,
+        "fFX": -12,
+        "fFY": -6,
+        "toeF": 20,
+        "near": [-24, -39, -47],
+        "far": [65, 39],
+        "cloth": -7
+      }
+    },
+    "basicRise": {
+      "note": "Load the backhand low beside the rear hip, then drive up off the rear leg and finish above the shoulder.",
+      "timing": {
+        "wind": 0.3,
+        "snap": 0.045,
+        "stop": 0.065,
+        "follow": 0.115,
+        "interval": 0.45,
+        "recover": 0.3
+      },
+      "wind": {
+        "x": -15,
+        "y": 23,
+        "lean": -10,
+        "spine": 14,
+        "head": -6,
+        "twist": -24,
+        "fNX": 11,
+        "fFX": -11,
+        "near": [47, 16, 55],
+        "far": [-67, -123],
+        "squash": -0.08
+      },
+      "hit": {
+        "x": 24,
+        "y": 9,
+        "lean": 12,
+        "spine": 3,
+        "head": -6,
+        "twist": 17,
+        "fNX": 20,
+        "fFX": -12,
+        "slash": 1,
+        "near": [-89, -101, -108],
+        "far": [51, 4],
+        "stretch": 0.18
+      },
+      "follow": {
+        "x": 13,
+        "y": 3,
+        "lean": -9,
+        "spine": -8,
+        "head": 10,
+        "twist": 9,
+        "fNX": 20,
+        "fFX": -9,
+        "fFY": -9,
+        "toeF": 19,
+        "near": [-141, -163, -153],
+        "far": [47, -13],
+        "cloth": 6
+      }
+    },
     "attack": {
       "note": "Slash: the blade drawn back over the rear shoulder, over the top and down ahead. Every second blow is a backhand rising from where the forehand finished and ending high behind the head.",
       "timing": {
@@ -99,12 +207,12 @@
     "speedStrike": {
       "note": "Lean into the run at home, flash through the target and hold the extended thrust until the jump back.",
       "timing": {
-        "wind": 0.96,
-        "snap": 0.06,
+        "wind": 0.945,
+        "snap": 0.045,
         "stop": 0.65,
-        "follow": 0.08,
+        "follow": 0.33,
         "interval": 0.6,
-        "recover": 0.84
+        "recover": 1.12
       },
       "wind": {
         "x": 16,
@@ -138,18 +246,18 @@
         "cloth": -12
       },
       "follow": {
-        "x": 17,
-        "y": 28,
-        "lean": 42,
-        "spine": 7,
-        "head": -25,
-        "twist": 12,
-        "fNX": 37,
-        "fFX": -47,
-        "fFY": -10,
-        "toeF": 28,
-        "near": [-81, -119, -111],
-        "far": [51, 73]
+        "x": 9,
+        "y": 9,
+        "lean": 4,
+        "spine": 2,
+        "head": -10,
+        "twist": 5,
+        "fNX": 28,
+        "fFX": -22,
+        "fFY": -4,
+        "toeF": 14,
+        "near": [-20, -68, -58],
+        "far": [28, -4]
       }
     },
     "thrust": {

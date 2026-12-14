@@ -157,6 +157,36 @@ export class PhaseAudio {
       : null;
   }
 
+  /** A thin rising breath, then a much shorter, descending rush at launch. */
+  speedStrike(cue: 'speed-rise' | 'speed-cut', seconds: number) {
+    const ctx = this.effects();
+    if (!ctx || seconds <= 0) return;
+    const rising = cue === 'speed-rise';
+    const source = ctx.createBufferSource();
+    const band = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    const at = ctx.currentTime;
+    const peak = this.preferences.soundEffects * (rising ? 0.13 : 0.48);
+    source.buffer = this.noiseBuffer();
+    band.type = 'bandpass';
+    band.Q.value = rising ? 5 : 0.9;
+    band.frequency.setValueAtTime(rising ? 260 : 5400, at);
+    band.frequency.exponentialRampToValueAtTime(
+      rising ? 1800 : 320,
+      at + seconds,
+    );
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(
+      peak,
+      at + seconds * (rising ? 0.87 : 0.09),
+    );
+    gain.gain.linearRampToValueAtTime(0, at + seconds);
+    source.connect(band).connect(gain).connect(ctx.destination);
+    this.track(source, [band, gain]);
+    source.start(at, Math.random());
+    source.stop(at + seconds);
+  }
+
   /**
    * A brush drawn across paper for `seconds`: hissing noise that swells with
    * the sweep and turns thin and scratchy as the bristles dry. `weight`

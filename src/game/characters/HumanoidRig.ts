@@ -129,9 +129,12 @@ import {
 import { applyKeys } from './strikes/evaluator';
 import {
   contactTimes,
+  firstWindup,
   impactTimes,
+  isBasicSwing,
   isStrike,
   melee,
+  SPEED_STILL,
   strikeTiming,
   travelWindow,
 } from './strikes/timing';
@@ -230,6 +233,7 @@ type Travel = {
   end: number;
   from?: Point;
   launched?: boolean;
+  basicJump?: 'in' | 'out';
 };
 export type Segment = {
   motion: Motion;
@@ -253,7 +257,7 @@ export class HumanoidRig {
   private rim: Phaser.GameObjects.Graphics;
   private ink: Phaser.GameObjects.Graphics;
   private speedShade?: Phaser.GameObjects.Rectangle;
-  private speedEchoes: Phaser.GameObjects.Graphics[] = [];
+  private speedBlur?: Phaser.GameObjects.Image;
   private pen: InkPen;
   private shieldSprite?: ShieldSprite;
   private outline: { shown: number; wanted: number } | null = null;
@@ -621,7 +625,7 @@ export class HumanoidRig {
       hits?: number;
       reach?: Point;
       ranges?: number[];
-      /** A basic attack, which shares its strike pose with heavier swings. */
+      /** Keep the approach and retreat on the ground. */
       grounded?: boolean;
       /** Seconds to wait before it starts; the impact times include it. */
       delay?: number;
@@ -646,6 +650,7 @@ export class HumanoidRig {
         motion === 'thrust' ||
         motion === 'slice');
     const by = timid || step ? 'approach' : 'dash';
+    const pounce = !!leap && by === 'dash' && isBasicSwing(motion);
     if (motion === 'speedStrike' && leap) {
       const { wind, snap } = strikeTiming.speedStrike;
       const span = durationOf(motion, hits);
@@ -665,10 +670,29 @@ export class HumanoidRig {
         segments.push({
           motion: by,
           duration: step ? STEP_IN_SECONDS : undefined,
-          travel: { to: leap, ...travelWindow[by] },
+          travel: pounce
+            ? {
+                to: leap,
+                start: 0.18,
+                end: 0.85,
+                arc: travelWindow.dash.arc * 0.7,
+                basicJump: 'in',
+              }
+            : { to: leap, ...travelWindow[by] },
         });
       segments.push({ motion, hits, ranges });
-      if (leap || away) segments.push(this.homeward(step));
+      if (pounce)
+        segments.push({
+          motion: 'retreat',
+          duration: 0.32,
+          travel: {
+            to: { x: 0, y: 0 },
+            ...travelWindow.retreat,
+            arc: 22,
+            basicJump: 'out',
+          },
+        });
+      else if (leap || away) segments.push(this.homeward(step));
     }
     if (delay > 0)
       this.pending.push({ delay, run: () => this.start(segments) });
@@ -933,24 +957,39 @@ export class HumanoidRig {
     while (this.queue.length && this.elapsed >= this.duration()) {
       const over = this.elapsed - this.duration();
       if (this.travel) this.offset = { ...this.travel.to };
-      this.begin(this.queue.shift()!);
-      this.elapsed = over;
+      const next = this.queue.shift()!;
+      const prepared =
+        this.motion === 'dash' && isBasicSwing(next.motion)
+          ? firstWindup(next.motion)
+          : 0;
+      this.begin(next);
+      this.elapsed = over + prepared;
+      if (prepared) this.blendAge = this.blendTime;
     }
     if (this.motion !== 'defeat' && this.elapsed >= this.duration())
       this.settle();
     if (this.travel) {
       const { from, to, start, end: finish, arc } = this.travel;
-      const u = clamp01(
-        (this.elapsed / this.duration() - start) / (finish - start),
-      );
+      const progress = this.elapsed / this.duration();
+      const u = clamp01((progress - start) / (finish - start));
       // A palm launch starts at speed, then runs out into the first strike.
-      const e = this.travel.launched ? 1 - (1 - u) ** 2.5 : smooth(u);
+      // Carry speed into the plant. Only the back hop eases off on approach.
+      const e =
+        this.travel.basicJump === 'in'
+          ? u * (1 + 0.18 * (1 - u))
+          : this.travel.launched
+            ? 1 - (1 - u) ** 2.5
+            : smooth(u);
       this.offset = {
         x: from!.x + (to.x - from!.x) * e,
         y: from!.y + (to.y - from!.y) * e,
       };
       const flight = this.travel.launched ? e : u;
-      this.lift = u > 0 && u < 1 ? Math.sin(flight * Math.PI) * arc : 0;
+      this.lift = this.travel.basicJump
+        ? 4 * u * (1 - u) * arc
+        : u > 0 && u < 1
+          ? Math.sin(flight * Math.PI) * arc
+          : 0;
     } else this.lift = 0;
     this.applyRoot();
 
@@ -1011,10 +1050,24 @@ export class HumanoidRig {
       (motion === 'walk' ||
         motion === 'run' ||
         durationOf(motion) === Infinity);
-    const poseTime =
+    let poseTime =
       this.travel && this.span
         ? (this.elapsed * durationOf(motion)) / this.span
         : this.elapsed;
+    // Fit the dash's existing crouch, tuck and plant to the new flight window.
+    if (this.travel?.basicJump === 'in') {
+      const { start, end } = this.travel;
+      const dash = travelWindow.dash;
+      const t = this.elapsed / this.duration();
+      poseTime =
+        durationOf('dash') *
+        (t < start
+          ? (dash.start * t) / start
+          : t < end
+            ? dash.start +
+              ((dash.end - dash.start) * (t - start)) / (end - start)
+            : dash.end + ((1 - dash.end) * (t - end)) / (1 - end));
+    }
     let target = stillInfinite
       ? samplePose(motion === 'run' ? 'walk' : motion, 0, this.origin, {
           stride: this.stride,
@@ -1042,7 +1095,8 @@ export class HumanoidRig {
       // wind-up of a blow; an uppercut lets it drop back from the start.
       if (
         (stance === 'basic' || stance === 'swordsman') &&
-        (motion === 'dash' || (isStrike(motion) && motion !== 'uppercut'))
+        (motion === 'dash' ||
+          (isStrike(motion) && motion !== 'uppercut' && motion !== 'basicRise'))
       )
         target.wrist += swordCock(
           isStrike(motion)
@@ -1073,6 +1127,25 @@ export class HumanoidRig {
         target = blendPose(target, waiting, back);
       }
     }
+    // From the apex to touchdown, draw back into
+    // the upcoming swing and stay there through the dash's landing frames.
+    const next = this.queue[0]?.motion;
+    if (motion === 'dash' && this.travel && next && isBasicSwing(next)) {
+      const { start, end } = this.travel;
+      const apex = (start + end) / 2;
+      const descent = smooth(
+        (this.elapsed / this.duration() - apex) / (end - apex),
+      );
+      if (descent > 0) {
+        const wound = samplePose(next, firstWindup(next), this.origin);
+        if (
+          next === 'basicCut' &&
+          (stance === 'basic' || stance === 'swordsman')
+        )
+          wound.wrist += swordCock(0);
+        target = blendPose(target, wound, descent);
+      }
+    }
     // A tall shield stays out in front through every blow, hit and guard,
     // as in the waiting stance; only a fall lets it go.
     const held = this.shown();
@@ -1101,6 +1174,23 @@ export class HumanoidRig {
           folding ? this.withLegs(target) : target,
           weight,
         );
+    if (this.travel?.basicJump) {
+      const { start, end, basicJump } = this.travel;
+      const t = this.elapsed / this.duration();
+      const landing = clamp01((t - end) / (1 - end));
+      const dip = Math.sin(Math.PI * landing);
+      const trailing =
+        smooth((t - (start + end) / 2) / ((end - start) / 2)) *
+        (1 - smooth(landing));
+      if (basicJump === 'in') {
+        p.y += 9 * dip;
+        p.lean += 5 * dip;
+        p.feet.far.y -= 9 * trailing;
+      } else {
+        p.lean += (9 * this.lift) / this.travel.arc;
+        p.feet.near.y -= 11 * trailing;
+      }
+    }
     if (this.lift > 0 && this.travel && isStrike(motion)) {
       // A redirected wind-up is airborne. Tuck the leading knee and let
       // the trailing foot drag back until the runner plants for contact.
@@ -1169,10 +1259,16 @@ export class HumanoidRig {
         : null;
     this.displayed = p;
     if (!still) {
-      for (const cue of groundCues(this.motion, this.hits))
-        if (cue.at > this.before && cue.at <= this.elapsed)
+      for (const cue of groundCues(this.motion, this.hits)) {
+        const jump = this.travel?.basicJump;
+        const landing = jump && cue.at > durationOf(motion) / 2;
+        const at =
+          jump && this.travel
+            ? this.duration() * (landing ? this.travel.end : this.travel.start)
+            : cue.at;
+        if (at > this.before && at <= this.elapsed)
           this.dust.kickUp(
-            cue,
+            landing ? { ...cue, where: jump === 'in' ? 'near' : 'far' } : cue,
             p,
             this.root.x,
             this.base.y + this.offset.y,
@@ -1180,16 +1276,25 @@ export class HumanoidRig {
             this.facing,
             this.random,
           );
+      }
       if (this.motion === 'fire') {
         const shot = contactTimes('fire', 1)[0];
         if (shot > this.before && shot <= this.elapsed) this.smoke = true;
       }
     }
+    // Reuse the last drawn frame, including cloth and headband springs.
+    // The motion clock keeps advancing so the dash starts on its cue.
+    if (motion === 'speedStrike' && !still) {
+      const { wind, snap } = strikeTiming.speedStrike;
+      const launch = wind - snap;
+      if (this.elapsed >= launch - SPEED_STILL && this.elapsed < launch)
+        render = false;
+    }
     this.before = this.elapsed;
     this.dust.step(dt, visible, this.base.depth + 0.6, render);
     if (render) {
       if (motion === 'speedStrike' && this.travel && !still)
-        this.speedStrikeEffects(this.travel.to);
+        this.speedStrikeEffects();
       else if (this.speedShade) this.clearSpeedStrike();
       this.draw(p, still, showOutline);
     }
@@ -1198,15 +1303,66 @@ export class HumanoidRig {
   private clearSpeedStrike() {
     this.speedShade?.destroy();
     this.speedShade = undefined;
-    for (const echo of this.speedEchoes) echo.destroy();
-    this.speedEchoes.length = 0;
+    if (this.speedBlur) {
+      const texture = this.speedBlur.texture;
+      this.speedBlur.destroy();
+      texture.destroy();
+      this.speedBlur = undefined;
+    }
   }
 
-  private speedStrikeEffects(to: Point) {
+  /** Integrate the character's ink along the dash once, then stretch the
+   * resulting texture with the fighter's actual travel on each frame. */
+  private makeSpeedBlur() {
+    const scene = this.root.scene;
+    const pose = document.createElement('canvas');
+    pose.width = 300;
+    pose.height = 230;
+    const ink = scene.add.graphics().translateCanvas(160, 220);
+    ink.commandBuffer = ink.commandBuffer.concat(this.ink.commandBuffer);
+    ink.generateTexture(pose, pose.width, pose.height);
+    ink.destroy();
+
+    const trail = document.createElement('canvas');
+    trail.width = 640;
+    trail.height = pose.height;
+    const ctx = trail.getContext('2d')!;
+    // Closely spaced samples merge into continuous bands. The oldest
+    // ink narrows and fades, leaving the strongest color near the body.
+    for (let x = 0; x <= trail.width; x += 4) {
+      const t = x / trail.width;
+      const height = 0.45 + 0.55 * t;
+      ctx.globalAlpha = 0.115 * t;
+      ctx.drawImage(
+        pose,
+        x - 160,
+        112 * (1 - height),
+        pose.width,
+        pose.height * height,
+      );
+    }
+    // Blend the leading edge into the lunge even where the legs separate.
+    const taper = ctx.createLinearGradient(0, 0, trail.width, 0);
+    taper.addColorStop(0, 'transparent');
+    taper.addColorStop(0.14, 'black');
+    taper.addColorStop(0.9, 'black');
+    taper.addColorStop(1, 'transparent');
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.fillStyle = taper;
+    ctx.fillRect(0, 0, trail.width, trail.height);
+    const texture = scene.textures.addCanvas('speed-strike-blur', trail, true)!;
+    return scene.add
+      .image(0, 0, texture)
+      .setOrigin(1, 220 / trail.height)
+      .setDepth(this.base.depth - 0.1);
+  }
+
+  private speedStrikeEffects() {
     const { wind, snap } = strikeTiming.speedStrike;
     const age = this.elapsed - (wind - snap);
     const scene = this.root.scene;
-    if (age >= snap + 0.22) {
+    if (age >= snap + 0.28) {
       if (this.speedShade) this.clearSpeedStrike();
       return;
     }
@@ -1217,26 +1373,15 @@ export class HumanoidRig {
       0.21 * smooth(this.elapsed / 0.24) * (1 - smooth(age / 0.14)),
     );
     if (age < 0) return;
-    // Freeze the last drawn lean before draw() clears the fighter's ink.
-    // Space echoes by distance so a skipped frame cannot erase the trail.
-    if (!this.speedEchoes.length) {
-      for (const fraction of [0, 0.36, 0.72]) {
-        const echo = scene.add
-          .graphics()
-          .setPosition(
-            this.base.x + to.x * fraction,
-            this.base.y + to.y * fraction,
-          )
-          .setScale(this.root.scaleX * this.ink.scaleX, this.root.scaleY)
-          .setDepth(this.base.depth - 0.1);
-        echo.commandBuffer = this.ink.commandBuffer.slice();
-        this.speedEchoes.push(echo);
-      }
-    }
-    this.speedEchoes.forEach((echo, i) => {
-      const t = age - (i * snap) / 3;
-      echo.setAlpha(t < 0 ? 0 : (0.32 + i * 0.06) * (1 - smooth(t / 0.21)));
-    });
+    this.speedBlur ??= this.makeSpeedBlur();
+    const fade = smooth((age - snap) / 0.28);
+    this.speedBlur
+      .setPosition(this.root.x + 66, this.root.y)
+      .setScale(
+        ((this.offset.x + 188) * (1 - 0.5 * fade)) / this.speedBlur.width,
+        this.root.scaleY,
+      )
+      .setAlpha(0.86 * (1 - fade));
   }
 
   /** Reach the near edge of the turning shoulder, including its vertical dip. */
